@@ -1,0 +1,6 @@
+{ caddy }:
+# nix develop -c nix-update --flake --version=skip --override-filename pkgs/caddy-cloudflare/default.nix caddy-cloudflare
+caddy.withPlugins {
+  plugins = [ "github.com/caddy-dns/cloudflare@v0.2.4" ];
+  hash = "sha256-rpvV/CHi6aqTqJbMtoSDuOUIENkhOdXwbOiXtOkJEmw=";
+}

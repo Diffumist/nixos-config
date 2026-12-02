@@ -1,0 +1,185 @@
+{
+  config,
+  lib,
+  osConfig ? { },
+  pkgs,
+  ...
+}:
+let
+  sshostsPath = osConfig.sops.secrets.sshosts.path or "/run/secrets/sshosts";
+
+  sshMcpWrapper = pkgs.writeShellApplication {
+    name = "ssh-mcp-sshosts";
+    runtimeInputs = [
+      pkgs.gawk
+      pkgs.ssh-mcp
+    ];
+    text = ''
+      hosts_file=${lib.escapeShellArg sshostsPath}
+      pass_through=0
+      for arg in "$@"; do
+        case "$arg" in
+          --allowed-hosts|--allowed-hosts=*|-h|--help|-v|--version|completion|help)
+            pass_through=1
+            break
+            ;;
+        esac
+      done
+
+      if [ "$pass_through" -eq 1 ] || [ ! -r "$hosts_file" ]; then
+        exec ssh-mcp "$@"
+      fi
+
+      hosts="$(
+        awk '
+          /^[[:space:]]*#/ || /^[[:space:]]*$/ { next }
+          {
+            line = $0
+            sub(/[[:space:]]*#.*/, "", line)
+            n = split(line, f, /[[:space:]=]+/)
+            if (n < 2) next
+            idx = (f[1] == "" ? 2 : 1)
+            if (tolower(f[idx]) != "host") next
+            for (i = idx + 1; i <= n; i++) {
+              h = f[i]
+              if (h == "" || h == "github.com" || h ~ /[*?!]/) continue
+              if (!seen[h]++) {
+                out = (out == "" ? h : out "," h)
+              }
+            }
+          }
+          END { print out }
+        ' "$hosts_file"
+      )"
+
+      if [ -n "$hosts" ]; then
+        exec ssh-mcp --allowed-hosts="$hosts" "$@"
+      fi
+
+      exec ssh-mcp "$@"
+    '';
+  };
+
+  tomlFormat = pkgs.formats.toml { };
+
+  # Mirror Home Manager's Codex MCP transformation while keeping CODEX_HOME
+  # under $XDG_DATA_HOME/codex (HM's programs.codex hardcodes $XDG_CONFIG_HOME/codex).
+  codexMcpServers = lib.mapAttrs (
+    name: server:
+    (lib.hm.mcp.transformMcpServer {
+      inherit server;
+      exclude = [
+        "headers"
+        "type"
+      ];
+      extraTransforms = [
+        (s: s // lib.optionalAttrs (s.headers or { } != { }) { http_headers = s.headers; })
+        lib.hm.mcp.addType
+        (lib.hm.mcp.wrapEnvFilesCommand { inherit pkgs name; })
+      ];
+    })
+    // lib.optionalAttrs (name == "ssh") {
+      env_vars = [ "SSH_AUTH_SOCK" ];
+    }
+  ) config.programs.mcp.servers;
+
+  codexMcpSettings = tomlFormat.generate "codex-mcp.toml" {
+    mcp_servers = codexMcpServers;
+  };
+
+  baseAgentRulesPath = ./agents/rules/base.md;
+  baseAgentRules = builtins.readFile baseAgentRulesPath;
+in
+{
+  programs.mcp = {
+    enable = true;
+    servers = {
+      ssh = {
+        command = lib.getExe sshMcpWrapper;
+      };
+      deepwiki = {
+        url = "https://mcp.deepwiki.com/mcp";
+      };
+      context7 = {
+        command = lib.getExe pkgs.context7-mcp;
+      };
+    };
+  };
+
+  programs.claude-code = {
+    enable = true;
+    package = pkgs.llm-agents.claude-code;
+    configDir = "${config.xdg.configHome}/claude";
+    enableMcpIntegration = true;
+    context = ''
+      ${baseAgentRules}
+      @RTK.md
+    '';
+  };
+
+  programs.antigravity-cli = {
+    enable = true;
+    package = pkgs.llm-agents.antigravity-cli;
+    enableMcpIntegration = true;
+    mutableSettings = true;
+    mcpServers.ssh.args = [ ];
+    context.AGENTS = baseAgentRulesPath;
+  };
+
+  xdg.dataFile = {
+    "codex/writer.md".source = ./agents/rules/writer.md;
+    "codex/AGENTS.md".text = ''
+      ${baseAgentRules}
+      @${config.xdg.dataHome}/codex/RTK.md
+      @${config.xdg.dataHome}/codex/writer.md
+    '';
+  };
+
+  home.activation.codexMcpServers = lib.mkIf (config.programs.mcp.enable && codexMcpServers != { }) (
+    lib.hm.dag.entryAfter [ "linkGeneration" ] (
+      lib.hm.generators.mkImpureConfigMerger {
+        inherit pkgs;
+        format = "toml";
+        empty = "{}";
+        jqOperation = ''
+          ($dynamic * $static)
+          | reduce (($static.mcp_servers // {}) | to_entries[]) as $server (.;
+              if $server.value | has("url") then
+                .mcp_servers[$server.key] |= del(.command, .args, .env, .env_vars, .cwd)
+              elif $server.value | has("command") then
+                .mcp_servers[$server.key] |= del(.url, .bearer_token, .bearer_token_env_var, .http_headers, .env_http_headers, .http_headers_helper, .oauth, .oauth_resource, .auth)
+                | if ($server.value | has("args")) | not then
+                    .mcp_servers[$server.key] |= del(.args)
+                  else . end
+              else
+                .
+              end)
+        '';
+        path = "${config.xdg.dataHome}/codex/config.toml";
+        staticSettings = codexMcpSettings;
+        mode = "600";
+      }
+    )
+  );
+
+  home.packages = with pkgs; [
+    # mcp
+    ssh-mcp
+    sshMcpWrapper
+    context7-mcp
+    github-mcp-server
+    llm-agents.agent-browser
+    # agent TUI / CLI
+    devin-cli
+    google-colab-cli
+    llm-agents.pi
+    llm-agents.rtk
+    llm-agents.codex
+    llm-agents.herdr
+    llm-agents.crush
+    llm-agents.opencode2
+    llm-agents.herdr-app
+    llm-agents.codex-auth
+    llm-agents.paseo-desktop
+  ];
+}

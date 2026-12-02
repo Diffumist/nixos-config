@@ -1,0 +1,38 @@
+{
+  imports = [
+    ./services/attic.nix
+    ./services/matrix.nix
+    ./services/forgejo.nix
+    ./services/garage-ui.nix
+  ];
+
+  my.hardware.ephemeralBtrfs = {
+    device = "/dev/vda";
+    swapSize = "4096M";
+  };
+
+  my.networking.static = {
+    enable = true;
+    macAddress = "ea:be:e9:ad:7e:11";
+    ipv4.prefixLength = 22;
+    ipv6 = {
+      enable = true;
+      acceptRA = false;
+      gatewayOnLink = true;
+    };
+  };
+
+  my.services.postgresql = {
+    totalRamMB = 8 * 1024;
+    backup.enable = true;
+  };
+
+  my.services.garage = {
+    enable = true;
+    exposeS3 = true;
+    acmeWildcardZone = "418.cat";
+    bootstrapPeers = [
+      "8e6345e4659cb1d16d804100cfb67cdfb4fefc318117d594cf4161718b0e2faf@ams-0.diffumist.me:3901"
+    ];
+  };
+}

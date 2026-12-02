@@ -1,0 +1,53 @@
+{ config, ... }:
+let
+  port = 8080;
+in
+{
+  sops.secrets = {
+    attic_server_token_rs256_secret_base64 = { };
+  };
+
+  sops.templates."atticd.env" = {
+    owner = "root";
+    group = "root";
+    mode = "0400";
+    content = ''
+      ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64=${config.sops.placeholder.attic_server_token_rs256_secret_base64}
+    '';
+  };
+
+  services.atticd = {
+    enable = true;
+    mode = "monolithic";
+    environmentFile = config.sops.templates."atticd.env".path;
+    settings = {
+      listen = "127.0.0.1:${toString port}";
+      allowed-hosts = [ "attic.diffumist.me" ];
+      api-endpoint = "https://attic.diffumist.me/";
+    };
+  };
+
+  my.systemd.harden = [ "atticd" ];
+  systemd.services.atticd.confinement.enable = true;
+
+  my.services.caddy = {
+    enable = true;
+    virtualHosts."attic.diffumist.me" = {
+      acmeWildcardZone = "diffumist.me";
+      reaction = {
+        enable = true;
+        name = "attic-caddy";
+        statuses = [
+          401
+          403
+        ];
+        retry = 20;
+      };
+    };
+  };
+  services.caddy.virtualHosts."attic.diffumist.me".extraConfig = ''
+    reverse_proxy 127.0.0.1:${toString port}
+  '';
+
+  my.networking.usedTCPPorts.atticd = port;
+}
