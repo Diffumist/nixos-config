@@ -289,8 +289,8 @@ in
               };
               privateKeyFile = lib.mkOption {
                 type = lib.types.path;
-                default = config.sops.secrets.dn42_wg_private_key.path;
-                defaultText = lib.literalExpression "config.sops.secrets.dn42_wg_private_key.path";
+                default = config.secretspec.secrets.dn42_wg_private_key.path;
+                defaultText = lib.literalExpression "config.secretspec.secrets.dn42_wg_private_key.path";
                 description = "WireGuard private key file.";
               };
             };

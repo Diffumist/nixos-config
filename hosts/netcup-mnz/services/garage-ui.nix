@@ -57,19 +57,24 @@ let
   };
 in
 {
-  sops.secrets =
-    lib.genAttrs
-      [
-        "garage-ui/admin_token"
-        "garage-ui/oidc_client_secret"
-        "garage-ui/jwt_private_key"
-      ]
-      (_: {
-        owner = user;
-        group = user;
-        mode = "0400";
-        restartUnits = [ "garage-ui.service" ];
-      });
+  secretspec = {
+    enable = true;
+    secrets =
+      lib.genAttrs
+        [
+          "garage-ui/admin_token"
+          "garage-ui/oidc_client_secret"
+          "garage-ui/jwt_private_key"
+        ]
+        (name: {
+          description = "Garage UI ${name}";
+          providers = [ "sops-host" ];
+          owner = user;
+          group = user;
+          mode = "0400";
+          restartUnits = [ "garage-ui.service" ];
+        });
+  };
 
   users = {
     groups.${user} = { };
@@ -90,15 +95,16 @@ in
       "network-online.target"
     ];
     environment = {
-      GARAGE_UI_GARAGE_ADMIN_TOKEN_FILE = config.sops.secrets."garage-ui/admin_token".path;
-      GARAGE_UI_AUTH_OIDC_CLIENT_SECRET_FILE = config.sops.secrets."garage-ui/oidc_client_secret".path;
-      GARAGE_UI_AUTH_JWT_PRIVATE_KEY_FILE = config.sops.secrets."garage-ui/jwt_private_key".path;
+      GARAGE_UI_GARAGE_ADMIN_TOKEN_FILE = config.secretspec.secrets."garage-ui/admin_token".path;
+      GARAGE_UI_AUTH_OIDC_CLIENT_SECRET_FILE =
+        config.secretspec.secrets."garage-ui/oidc_client_secret".path;
+      GARAGE_UI_AUTH_JWT_PRIVATE_KEY_FILE = config.secretspec.secrets."garage-ui/jwt_private_key".path;
     };
     serviceConfig = {
       BindReadOnlyPaths = [
-        config.sops.secrets."garage-ui/admin_token".path
-        config.sops.secrets."garage-ui/oidc_client_secret".path
-        config.sops.secrets."garage-ui/jwt_private_key".path
+        config.secretspec.secrets."garage-ui/admin_token".path
+        config.secretspec.secrets."garage-ui/oidc_client_secret".path
+        config.secretspec.secrets."garage-ui/jwt_private_key".path
       ];
       ExecStart = "${lib.getExe pkgs.garage-ui} -config ${settings}";
       Restart = "on-failure";

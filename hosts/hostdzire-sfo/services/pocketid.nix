@@ -9,26 +9,32 @@ let
   port = 1411;
 in
 {
-  sops.secrets = {
-    "pocketid/encryption_key" = {
-      sopsFile = "${inputs.nixos-secrets}/hosts/hostdzire-sfo/services/pocketid.yaml";
-      owner = config.services.pocket-id.user;
-      group = config.services.pocket-id.group;
-      restartUnits = [ "pocket-id.service" ];
-    };
-    "pocketid/static_api_key" = {
-      sopsFile = "${inputs.nixos-secrets}/hosts/hostdzire-sfo/services/pocketid.yaml";
-      owner = config.services.pocket-id.user;
-      group = config.services.pocket-id.group;
-      restartUnits = [ "pocket-id.service" ];
+  secretspec = {
+    enable = true;
+    providers.sops-pocketid = "sops:../nixos-secrets/hosts/hostdzire-sfo/services/pocketid.yaml";
+    secrets = {
+      "pocketid/encryption_key" = {
+        description = "Pocket ID encryption key";
+        providers = [ "sops-pocketid" ];
+        owner = config.services.pocket-id.user;
+        group = config.services.pocket-id.group;
+        restartUnits = [ "pocket-id.service" ];
+      };
+      "pocketid/static_api_key" = {
+        description = "Pocket ID static API key";
+        providers = [ "sops-pocketid" ];
+        owner = config.services.pocket-id.user;
+        group = config.services.pocket-id.group;
+        restartUnits = [ "pocket-id.service" ];
+      };
     };
   };
 
   services.pocket-id = {
     enable = true;
     credentials = {
-      ENCRYPTION_KEY = config.sops.secrets."pocketid/encryption_key".path;
-      STATIC_API_KEY = config.sops.secrets."pocketid/static_api_key".path;
+      ENCRYPTION_KEY = config.secretspec.secrets."pocketid/encryption_key".path;
+      STATIC_API_KEY = config.secretspec.secrets."pocketid/static_api_key".path;
     };
     settings = {
       APP_URL = "https://${domain}";

@@ -15,27 +15,54 @@ let
   pluginDir = "${stateDir}/plugins";
 in
 {
-  sops = {
+  secretspec = {
+    enable = true;
     secrets = {
-      "cliproxyapi/config" = {
+      "cliproxyapi/passwd" = {
+        description = "CLIProxyAPI management password";
+        providers = [ "sops-host" ];
         owner = "cli-proxy-api";
         group = "cli-proxy-api";
         mode = "0400";
       };
-      "cliproxyapi/passwd" = {
+      "cliproxyapi/api_key" = {
+        description = "CLIProxyAPI API key";
+        providers = [ "sops-host" ];
+        owner = "cli-proxy-api";
+        group = "cli-proxy-api";
+        mode = "0400";
+      };
+    };
+    templates = {
+      "cli-proxy-api.env" = {
         owner = "cli-proxy-api";
         group = "cli-proxy-api";
         mode = "0400";
         restartUnits = [ "cli-proxy-api.service" ];
+        content = ''
+          MANAGEMENT_PASSWORD=${config.secretspec.placeholder."cliproxyapi/passwd"}
+        '';
       };
-    };
-    templates."cli-proxy-api.env" = {
-      owner = "cli-proxy-api";
-      group = "cli-proxy-api";
-      mode = "0400";
-      content = ''
-        MANAGEMENT_PASSWORD=${config.sops.placeholder."cliproxyapi/passwd"}
-      '';
+      "cliproxyapi-config.yaml" = {
+        owner = "cli-proxy-api";
+        group = "cli-proxy-api";
+        mode = "0400";
+        content = ''
+          host: "127.0.0.1"
+          port: ${toString port}
+          auth-dir: "${stateDir}/auth"
+          api-keys:
+            - "${config.secretspec.placeholder."cliproxyapi/api_key"}"
+          debug: false
+          remote-management:
+            allow-remote: true
+            secret-key: ""
+            disable-control-panel: false
+          plugins:
+            enabled: true
+            dir: "${pluginDir}"
+        '';
+      };
     };
   };
 
@@ -61,17 +88,17 @@ in
     wants = [ "network-online.target" ];
     wantedBy = [ "multi-user.target" ];
     serviceConfig = {
-      BindReadOnlyPaths = [ config.sops.secrets."cliproxyapi/config".path ];
+      BindReadOnlyPaths = [ config.secretspec.templates."cliproxyapi-config.yaml".path ];
       Type = "simple";
       User = "cli-proxy-api";
       Group = "cli-proxy-api";
       WorkingDirectory = stateDir;
-      # The management API must write config changes without making SOPS mutable state.
+      # The management API must write config changes without making secrets mutable state.
       ExecStartPre = "${pkgs.bash}/bin/bash -eu -c 'if [[ ! -e ${runtimeConfig} ]]; then ${pkgs.coreutils}/bin/install -m 0600 ${
-        config.sops.secrets."cliproxyapi/config".path
+        config.secretspec.templates."cliproxyapi-config.yaml".path
       } ${runtimeConfig}; fi'";
       ExecStart = "${lib.getExe pkgs.llm-agents.cli-proxy-api} --config ${runtimeConfig}";
-      EnvironmentFile = config.sops.templates."cli-proxy-api.env".path;
+      EnvironmentFile = config.secretspec.templates."cli-proxy-api.env".path;
       Environment = "MANAGEMENT_STATIC_PATH=${managementStaticDir}";
       Restart = "on-failure";
       RestartSec = "5s";

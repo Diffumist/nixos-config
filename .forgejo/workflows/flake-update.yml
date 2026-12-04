@@ -39,31 +39,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Configure SSH for nixos-secrets
-        env:
-          NIXOS_SECRETS_SSH_KEY: ${{ secrets.NIXOS_SECRETS_SSH_KEY }}
-        run: |
-          set -euo pipefail
-          if [[ -z "$NIXOS_SECRETS_SSH_KEY" ]]; then
-            echo "NIXOS_SECRETS_SSH_KEY must be configured as a Forgejo Actions secret." >&2
-            exit 1
-          fi
-
-          install -d -m 700 "$HOME/.ssh"
-          printf '%s\n' "$NIXOS_SECRETS_SSH_KEY" > "$HOME/.ssh/nixos-secrets"
-          chmod 600 "$HOME/.ssh/nixos-secrets"
-          printf '%s\n' \
-            'git.418.cat ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIE9GkgMiUCY8I/qMMhjV/8jxRhMgQAtamqNskK/71sou' \
-            > "$HOME/.ssh/known_hosts"
-          cat > "$HOME/.ssh/config" <<'EOF'
-          Host git.418.cat
-            User forgejo
-            IdentityFile ~/.ssh/nixos-secrets
-            IdentitiesOnly yes
-            StrictHostKeyChecking yes
-          EOF
-          chmod 600 "$HOME/.ssh/config"
-
       - name: Update flake inputs
         run: nix flake update
 
@@ -146,7 +121,3 @@ jobs:
           git add flake.lock
           git commit -m "flake: update inputs"
           git push origin "HEAD:$FORGEJO_REF_NAME"
-
-      - name: Clean up SSH deploy key
-        if: always()
-        run: rm -f "$HOME/.ssh/nixos-secrets"

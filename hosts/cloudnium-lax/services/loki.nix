@@ -7,23 +7,37 @@ let
   data = config.services.loki.dataDir;
 in
 {
-  sops.secrets = {
-    "loki_s3/access_key_id" = { };
-    "loki_s3/secret_access_key" = { };
-    loki_write_passwd_hash = { };
-  };
-  sops.templates."loki.env" = {
-    restartUnits = [ "loki.service" ];
-    content = ''
-      AWS_ACCESS_KEY_ID=${config.sops.placeholder."loki_s3/access_key_id"}
-      AWS_SECRET_ACCESS_KEY=${config.sops.placeholder."loki_s3/secret_access_key"}
-    '';
-  };
-  sops.templates."caddy-loki.env" = {
-    restartUnits = [ "caddy.service" ];
-    content = ''
-      LOKI_WRITE_HASH=${config.sops.placeholder.loki_write_passwd_hash}
-    '';
+  secretspec = {
+    enable = true;
+    secrets = {
+      "loki_s3/access_key_id" = {
+        description = "Loki S3 access key ID";
+        providers = [ "sops-host" ];
+      };
+      "loki_s3/secret_access_key" = {
+        description = "Loki S3 secret access key";
+        providers = [ "sops-host" ];
+      };
+      loki_write_passwd_hash = {
+        description = "Loki write basic auth password hash";
+        providers = [ "sops-host" ];
+      };
+    };
+    templates = {
+      "loki.env" = {
+        restartUnits = [ "loki.service" ];
+        content = ''
+          AWS_ACCESS_KEY_ID=${config.secretspec.placeholder."loki_s3/access_key_id"}
+          AWS_SECRET_ACCESS_KEY=${config.secretspec.placeholder."loki_s3/secret_access_key"}
+        '';
+      };
+      "caddy-loki.env" = {
+        restartUnits = [ "caddy.service" ];
+        content = ''
+          LOKI_WRITE_HASH=${config.secretspec.placeholder.loki_write_passwd_hash}
+        '';
+      };
+    };
   };
 
   my.systemd.harden = [ "loki" ];
@@ -77,7 +91,7 @@ in
       analytics.reporting_enabled = false;
     };
   };
-  systemd.services.loki.serviceConfig.EnvironmentFile = config.sops.templates."loki.env".path;
+  systemd.services.loki.serviceConfig.EnvironmentFile = config.secretspec.templates."loki.env".path;
   my.networking.usedTCPPorts = {
     loki = httpPort;
     loki-grpc = grpcPort;
@@ -98,7 +112,7 @@ in
       };
     };
   };
-  services.caddy.environmentFile = config.sops.templates."caddy-loki.env".path;
+  services.caddy.environmentFile = config.secretspec.templates."caddy-loki.env".path;
   services.caddy.virtualHosts.${domain}.extraConfig = ''
     route {
       @push {

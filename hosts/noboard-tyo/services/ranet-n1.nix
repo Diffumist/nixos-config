@@ -12,9 +12,15 @@ let
   peerPublicKey = "MhNZ/CaMilme+itagUndTcg9YgE+sxydTfBFzmHdQgM=";
 in
 {
-  sops.secrets.ranet_mgmt_wg_private_key = {
-    owner = "systemd-network";
-    mode = "0400";
+  secretspec = {
+    enable = true;
+    secrets.ranet_mgmt_wg_private_key = {
+      description = "ranet management WireGuard private key";
+      providers = [ "sops-host" ];
+      owner = "systemd-network";
+      mode = "0400";
+      restartUnits = [ "systemd-networkd.service" ];
+    };
   };
 
   networking.firewall.allowedUDPPorts = [ port ];
@@ -32,7 +38,7 @@ in
     };
     wireguardConfig = {
       ListenPort = port;
-      PrivateKeyFile = config.sops.secrets.ranet_mgmt_wg_private_key.path;
+      PrivateKeyFile = config.secretspec.secrets.ranet_mgmt_wg_private_key.path;
     };
     wireguardPeers = [
       {

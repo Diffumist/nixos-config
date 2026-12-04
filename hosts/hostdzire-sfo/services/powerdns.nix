@@ -138,11 +138,16 @@ let
   '';
 in
 {
-  sops.secrets.powerdns_env = {
-    sopsFile = "${inputs.nixos-secrets}/hosts/hostdzire-sfo/services/powerdns.yaml";
-    owner = "pdns";
-    group = "pdns";
-    mode = "0440";
+  secretspec = {
+    enable = true;
+    providers.sops-powerdns = "sops:../nixos-secrets/hosts/hostdzire-sfo/services/powerdns.yaml";
+    secrets.powerdns_env = {
+      description = "PowerDNS environment secrets";
+      providers = [ "sops-powerdns" ];
+      owner = "pdns";
+      group = "pdns";
+      mode = "0440";
+    };
   };
 
   my.services.postgresql.ensureLocalDatabases = [ dbName ];
@@ -161,7 +166,7 @@ in
     script = ''
       set -euo pipefail
       set -a
-      . ${config.sops.secrets.powerdns_env.path}
+      . ${config.secretspec.secrets.powerdns_env.path}
       set +a
 
       : "''${PDNS_TSIG_KEY_SECRET:?missing PDNS_TSIG_KEY_SECRET}"
@@ -210,7 +215,7 @@ in
 
   services.powerdns = {
     enable = true;
-    secretFile = config.sops.secrets.powerdns_env.path;
+    secretFile = config.secretspec.secrets.powerdns_env.path;
     extraConfig = powerdnsConfig;
   };
 

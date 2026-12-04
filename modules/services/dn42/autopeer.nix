@@ -27,7 +27,14 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    sops.secrets.autopeer_agent_token.sopsFile = "${inputs.nixos-secrets}/profiles/common/secrets/server.yaml";
+    secretspec = {
+      enable = true;
+      secrets.autopeer_agent_token = {
+        description = "Autopeer agent shared token";
+        providers = lib.mkDefault [ "sops-common" ];
+        restartUnits = [ "autopeer-agent.service" ];
+      };
+    };
 
     services.autopeer.agent = {
       enable = true;
@@ -47,8 +54,8 @@ in
         lg_resolver = "fd42:d42:d42:54::1";
         lg_deny = [ "fd42:203::/64" ];
       };
-      tokenFile = config.sops.secrets.autopeer_agent_token.path;
-      privateKeyFile = config.sops.secrets.dn42_wg_private_key.path;
+      tokenFile = config.secretspec.secrets.autopeer_agent_token.path;
+      privateKeyFile = config.secretspec.secrets.dn42_wg_private_key.path;
       # Peers autopeer asked for and that are merged: their runtime twin goes
       # when this generation is activated.
       declared = lib.filter (lib.hasPrefix "wg-as") (

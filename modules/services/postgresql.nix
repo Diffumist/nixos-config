@@ -64,13 +64,6 @@ in
           description = "Repository prefix inside the R2 bucket.";
         };
 
-        credentialsSopsFile = lib.mkOption {
-          type = lib.types.path;
-          default = "${inputs.nixos-secrets}/hosts/${hostName}/secrets.yaml";
-          defaultText = lib.literalExpression ''"''${inputs.nixos-secrets}/hosts/''${hostName}/secrets.yaml"'';
-          description = "SOPS file containing the pgBackRest R2 credentials and repository cipher passphrase.";
-        };
-
         retentionFull = lib.mkOption {
           type = lib.types.ints.positive;
           default = 2;
@@ -166,24 +159,36 @@ in
           }
         ];
 
-        sops.secrets = {
-          "pgbackrest/r2_access_key_id".sopsFile = backupCfg.credentialsSopsFile;
-          "pgbackrest/r2_secret_access_key".sopsFile = backupCfg.credentialsSopsFile;
-          "pgbackrest/repository_cipher_passphrase".sopsFile = backupCfg.credentialsSopsFile;
-        };
+        secretspec = {
+          enable = true;
+          secrets = {
+            "pgbackrest/r2_access_key_id" = {
+              description = "pgBackRest R2 access key ID";
+              providers = [ "sops-host" ];
+            };
+            "pgbackrest/r2_secret_access_key" = {
+              description = "pgBackRest R2 secret access key";
+              providers = [ "sops-host" ];
+            };
+            "pgbackrest/repository_cipher_passphrase" = {
+              description = "pgBackRest repository cipher passphrase";
+              providers = [ "sops-host" ];
+            };
+          };
 
-        # pgBackRest loads *.conf from this directory while keeping secrets out of the Nix store.
-        sops.templates."pgbackrest-r2.conf" = {
-          path = "/etc/pgbackrest/conf.d/r2.conf";
-          owner = "postgres";
-          group = "postgres";
-          mode = "0400";
-          content = ''
-            [global]
-            repo1-cipher-pass=${config.sops.placeholder."pgbackrest/repository_cipher_passphrase"}
-            repo1-s3-key=${config.sops.placeholder."pgbackrest/r2_access_key_id"}
-            repo1-s3-key-secret=${config.sops.placeholder."pgbackrest/r2_secret_access_key"}
-          '';
+          # pgBackRest loads *.conf from this directory while keeping secrets out of the Nix store.
+          templates."pgbackrest-r2.conf" = {
+            path = "/etc/pgbackrest/conf.d/r2.conf";
+            owner = "postgres";
+            group = "postgres";
+            mode = "0400";
+            content = ''
+              [global]
+              repo1-cipher-pass=${config.secretspec.placeholder."pgbackrest/repository_cipher_passphrase"}
+              repo1-s3-key=${config.secretspec.placeholder."pgbackrest/r2_access_key_id"}
+              repo1-s3-key-secret=${config.secretspec.placeholder."pgbackrest/r2_secret_access_key"}
+            '';
+          };
         };
 
         services.pgbackrest = {
@@ -230,7 +235,7 @@ in
         systemd.services = lib.genAttrs backupJobNames (_: {
           after = [ "postgresql.service" ];
           requires = [ "postgresql.service" ];
-          unitConfig.AssertPathExists = config.sops.templates."pgbackrest-r2.conf".path;
+          unitConfig.AssertPathExists = config.secretspec.templates."pgbackrest-r2.conf".path;
           serviceConfig = {
             User = lib.mkForce "postgres";
             Group = lib.mkForce "postgres";

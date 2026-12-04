@@ -41,14 +41,20 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    sops.secrets."victoriametrics/write_passwd" = {
-      sopsFile = "${inputs.nixos-secrets}/profiles/common/secrets/server.yaml";
-      restartUnits = [ "vmagent.service" ];
-    };
-
-    sops.secrets.loki_write_passwd = {
-      sopsFile = "${inputs.nixos-secrets}/profiles/common/secrets/server.yaml";
-      restartUnits = [ "alloy.service" ];
+    secretspec = {
+      enable = true;
+      secrets = {
+        "victoriametrics/write_passwd" = {
+          description = "VictoriaMetrics remote write password";
+          providers = [ "sops-common" ];
+          restartUnits = [ "vmagent.service" ];
+        };
+        loki_write_passwd = {
+          description = "Loki remote write password";
+          providers = [ "sops-common" ];
+          restartUnits = [ "alloy.service" ];
+        };
+      };
     };
 
     my.systemd.harden = [ "alloy" ];
@@ -60,7 +66,7 @@ in
       ];
     };
     systemd.services.alloy.serviceConfig.LoadCredential = [
-      "loki-password:${config.sops.secrets.loki_write_passwd.path}"
+      "loki-password:${config.secretspec.secrets.loki_write_passwd.path}"
     ];
     environment.etc."alloy/config.alloy".text = ''
       loki.source.journal "system" {
@@ -110,7 +116,7 @@ in
       remoteWrite = {
         url = "https://metrics.diffumist.dev/api/v1/write";
         basicAuthUsername = "vmagent";
-        basicAuthPasswordFile = config.sops.secrets."victoriametrics/write_passwd".path;
+        basicAuthPasswordFile = config.secretspec.secrets."victoriametrics/write_passwd".path;
       };
       prometheusConfig = {
         global = {

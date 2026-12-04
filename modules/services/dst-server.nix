@@ -30,7 +30,7 @@ let
       serverBinary = "${installDir}/bin64/dontstarve_dedicated_server_nullrenderer_x64";
       installMarker = "${stateDir}/.install-complete";
       secretName = if name == "main" then "dst_cluster_token" else "dst_cluster_token_${name}";
-      tokenFile = config.sops.secrets.${secretName}.path;
+      tokenFile = config.secretspec.secrets.${secretName}.path;
 
       defaultClusterSettings = {
         GAMEPLAY = {
@@ -197,7 +197,9 @@ let
       };
     in
     {
-      sopsSecrets.${secretName} = {
+      secretspecSecrets.${secretName} = {
+        description = "DST cluster token (${name})";
+        providers = [ "sops-host" ];
         owner = "dst-server";
         group = "dst-server";
         mode = "0400";
@@ -426,7 +428,10 @@ in
       groups.dst-server = lib.mkIf (cfg.instances != { }) { };
     };
 
-    sops.secrets = lib.mergeAttrsList (map (instance: instance.sopsSecrets) instances);
+    secretspec = lib.mkIf (cfg.instances != { }) {
+      enable = true;
+      secrets = lib.mergeAttrsList (map (instance: instance.secretspecSecrets) instances);
+    };
     networking.firewall.allowedUDPPorts = lib.concatMap (instance: instance.publicPorts) instances;
     my.networking.usedUDPPorts = lib.mergeAttrsList (map (instance: instance.usedUDPPorts) instances);
     my.systemd.harden = lib.concatMap (name: [

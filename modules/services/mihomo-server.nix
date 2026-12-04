@@ -30,7 +30,7 @@ let
         type = "anytls";
         listen = "::";
         port = cfg.port;
-        users.default = config.sops.placeholder.singbox_passwd;
+        users.default = config.secretspec.placeholder.singbox_passwd;
         certificate = "${certificateDirectory}/fullchain.pem";
         "private-key" = "${certificateDirectory}/key.pem";
         alpn = [
@@ -43,7 +43,7 @@ let
         type = "hysteria2";
         listen = "::";
         port = cfg.port;
-        users.default = config.sops.placeholder.singbox_passwd;
+        users.default = config.secretspec.placeholder.singbox_passwd;
         "ignore-client-bandwidth" = true;
         masquerade = "https://macguy.io";
         certificate = "${certificateDirectory}/fullchain.pem";
@@ -77,18 +77,23 @@ in
       }
     ];
 
-    sops.secrets = {
-      singbox_passwd = {
-        sopsFile = "${inputs.nixos-secrets}/profiles/common/secrets/server.yaml";
+    secretspec = {
+      enable = true;
+      secrets = {
+        singbox_passwd = {
+          description = "sing-box / mihomo server password";
+          providers = [ "sops-common" ];
+        };
+        cloudflare_api_token = {
+          description = "Cloudflare API token";
+          providers = lib.mkDefault [ "sops-common" ];
+        };
+      };
+      templates."mihomo-server.yaml" = {
+        mode = "0400";
+        content = builtins.toJSON serverConfig;
         restartUnits = [ "mihomo.service" ];
       };
-      cloudflare_api_token.sopsFile = "${inputs.nixos-secrets}/profiles/common/secrets/server.yaml";
-    };
-
-    sops.templates."mihomo-server.yaml" = {
-      mode = "0400";
-      content = builtins.toJSON serverConfig;
-      restartUnits = [ "mihomo.service" ];
     };
 
     security.acme = {
@@ -97,8 +102,8 @@ in
       certs.${cfg.domain} = {
         dnsProvider = "cloudflare";
         credentialFiles = {
-          CF_DNS_API_TOKEN_FILE = config.sops.secrets.cloudflare_api_token.path;
-          CF_ZONE_API_TOKEN_FILE = config.sops.secrets.cloudflare_api_token.path;
+          CF_DNS_API_TOKEN_FILE = config.secretspec.secrets.cloudflare_api_token.path;
+          CF_ZONE_API_TOKEN_FILE = config.secretspec.secrets.cloudflare_api_token.path;
         };
         group = certificateGroup;
         reloadServices = [ "mihomo.service" ];
@@ -109,7 +114,7 @@ in
 
     services.mihomo = {
       enable = true;
-      configFile = config.sops.templates."mihomo-server.yaml".path;
+      configFile = config.secretspec.templates."mihomo-server.yaml".path;
       tunMode = false;
       processesInfo = false;
     };

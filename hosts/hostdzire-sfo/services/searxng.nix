@@ -9,27 +9,35 @@ let
   monitor = config.my.services.ranet.nodes.cloudnium-lax;
 in
 {
-  sops = {
-    secrets."searxng/secret_key".sopsFile =
-      "${inputs.nixos-secrets}/hosts/hostdzire-sfo/services/searxng.yaml";
-    secrets."searxng/agent_token".sopsFile =
-      "${inputs.nixos-secrets}/hosts/hostdzire-sfo/services/searxng.yaml";
+  secretspec = {
+    enable = true;
+    providers.sops-searxng = "sops:../nixos-secrets/hosts/hostdzire-sfo/services/searxng.yaml";
+    secrets = {
+      "searxng/secret_key" = {
+        description = "SearXNG secret key";
+        providers = [ "sops-searxng" ];
+      };
+      "searxng/agent_token" = {
+        description = "SearXNG agent token";
+        providers = [ "sops-searxng" ];
+      };
+    };
     templates."searxng.env" = {
-      content = "SEARXNG_SECRET_KEY=${config.sops.placeholder."searxng/secret_key"}";
+      content = "SEARXNG_SECRET_KEY=${config.secretspec.placeholder."searxng/secret_key"}";
       restartUnits = [
         "searx-init.service"
         "searx.service"
       ];
     };
     templates."caddy-searxng.env" = {
-      content = "SEARXNG_AGENT_TOKEN=${config.sops.placeholder."searxng/agent_token"}";
+      content = "SEARXNG_AGENT_TOKEN=${config.secretspec.placeholder."searxng/agent_token"}";
       restartUnits = [ "caddy.service" ];
     };
   };
 
   services.searx = {
     enable = true;
-    environmentFile = config.sops.templates."searxng.env".path;
+    environmentFile = config.secretspec.templates."searxng.env".path;
     settings = {
       server = {
         inherit port;
@@ -52,7 +60,7 @@ in
     cloudflareOnly = true;
   };
   systemd.services.caddy.serviceConfig.EnvironmentFile = [
-    config.sops.templates."caddy-searxng.env".path
+    config.secretspec.templates."caddy-searxng.env".path
   ];
   services.caddy.virtualHosts.${domain}.extraConfig = ''
     @gatus {

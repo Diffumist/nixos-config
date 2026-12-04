@@ -11,8 +11,12 @@ in
     }
   ];
 
-  sops = {
-    secrets."restic/repository_password" = { };
+  secretspec = {
+    enable = true;
+    secrets."restic/repository_password" = {
+      description = "Restic repository password";
+      providers = [ "sops-host" ];
+    };
 
     # The token is already restricted to the shared R2 backup bucket.
     templates."restic-r2.env" = {
@@ -20,8 +24,8 @@ in
       group = "root";
       mode = "0400";
       content = ''
-        AWS_ACCESS_KEY_ID=${config.sops.placeholder."pgbackrest/r2_access_key_id"}
-        AWS_SECRET_ACCESS_KEY=${config.sops.placeholder."pgbackrest/r2_secret_access_key"}
+        AWS_ACCESS_KEY_ID=${config.secretspec.placeholder."pgbackrest/r2_access_key_id"}
+        AWS_SECRET_ACCESS_KEY=${config.secretspec.placeholder."pgbackrest/r2_secret_access_key"}
       '';
     };
   };
@@ -29,8 +33,8 @@ in
   services.restic.backups.hostdzire-state = {
     initialize = true;
     inherit repository;
-    environmentFile = config.sops.templates."restic-r2.env".path;
-    passwordFile = config.sops.secrets."restic/repository_password".path;
+    environmentFile = config.secretspec.templates."restic-r2.env".path;
+    passwordFile = config.secretspec.secrets."restic/repository_password".path;
 
     paths = [
       "/var/lib/pocket-id/data/uploads"

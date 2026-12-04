@@ -11,25 +11,29 @@ let
   victoriametricsPort = 8428;
 in
 {
-  sops = {
+  secretspec = {
+    enable = true;
+    providers.sops-grafana = "sops:../nixos-secrets/hosts/hostdzire-sfo/services/grafana.yaml";
     secrets = {
       "grafana/admin_password" = {
-        sopsFile = "${inputs.nixos-secrets}/hosts/hostdzire-sfo/services/grafana.yaml";
+        description = "Grafana admin password";
+        providers = [ "sops-grafana" ];
         owner = "grafana";
         group = "grafana";
         restartUnits = [ "grafana.service" ];
       };
       "grafana/secret_key" = {
-        sopsFile = "${inputs.nixos-secrets}/hosts/hostdzire-sfo/services/grafana.yaml";
+        description = "Grafana secret key";
+        providers = [ "sops-grafana" ];
         owner = "grafana";
         group = "grafana";
         restartUnits = [ "grafana.service" ];
       };
       "victoriametrics/write_passwd_hash" = {
-        sopsFile = "${inputs.nixos-secrets}/hosts/hostdzire-sfo/services/grafana.yaml";
+        description = "VictoriaMetrics write basic auth password hash";
+        providers = [ "sops-grafana" ];
         owner = "caddy";
         group = "caddy";
-        restartUnits = [ "caddy.service" ];
       };
     };
 
@@ -37,8 +41,11 @@ in
       owner = "caddy";
       group = "caddy";
       mode = "0400";
+      restartUnits = [ "caddy.service" ];
       content = ''
-        VICTORIAMETRICS_write_passwd_hash=${config.sops.placeholder."victoriametrics/write_passwd_hash"}
+        VICTORIAMETRICS_write_passwd_hash=${
+          config.secretspec.placeholder."victoriametrics/write_passwd_hash"
+        }
       '';
     };
   };
@@ -82,8 +89,8 @@ in
       };
       security = {
         admin_user = "admin";
-        admin_password = "$__file{${config.sops.secrets."grafana/admin_password".path}}";
-        secret_key = "$__file{${config.sops.secrets."grafana/secret_key".path}}";
+        admin_password = "$__file{${config.secretspec.secrets."grafana/admin_password".path}}";
+        secret_key = "$__file{${config.secretspec.secrets."grafana/secret_key".path}}";
         cookie_secure = true;
         disable_gravatar = true;
         strict_transport_security = true;
@@ -182,7 +189,7 @@ in
     };
   };
   services.caddy = {
-    environmentFile = config.sops.templates."caddy-victoriametrics.env".path;
+    environmentFile = config.secretspec.templates."caddy-victoriametrics.env".path;
     virtualHosts = {
       ${grafanaDomain}.extraConfig = ''
         reverse_proxy 127.0.0.1:${toString grafanaPort}

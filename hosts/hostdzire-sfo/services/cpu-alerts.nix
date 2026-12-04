@@ -41,18 +41,24 @@
     ];
   };
 
-  sops.secrets.bark_device_key = { };
-  sops.templates."alertmanager.env" = {
-    restartUnits = [ "alertmanager.service" ];
-    content = ''
-      BARK_DEVICE_KEY=${config.sops.placeholder.bark_device_key}
-    '';
+  secretspec = {
+    enable = true;
+    secrets.bark_device_key = {
+      description = "Bark push notification device key";
+      providers = [ "sops-host" ];
+    };
+    templates."alertmanager.env" = {
+      restartUnits = [ "alertmanager.service" ];
+      content = ''
+        BARK_DEVICE_KEY=${config.secretspec.placeholder.bark_device_key}
+      '';
+    };
   };
   services.prometheus.alertmanager = {
     enable = true;
     listenAddress = "127.0.0.1";
     extraFlags = [ "--cluster.listen-address=" ];
-    environmentFile = config.sops.templates."alertmanager.env".path;
+    environmentFile = config.secretspec.templates."alertmanager.env".path;
     configuration = {
       route = {
         receiver = "bark";

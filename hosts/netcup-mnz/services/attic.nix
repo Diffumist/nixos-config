@@ -3,23 +3,28 @@ let
   port = 8080;
 in
 {
-  sops.secrets = {
-    attic_server_token_rs256_secret_base64 = { };
-  };
+  secretspec = {
+    enable = true;
+    secrets.attic_server_token_rs256_secret_base64 = {
+      description = "Attic server RS256 signing secret";
+      providers = [ "sops-host" ];
+    };
 
-  sops.templates."atticd.env" = {
-    owner = "root";
-    group = "root";
-    mode = "0400";
-    content = ''
-      ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64=${config.sops.placeholder.attic_server_token_rs256_secret_base64}
-    '';
+    templates."atticd.env" = {
+      owner = "root";
+      group = "root";
+      mode = "0400";
+      restartUnits = [ "atticd.service" ];
+      content = ''
+        ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64=${config.secretspec.placeholder.attic_server_token_rs256_secret_base64}
+      '';
+    };
   };
 
   services.atticd = {
     enable = true;
     mode = "monolithic";
-    environmentFile = config.sops.templates."atticd.env".path;
+    environmentFile = config.secretspec.templates."atticd.env".path;
     settings = {
       listen = "127.0.0.1:${toString port}";
       allowed-hosts = [ "attic.diffumist.me" ];

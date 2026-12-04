@@ -21,19 +21,17 @@ in
     ./hardware.nix
   ];
 
-  sops.age.sshKeyPaths = [ "/persist/etc/ssh/ssh_host_ed25519_key" ];
-  sops = {
-    defaultSopsFile = "${inputs.nixos-secrets}/hosts/hawkpoint-lap/secrets.yaml";
+  secretspec = {
+    enable = true;
     secrets = {
       user_passwd_hash = {
-        neededForUsers = true;
-      };
-      github_access_token = {
+        description = "Desktop user password hash";
+        providers = [ "sops-host" ];
         neededForUsers = true;
       };
       sshosts = {
-        sopsFile = "${inputs.nixos-secrets}/hosts/hawkpoint-lap/home/sshosts.keytab";
-        format = "binary";
+        description = "Personal SSH hosts config";
+        providers = [ "sops-host" ];
         owner = "root";
         group = "wheel";
         mode = "0440";
@@ -41,7 +39,7 @@ in
     };
   };
   programs.ssh.extraConfig = ''
-    Include ${config.sops.secrets.sshosts.path}
+    Include ${config.secretspec.secrets.sshosts.path}
   '';
   nix = {
     channel.enable = false;
@@ -57,9 +55,6 @@ in
       "umbriel.cachix.org-1:JfNq/2yg2S6D6z4Z2dVSZrZlDPQTKtexB6GAVLD98nw="
       "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
     ];
-    extraOptions = ''
-      !include ${config.sops.secrets.github_access_token.path}
-    '';
   };
   networking = {
     nftables.enable = true;
@@ -151,7 +146,7 @@ in
       "storage"
       "networkmanager"
     ];
-    hashedPasswordFile = config.sops.secrets.user_passwd_hash.path;
+    hashedPasswordFile = config.secretspec.secrets.user_passwd_hash.path;
     shell = pkgs.fish;
   };
   programs.umbriel.enable = true;
@@ -209,6 +204,7 @@ in
     seahorse
     resources
     file-roller
+    gnome-secrets
     code-nautilus
     cups-pk-helper
     pinentry-gnome3

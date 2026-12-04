@@ -131,6 +131,7 @@
     winc
     pods
     tuba
+    rufin
     gitte
     papers
     magpie
@@ -141,7 +142,12 @@
     clapper
     fractal
     rimsort
-    localsend
+    # nixpkgs#562933 把 wrapper 的 LD_LIBRARY_PATH 写坏了（带字面引号、$out 未展开），上游修复后删掉
+    (localsend.overrideAttrs (old: {
+      preFixup = old.preFixup + ''
+        extraWrapProgramArgs+=(--prefix LD_LIBRARY_PATH : "${lib.getLib zlib}/lib:$out/app/localsend/lib")
+      '';
+    }))
     fragments
     apostrophe
     typesetter

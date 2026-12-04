@@ -40,9 +40,14 @@ let
   };
 in
 {
-  sops.secrets.forgejo_runner_token = {
-    sopsFile = "${inputs.nixos-secrets}/hosts/netcup-mnz/services/forgejo.yaml";
-    restartUnits = [ runnerService ];
+  secretspec = {
+    enable = true;
+    providers.sops-forgejo = "sops:../nixos-secrets/hosts/netcup-mnz/services/forgejo.yaml";
+    secrets.forgejo_runner_token = {
+      description = "Forgejo Actions runner token";
+      providers = [ "sops-forgejo" ];
+      restartUnits = [ runnerService ];
+    };
   };
 
   my.services.postgresql.enable = true;
@@ -88,21 +93,6 @@ in
     "forgejo-runner"
   ];
 
-  # Rootless crun cannot lower oom_score_adj during exec (containers/crun#2467).
-  # The user manager and its Podman service each have their own OOM score.
-  systemd.services."user@${toString runnerUid}" = {
-    overrideStrategy = "asDropin";
-    serviceConfig.OOMScoreAdjust = 0;
-  };
-
-  systemd.tmpfiles.rules = [
-    "d ${runnerHome}/.config 0700 forgejo-runner forgejo-runner -"
-    "d ${runnerHome}/.config/systemd 0700 forgejo-runner forgejo-runner -"
-    "d ${runnerHome}/.config/systemd/user 0700 forgejo-runner forgejo-runner -"
-    "d ${runnerHome}/.config/systemd/user/podman.service.d 0700 forgejo-runner forgejo-runner -"
-    "f+ ${runnerHome}/.config/systemd/user/podman.service.d/oom.conf 0644 forgejo-runner forgejo-runner - [Service]\\nOOMScoreAdjust=0\\n"
-  ];
-
   systemd.services.forgejo-runner = {
     description = "Forgejo Actions runner";
     wantedBy = [ "multi-user.target" ];
@@ -136,7 +126,7 @@ in
         "/root"
       ];
       ExecStart = "${pkgs.forgejo-runner}/bin/forgejo-runner daemon --config ${runnerConfig}";
-      LoadCredential = [ "forgejo-token:${config.sops.secrets.forgejo_runner_token.path}" ];
+      LoadCredential = [ "forgejo-token:${config.secretspec.secrets.forgejo_runner_token.path}" ];
       Restart = "on-failure";
       RestartSec = "2s";
       UMask = "0077";

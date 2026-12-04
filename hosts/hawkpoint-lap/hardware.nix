@@ -66,6 +66,7 @@
 
   # yubikey
   services.udev.packages = [ pkgs.yubikey-personalization ];
+  programs.yubikey-touch-detector.enable = true;
   security.pam = {
     u2f = {
       enable = true;

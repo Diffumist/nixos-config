@@ -397,6 +397,24 @@
         "type": "github"
       }
     },
+    "flake-parts_8": {
+      "inputs": {
+        "nixpkgs-lib": "nixpkgs-lib_5"
+      },
+      "locked": {
+        "lastModified": 1796169493,
+        "narHash": "sha256-Ljl9I/IJyDOIfWQtXod8f81JnDgc4HoveQrobekrtX4=",
+        "owner": "hercules-ci",
+        "repo": "flake-parts",
+        "rev": "63bf28d1422cb81de4e64a29cb4c7b92ca5d97fc",
+        "type": "github"
+      },
+      "original": {
+        "owner": "hercules-ci",
+        "repo": "flake-parts",
+        "type": "github"
+      }
+    },
     "gaze": {
       "inputs": {
         "nixpkgs": [
@@ -750,22 +768,6 @@
         "type": "github"
       }
     },
-    "nixos-secrets": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796179326,
-        "narHash": "sha256-S/RYGqzhgJ+yMaE2idn4qxXIW5DIB7fNudjuwLeALMk=",
-        "ref": "refs/heads/main",
-        "rev": "0f3afef7636aa1f0b6e6824becb26b3af2955caa",
-        "revCount": 1,
-        "type": "git",
-        "url": "ssh://forgejo@git.418.cat/Diffumist/nixos-secrets.git"
-      },
-      "original": {
-        "type": "git",
-        "url": "ssh://forgejo@git.418.cat/Diffumist/nixos-secrets.git"
-      }
-    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1794495034,
@@ -842,6 +844,21 @@
         "type": "github"
       }
     },
+    "nixpkgs-lib_5": {
+      "locked": {
+        "lastModified": 1795928076,
+        "narHash": "sha256-2/n+aJ69nHqhMh3//zNOzohEu5bI29vtIhtXQ6Cns3M=",
+        "owner": "nix-community",
+        "repo": "nixpkgs.lib",
+        "rev": "052e13f3a0d2defdd6ac5024c21fc127d1da09ee",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "nixpkgs.lib",
+        "type": "github"
+      }
+    },
     "nixpkgs_10": {
       "locked": {
         "lastModified": 1795761588,
@@ -905,11 +922,11 @@
     },
     "nixpkgs_5": {
       "locked": {
-        "lastModified": 1795911899,
-        "narHash": "sha256-OKvZpNQnLc24N/vuklyiHDYmFT4ZQRb5b3Rovh1/Hkg=",
+        "lastModified": 1796087880,
+        "narHash": "sha256-P2MPChVGraSc3Lt8RCUpTwu07reSinLxqmVV/rzq2io=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "e713fda5ec9fad59317d86214b1ee646a11896ea",
+        "rev": "c555305170f8bdcc9d420912c04cdf3d6d61d08c",
         "type": "github"
       },
       "original": {
@@ -1122,11 +1139,11 @@
         "uv2nix": "uv2nix"
       },
       "locked": {
-        "lastModified": 1796010226,
-        "narHash": "sha256-PGQGv0SMHIx7yk6YEW6WiJHn7bOhDirDubncmawK54w=",
+        "lastModified": 1796188801,
+        "narHash": "sha256-/NyJddPHZpEGvYsbimSfxejG9/DT1oIvoEoj4nvf2Jg=",
         "owner": "RimSort",
         "repo": "RimSort",
-        "rev": "a5e5eec1d5c394cde949f0fd157c876aa1911578",
+        "rev": "d7be8d15e02f61b027ce62e32ececc95d47721b7",
         "type": "github"
       },
       "original": {
@@ -1153,13 +1170,12 @@
         "nix-dn42": "nix-dn42",
         "nix-index-database": "nix-index-database_2",
         "nix-vscode-extensions": "nix-vscode-extensions",
-        "nixos-secrets": "nixos-secrets",
         "nixpkgs": "nixpkgs_5",
         "noctalia": "noctalia",
         "nur-xddxdd": "nur-xddxdd",
         "preservation": "preservation",
         "rimsort": "rimsort",
-        "sops-nix": "sops-nix",
+        "secretspec-nix": "secretspec-nix",
         "umbriel": "umbriel"
       }
     },
@@ -1184,24 +1200,25 @@
         "type": "github"
       }
     },
-    "sops-nix": {
+    "secretspec-nix": {
       "inputs": {
+        "flake-parts": "flake-parts_8",
         "nixpkgs": [
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1795471345,
-        "narHash": "sha256-2p8/wnENYHU2Z79Ir/rpq+V1sMI9mSD6xGAlvlbVBUY=",
-        "owner": "Mic92",
-        "repo": "sops-nix",
-        "rev": "d5abe5e53200ad48254e8e6bd95e6cef94e66577",
-        "type": "github"
+        "lastModified": 1796372890,
+        "narHash": "sha256-13xuv8TJYTqKn+IHxasEdNHs7FwwtzutpR9rin+04M4=",
+        "ref": "refs/heads/main",
+        "rev": "c4d060eaaef4c2dd65327c21e65fd553d1a52d2f",
+        "revCount": 6,
+        "type": "git",
+        "url": "https://git.418.cat/DiftLab/secretspec-nix.git"
       },
       "original": {
-        "owner": "Mic92",
-        "repo": "sops-nix",
-        "type": "github"
+        "type": "git",
+        "url": "https://git.418.cat/DiftLab/secretspec-nix.git"
       }
     },
     "stable": {

@@ -4,8 +4,23 @@ let
   port = 6167;
 in
 {
-  sops.secrets.tuwunel_registration_token.owner = config.services.matrix-tuwunel.user;
-  sops.secrets.tuwunel_oidc_secret.owner = config.services.matrix-tuwunel.user;
+  secretspec = {
+    enable = true;
+    secrets = {
+      tuwunel_registration_token = {
+        description = "Tuwunel Matrix registration token";
+        providers = [ "sops-host" ];
+        owner = config.services.matrix-tuwunel.user;
+        restartUnits = [ "tuwunel.service" ];
+      };
+      tuwunel_oidc_secret = {
+        description = "Tuwunel Matrix OIDC client secret";
+        providers = [ "sops-host" ];
+        owner = config.services.matrix-tuwunel.user;
+        restartUnits = [ "tuwunel.service" ];
+      };
+    };
+  };
 
   services.matrix-tuwunel = {
     enable = true;
@@ -13,12 +28,12 @@ in
       server_name = domain;
       port = [ port ];
       allow_registration = false;
-      registration_token_file = config.sops.secrets.tuwunel_registration_token.path;
+      registration_token_file = config.secretspec.secrets.tuwunel_registration_token.path;
       identity_provider = [
         {
           brand = "PocketID";
           client_id = "0f44bde0-a99b-4e16-b1a9-876f8c55196c";
-          client_secret_file = config.sops.secrets.tuwunel_oidc_secret.path;
+          client_secret_file = config.secretspec.secrets.tuwunel_oidc_secret.path;
           unique_id_fallbacks = false;
           trusted = true;
           issuer_url = "https://id.418.cat";
@@ -36,8 +51,8 @@ in
       fullUnit = true;
     };
     serviceConfig.BindReadOnlyPaths = [
-      config.sops.secrets.tuwunel_registration_token.path
-      config.sops.secrets.tuwunel_oidc_secret.path
+      config.secretspec.secrets.tuwunel_registration_token.path
+      config.secretspec.secrets.tuwunel_oidc_secret.path
     ];
   };
 

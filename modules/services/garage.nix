@@ -38,21 +38,26 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    sops.secrets.garage_rpc_secret = {
-      sopsFile = "${inputs.nixos-secrets}/profiles/common/secrets/garage.yaml";
-      restartUnits = [ "garage.service" ];
-    };
-    sops.templates."garage.env" = {
-      mode = "0400";
-      content = ''
-        GARAGE_RPC_SECRET=${config.sops.placeholder.garage_rpc_secret}
-      '';
+    secretspec = {
+      enable = true;
+      providers.sops-garage = "sops:../nixos-secrets/profiles/common/secrets/garage.yaml";
+      secrets.garage_rpc_secret = {
+        description = "Garage cluster RPC secret";
+        providers = [ "sops-garage" ];
+      };
+      templates."garage.env" = {
+        mode = "0400";
+        restartUnits = [ "garage.service" ];
+        content = ''
+          GARAGE_RPC_SECRET=${config.secretspec.placeholder.garage_rpc_secret}
+        '';
+      };
     };
 
     services.garage = {
       enable = true;
       package = pkgs.garage_2;
-      environmentFile = config.sops.templates."garage.env".path;
+      environmentFile = config.secretspec.templates."garage.env".path;
       settings = {
         metadata_dir = "/var/lib/garage/meta";
         data_dir = "/var/lib/garage/data";

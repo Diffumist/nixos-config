@@ -192,7 +192,7 @@ let
       };
       wireguardConfig = {
         ListenPort = link.port;
-        PrivateKeyFile = config.sops.secrets.dn42_wg_private_key.path;
+        PrivateKeyFile = config.secretspec.secrets.dn42_wg_private_key.path;
       };
       wireguardPeers = [
         (
@@ -312,9 +312,15 @@ in
         '';
       };
 
-      sops.secrets.dn42_wg_private_key = {
-        owner = "systemd-network";
-        mode = "0400";
+      secretspec = {
+        enable = true;
+        secrets.dn42_wg_private_key = {
+          description = "DN42 WireGuard private key";
+          providers = [ "sops-host" ];
+          owner = "systemd-network";
+          mode = "0400";
+          restartUnits = [ "systemd-networkd.service" ];
+        };
       };
 
       my.services.dn42.flapDamping = {

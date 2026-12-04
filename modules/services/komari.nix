@@ -16,17 +16,18 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    sops = {
+    secretspec = {
+      enable = true;
       secrets.komari_token = {
-        key = "komari/${config.networking.hostName}";
-        sopsFile = "${inputs.nixos-secrets}/profiles/common/secrets/server.yaml";
-        restartUnits = [ "komari-agent.service" ];
+        description = "Komari agent token";
+        providers = [ "sops-host" ];
       };
 
       templates."komari-agent.env" = {
         mode = "0400";
+        restartUnits = [ "komari-agent.service" ];
         content = ''
-          AGENT_TOKEN=${config.sops.placeholder.komari_token}
+          AGENT_TOKEN=${config.secretspec.placeholder.komari_token}
         '';
       };
     };
@@ -63,7 +64,7 @@ in
         StateDirectory = "komari-agent";
         WorkingDirectory = "/var/lib/komari-agent";
         ExecStart = "${lib.getExe pkgs.komari-agent} --include-mountpoint /nix";
-        EnvironmentFile = config.sops.templates."komari-agent.env".path;
+        EnvironmentFile = config.secretspec.templates."komari-agent.env".path;
       };
     };
   };

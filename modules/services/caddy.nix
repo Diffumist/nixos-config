@@ -42,8 +42,8 @@ let
   );
   reactionHosts = lib.filterAttrs (_: host: host.reaction.enable) cfg.virtualHosts;
   reactionActive = config.services.reaction.enable && reactionHosts != { };
-  originCertPath = config.sops.secrets.cloudflare_origin_cert.path;
-  originKeyPath = config.sops.secrets.cloudflare_origin_key.path;
+  originCertPath = config.secretspec.secrets.cloudflare_origin_cert.path;
+  originKeyPath = config.secretspec.secrets.cloudflare_origin_key.path;
 in
 {
   options = {
@@ -262,8 +262,8 @@ in
       (lib.mapAttrs (_: _: {
         dnsProvider = "cloudflare";
         credentialFiles = {
-          CF_DNS_API_TOKEN_FILE = config.sops.secrets.cloudflare_api_token.path;
-          CF_ZONE_API_TOKEN_FILE = config.sops.secrets.cloudflare_api_token.path;
+          CF_DNS_API_TOKEN_FILE = config.secretspec.secrets.cloudflare_api_token.path;
+          CF_ZONE_API_TOKEN_FILE = config.secretspec.secrets.cloudflare_api_token.path;
         };
       }) cloudflareACMEHosts)
       (lib.listToAttrs (
@@ -273,8 +273,8 @@ in
             domain = "*.${zone}";
             dnsProvider = "cloudflare";
             credentialFiles = {
-              CF_DNS_API_TOKEN_FILE = config.sops.secrets.cloudflare_api_token.path;
-              CF_ZONE_API_TOKEN_FILE = config.sops.secrets.cloudflare_api_token.path;
+              CF_DNS_API_TOKEN_FILE = config.secretspec.secrets.cloudflare_api_token.path;
+              CF_ZONE_API_TOKEN_FILE = config.secretspec.secrets.cloudflare_api_token.path;
             };
           };
         }) wildcardACMEZones
@@ -298,7 +298,7 @@ in
         originCertPath
         originKeyPath
       ];
-      EnvironmentFile = config.sops.templates."caddy-cloudflare.env".path;
+      EnvironmentFile = config.secretspec.templates."caddy-cloudflare.env".path;
       AmbientCapabilities = [
         ""
         "CAP_NET_BIND_SERVICE"
@@ -308,34 +308,41 @@ in
         "CAP_NET_BIND_SERVICE"
       ];
     };
-    sops.secrets = {
-      cloudflare_api_token = {
-        sopsFile = "${inputs.nixos-secrets}/profiles/common/secrets/server.yaml";
+    secretspec = {
+      enable = true;
+      secrets = {
+        cloudflare_api_token = {
+          description = "Cloudflare API token";
+          providers = lib.mkDefault [ "sops-common" ];
+        };
+      }
+      // lib.optionalAttrs hasOriginCertHosts {
+        cloudflare_origin_cert = {
+          description = "Cloudflare Origin certificate";
+          providers = [ "sops-common" ];
+          owner = caddyCfg.user;
+          group = caddyCfg.group;
+          mode = "0400";
+          restartUnits = [ "caddy.service" ];
+        };
+        cloudflare_origin_key = {
+          description = "Cloudflare Origin private key";
+          providers = [ "sops-common" ];
+          owner = caddyCfg.user;
+          group = caddyCfg.group;
+          mode = "0400";
+          restartUnits = [ "caddy.service" ];
+        };
       };
-    }
-    // lib.optionalAttrs hasOriginCertHosts {
-      cloudflare_origin_cert = {
-        sopsFile = "${inputs.nixos-secrets}/profiles/common/secrets/server.yaml";
-        owner = caddyCfg.user;
-        group = caddyCfg.group;
+      templates."caddy-cloudflare.env" = {
+        owner = "caddy";
+        group = "caddy";
         mode = "0400";
         restartUnits = [ "caddy.service" ];
+        content = ''
+          CF_API_TOKEN=${config.secretspec.placeholder.cloudflare_api_token}
+        '';
       };
-      cloudflare_origin_key = {
-        sopsFile = "${inputs.nixos-secrets}/profiles/common/secrets/server.yaml";
-        owner = caddyCfg.user;
-        group = caddyCfg.group;
-        mode = "0400";
-        restartUnits = [ "caddy.service" ];
-      };
-    };
-    sops.templates."caddy-cloudflare.env" = {
-      owner = "caddy";
-      group = "caddy";
-      mode = "0400";
-      content = ''
-        CF_API_TOKEN=${config.sops.placeholder.cloudflare_api_token}
-      '';
     };
 
     users.users.caddy.extraGroups = [ "acme" ];

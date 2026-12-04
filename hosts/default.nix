@@ -44,10 +44,10 @@ let
   defaultSystem = "x86_64-linux";
   defaultExternalModules = [
     inputs.disko.nixosModules.disko
-    inputs.sops-nix.nixosModules.sops
     inputs.preservation.nixosModules.preservation
     inputs.autopeer.nixosModules.default
     inputs.nix-dn42.nixosModules.default
+    inputs.secretspec-nix.nixosModules.default
   ];
 
   allowedHostFields = [
@@ -75,6 +75,7 @@ let
     "eu"
     "google"
     "us"
+    "tunnel"
     "web"
   ];
   allowedSystems = [
@@ -168,10 +169,6 @@ let
         "web"
       ];
     };
-    moecloud-sjc = {
-      roles = [ "server" ];
-      tags = [ "us" ];
-    };
     netcup-mnz = {
       roles = [
         "server"
@@ -218,18 +215,32 @@ let
     };
     raksmart-nyc = {
       roles = [ "server" ];
-      tags = [ "us" ];
+      tags = [
+        "us"
+        "tunnel"
+      ];
     };
     vmiss-lax = {
       roles = [ "server" ];
       tags = [
         "us"
         "web"
+        "tunnel"
       ];
     };
     vmrack-lax = {
       roles = [ "server" ];
-      tags = [ "us" ];
+      tags = [
+        "us"
+        "tunnel"
+      ];
+    };
+    moecloud-sjc = {
+      roles = [ "server" ];
+      tags = [
+        "us"
+        "tunnel"
+      ];
     };
     wawo-hkg = {
       roles = [
@@ -338,6 +349,15 @@ let
         system.stateVersion = "26.05";
       }
     ]
+    ++ lib.optional (lib.elem inputs.secretspec-nix.nixosModules.default host.externalModules) {
+      secretspec = {
+        project = lib.mkDefault "hosts";
+        providers = {
+          sops-host = lib.mkDefault "sops:../nixos-secrets/{project}/{profile}/secrets.yaml";
+          sops-common = lib.mkDefault "sops:../nixos-secrets/profiles/common/secrets/server.yaml";
+        };
+      };
+    }
     ++ lib.optional (lib.elem "server" host.roles) "${self}/modules/default.nix"
     ++ lib.concatMap (
       role: lib.optional (builtins.hasAttr role roleProfiles) roleProfiles.${role}
@@ -365,7 +385,33 @@ let
     };
 
   mkColmenaNode = name: host: {
-    imports = mkHostModules name host;
+    imports = mkHostModules name host ++ [
+      (
+        { config, ... }:
+        lib.mkIf (config.secretspec.enable or false && config.secretspec.secrets != { }) {
+          my.systemd.harden = lib.optional (lib.elem "server" host.roles) "secretspec.json-key";
+          secretspec.ingestFile = "/run/keys/secretspec.json";
+          deployment.keys."secretspec.json" = {
+            uploadAt = "pre-activation";
+            permissions = "0400";
+            keyCommand = [
+              "sh"
+              "-eu"
+              "-c"
+              ''
+                if [ -z "''${SOPS_AGE_KEY:-}" ] && [ -z "''${SOPS_AGE_KEY_FILE:-}" ]; then
+                  export SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt"
+                fi
+                manifest="./.secretspec.${name}.$$.toml"
+                trap 'rm -f "$manifest"' EXIT
+                nix build ".#nixosConfigurations.${name}.config.secretspec.manifestFile" -o "$manifest" >/dev/null
+                secretspec export -f "$manifest" -P "${name}" --format json
+              ''
+            ];
+          };
+        }
+      )
+    ];
     deployment = {
       inherit (host) buildOnTarget targetHost targetUser;
       tags = tagsOf host;

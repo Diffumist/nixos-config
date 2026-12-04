@@ -5,3 +5,4 @@ result-*
 .claude/
 .pre-commit-config.yaml
 pkgs/_sources/generated.json
+.secretspec.*.toml

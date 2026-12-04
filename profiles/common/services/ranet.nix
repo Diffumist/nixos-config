@@ -97,7 +97,7 @@ let
       if cfg.privateKeyFile != null then
         cfg.privateKeyFile
       else
-        config.sops.secrets.ranet_private_key.path
+        config.secretspec.secrets.ranet_private_key.path
     }"
   ];
 in
@@ -251,7 +251,13 @@ in
     }
 
     (lib.mkIf enabled {
-      sops.secrets = lib.mkIf (cfg.privateKeyFile == null) { ranet_private_key = { }; };
+      secretspec = lib.mkIf (cfg.privateKeyFile == null) {
+        enable = true;
+        secrets.ranet_private_key = {
+          description = "ranet mesh private key";
+          providers = [ "sops-host" ];
+        };
+      };
 
       # swanctl --list-sas is the first thing to run when a peer is unreachable.
       environment.systemPackages = [ config.services.strongswan-swanctl.package ];

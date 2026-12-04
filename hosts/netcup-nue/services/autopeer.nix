@@ -15,11 +15,30 @@ let
   ranet = config.my.services.ranet.nodes;
 in
 {
-  sops.secrets = {
-    autopeer_cookie_secret = { };
-    autopeer_forgejo_token = { };
-    autopeer_hook_token = { };
-    autopeer_agent_token.sopsFile = "${inputs.nixos-secrets}/profiles/common/secrets/server.yaml";
+  secretspec = {
+    enable = true;
+    secrets = {
+      autopeer_cookie_secret = {
+        description = "Autopeer web cookie secret";
+        providers = [ "sops-host" ];
+        restartUnits = [ "autopeer-web.service" ];
+      };
+      autopeer_forgejo_token = {
+        description = "Autopeer Forgejo API token";
+        providers = [ "sops-host" ];
+        restartUnits = [ "autopeer-web.service" ];
+      };
+      autopeer_hook_token = {
+        description = "Autopeer webhook token";
+        providers = [ "sops-host" ];
+        restartUnits = [ "autopeer-web.service" ];
+      };
+      autopeer_agent_token = {
+        description = "Autopeer agent shared token";
+        providers = lib.mkDefault [ "sops-common" ];
+        restartUnits = [ "autopeer-web.service" ];
+      };
+    };
   };
 
   services.autopeer.web = {
@@ -60,10 +79,10 @@ in
         }
       ) (import ../../../profiles/common/services/dn42-nodes.nix);
     };
-    secretFile = config.sops.secrets.autopeer_cookie_secret.path;
-    agentTokenFile = config.sops.secrets.autopeer_agent_token.path;
-    forgejoTokenFile = config.sops.secrets.autopeer_forgejo_token.path;
-    hookTokenFile = config.sops.secrets.autopeer_hook_token.path;
+    secretFile = config.secretspec.secrets.autopeer_cookie_secret.path;
+    agentTokenFile = config.secretspec.secrets.autopeer_agent_token.path;
+    forgejoTokenFile = config.secretspec.secrets.autopeer_forgejo_token.path;
+    hookTokenFile = config.secretspec.secrets.autopeer_hook_token.path;
   };
 
   my.systemd.harden = [ "autopeer-web" ];

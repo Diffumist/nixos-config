@@ -13,22 +13,29 @@ let
   inherit (authoritativeDns) tsigKeyAlgorithm tsigKeyName;
 in
 {
-  sops.secrets.powerdns_tsig_secret = { };
-  sops.templates."knot-tsig.conf" = {
-    owner = "knot";
-    group = "knot";
-    mode = "0440";
-    content = ''
-      key:
-        - id: ${tsigKeyName}
-          algorithm: ${tsigKeyAlgorithm}
-          secret: ${config.sops.placeholder.powerdns_tsig_secret}
-    '';
+  secretspec = {
+    enable = true;
+    secrets.powerdns_tsig_secret = {
+      description = "PowerDNS/Knot TSIG shared secret";
+      providers = [ "sops-host" ];
+    };
+    templates."knot-tsig.conf" = {
+      owner = "knot";
+      group = "knot";
+      mode = "0440";
+      restartUnits = [ "knot.service" ];
+      content = ''
+        key:
+          - id: ${tsigKeyName}
+            algorithm: ${tsigKeyAlgorithm}
+            secret: ${config.secretspec.placeholder.powerdns_tsig_secret}
+      '';
+    };
   };
 
   services.knot = {
     enable = true;
-    keyFiles = [ config.sops.templates."knot-tsig.conf".path ];
+    keyFiles = [ config.secretspec.templates."knot-tsig.conf".path ];
     settings = {
       server = {
         listen = [

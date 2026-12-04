@@ -18,7 +18,13 @@
     domain = "luminous-observer-embassy-untaxed.503418.xyz";
   };
 
-  sops.secrets.bark_device_key = { };
+  secretspec = {
+    enable = true;
+    secrets.bark_device_key = {
+      description = "Bark push notification device key";
+      providers = [ "sops-host" ];
+    };
+  };
   systemd.services.ip-reputation = {
     description = "Check public IPv4 reputation";
     startAt = "*-*-* 04:00:00 Asia/Shanghai";
@@ -27,7 +33,7 @@
     serviceConfig = {
       Type = "oneshot";
       DynamicUser = true;
-      LoadCredential = "bark_device_key:${config.sops.secrets.bark_device_key.path}";
+      LoadCredential = "bark_device_key:${config.secretspec.secrets.bark_device_key.path}";
     };
     path = with pkgs; [
       curl

@@ -7,16 +7,25 @@ in
 {
   my.services.dn42.flapDamping.runServer = true;
 
-  sops.secrets.bark_device_key = { };
+  secretspec = {
+    enable = true;
+    secrets.bark_device_key = {
+      description = "Bark push notification device key";
+      providers = [ "sops-host" ];
+    };
 
-  sops.templates."flapalerted-webhook.env".content = ''
-    FA_webhookUrlStart=http://bark.diffumist.me/${config.sops.placeholder.bark_device_key}/FlapAlerted/DN42%20route%20flap%20started
-    FA_webhookUrlEnd=http://bark.diffumist.me/${config.sops.placeholder.bark_device_key}/FlapAlerted/DN42%20route%20flap%20ended
-    FA_webhookInstanceName=noboard
-  '';
+    templates."flapalerted-webhook.env" = {
+      restartUnits = [ "flapalerted.service" ];
+      content = ''
+        FA_webhookUrlStart=http://bark.diffumist.me/${config.secretspec.placeholder.bark_device_key}/FlapAlerted/DN42%20route%20flap%20started
+        FA_webhookUrlEnd=http://bark.diffumist.me/${config.secretspec.placeholder.bark_device_key}/FlapAlerted/DN42%20route%20flap%20ended
+        FA_webhookInstanceName=noboard
+      '';
+    };
+  };
 
   systemd.services.flapalerted.serviceConfig.EnvironmentFile =
-    config.sops.templates."flapalerted-webhook.env".path;
+    config.secretspec.templates."flapalerted-webhook.env".path;
 
   my.services.caddy = {
     enable = true;

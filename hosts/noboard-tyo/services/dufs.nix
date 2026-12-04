@@ -9,14 +9,19 @@ let
   port = 5000;
 in
 {
-  sops.secrets.dufs_password = {
-    restartUnits = [ "dufs.service" ];
-  };
-  sops.templates."dufs.env" = {
-    mode = "0400";
-    content = ''
-      DUFS_AUTH=diffumist:${config.sops.placeholder.dufs_password}@/:rw
-    '';
+  secretspec = {
+    enable = true;
+    secrets.dufs_password = {
+      description = "Dufs web file server password";
+      providers = [ "sops-host" ];
+    };
+    templates."dufs.env" = {
+      mode = "0400";
+      restartUnits = [ "dufs.service" ];
+      content = ''
+        DUFS_AUTH=diffumist:${config.secretspec.placeholder.dufs_password}@/:rw
+      '';
+    };
   };
 
   systemd.services.dufs = helpers.systemd.mkService {
@@ -36,7 +41,7 @@ in
     };
     serviceConfig = {
       ExecStart = "${pkgs.dufs}/bin/dufs";
-      EnvironmentFile = config.sops.templates."dufs.env".path;
+      EnvironmentFile = config.secretspec.templates."dufs.env".path;
       DynamicUser = true;
       StateDirectory = "dufs";
       Restart = "on-failure";

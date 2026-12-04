@@ -28,18 +28,24 @@ let
   ];
 in
 {
-  sops.secrets = {
-    "oauth2-proxy/pocketid_client_secret" = {
-      sopsFile = "${inputs.nixos-secrets}/hosts/hostdzire-sfo/services/oauth2.yaml";
-      owner = "oauth2-proxy";
-      group = "oauth2-proxy";
-      restartUnits = [ "oauth2-proxy.service" ];
-    };
-    "oauth2-proxy/cookie_secret" = {
-      sopsFile = "${inputs.nixos-secrets}/hosts/hostdzire-sfo/services/oauth2.yaml";
-      owner = "oauth2-proxy";
-      group = "oauth2-proxy";
-      restartUnits = [ "oauth2-proxy.service" ];
+  secretspec = {
+    enable = true;
+    providers.sops-oauth2 = "sops:../nixos-secrets/hosts/hostdzire-sfo/services/oauth2.yaml";
+    secrets = {
+      "oauth2-proxy/pocketid_client_secret" = {
+        description = "OAuth2 Proxy Pocket ID client secret";
+        providers = [ "sops-oauth2" ];
+        owner = "oauth2-proxy";
+        group = "oauth2-proxy";
+        restartUnits = [ "oauth2-proxy.service" ];
+      };
+      "oauth2-proxy/cookie_secret" = {
+        description = "OAuth2 Proxy cookie secret";
+        providers = [ "sops-oauth2" ];
+        owner = "oauth2-proxy";
+        group = "oauth2-proxy";
+        restartUnits = [ "oauth2-proxy.service" ];
+      };
     };
   };
 
@@ -47,7 +53,7 @@ in
     enable = true;
     provider = "oidc";
     clientID = "tinyauth";
-    clientSecretFile = config.sops.secrets."oauth2-proxy/pocketid_client_secret".path;
+    clientSecretFile = config.secretspec.secrets."oauth2-proxy/pocketid_client_secret".path;
     oidcIssuerUrl = "https://${pocketIdDomain}";
     scope = "openid profile email groups";
     email.domains = [ "*" ];
@@ -61,7 +67,7 @@ in
     setXauthrequest = true;
     upstream = [ "static://202" ];
 
-    cookie.secretFile = config.sops.secrets."oauth2-proxy/cookie_secret".path;
+    cookie.secretFile = config.secretspec.secrets."oauth2-proxy/cookie_secret".path;
     extraConfig = {
       "cookie-domain" = cookieDomains;
       "whitelist-domain" = cookieDomains;

@@ -14,7 +14,7 @@ let
     ;
   renderedNetwork = helpers.network.renderStaticNetwork {
     settings = cfg;
-    placeholder = secret: config.sops.placeholder.${secret};
+    placeholder = secret: config.secretspec.placeholder.${secret};
   };
 in
 {
@@ -84,11 +84,16 @@ in
   };
 
   config = mkIf cfg.enable {
-    sops = {
-      secrets = lib.genAttrs renderedNetwork.secretNames (_: { });
+    secretspec = {
+      enable = true;
+      secrets = lib.genAttrs renderedNetwork.secretNames (name: {
+        description = "Static network ${name}";
+        providers = [ "sops-host" ];
+      });
       templates."10-lan.network" = {
         path = "/etc/systemd/network/10-lan.network";
         owner = "systemd-network";
+        restartUnits = [ "systemd-networkd.service" ];
         content = renderedNetwork.text;
       };
     };

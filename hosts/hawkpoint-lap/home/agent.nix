@@ -6,7 +6,8 @@
   ...
 }:
 let
-  sshostsPath = osConfig.sops.secrets.sshosts.path or "/run/secrets/sshosts";
+  sshostsPath =
+    osConfig.secretspec.secrets.sshosts.path or "/run/secretspec-nix/current/secrets/sshosts";
 
   sshMcpWrapper = pkgs.writeShellApplication {
     name = "ssh-mcp-sshosts";

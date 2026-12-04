@@ -29,10 +29,6 @@
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    sops-nix = {
-      url = "github:Mic92/sops-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     disko = {
       url = "github:nix-community/disko/latest";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -65,16 +61,16 @@
       url = "git+https://git.418.cat/DiftFork/nix-dn42.git?ref=sing-tun";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    dn42-registry = {
-      url = "git+https://git.418.cat/DiftFork/registry.git";
-      flake = false;
-    };
     autopeer = {
       url = "git+https://git.418.cat/DiftLab/e-peering.git";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    nixos-secrets = {
-      url = "git+ssh://forgejo@git.418.cat/Diffumist/nixos-secrets.git";
+    secretspec-nix = {
+      url = "git+https://git.418.cat/DiftLab/secretspec-nix.git";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    dn42-registry = {
+      url = "git+https://git.418.cat/DiftFork/registry.git";
       flake = false;
     };
   };
@@ -121,6 +117,27 @@
             runtimeInputs = [ pkgs.nix-update ];
             text = nixpkgs.lib.concatMapStrings updatePackage localPackages.updateablePackageNames;
           };
+          secretspecPush = pkgs.writeShellApplication {
+            name = "secretspec-push";
+            runtimeInputs = [
+              pkgs.secretspec
+              pkgs.sops
+            ];
+            text = ''
+              host="''${1:-$(hostname)}"
+              if [ -z "''${SOPS_AGE_KEY:-}" ] && [ -z "''${SOPS_AGE_KEY_FILE:-}" ]; then
+                export SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt"
+              fi
+              manifest="./.secretspec.''${host}.$$.toml"
+              trap 'rm -f "$manifest"' EXIT
+              nix build ".#nixosConfigurations.''${host}.config.secretspec.manifestFile" -o "$manifest"
+              if [ "$host" = "$(hostname)" ]; then
+                secretspec export -f "$manifest" -P "$host" --format json | sudo secretspec-nix-seal
+              else
+                secretspec export -f "$manifest" -P "$host" --format json | ssh "$host" secretspec-nix-seal
+              fi
+            '';
+          };
         in
         {
           pre-commit.settings = {
@@ -145,9 +162,10 @@
                 sops
                 ninja
                 nix-update
-                ssh-to-age
+                secretspec
                 bashInteractive
                 updatePackageHashes
+                secretspecPush
                 inputs.colmena.packages.${system}.colmena
               ]
               ++ config.pre-commit.settings.enabledPackages;

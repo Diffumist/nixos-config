@@ -20,7 +20,7 @@ let
       # Run under the server kernel baseline: it blocks modules, and once blocked ESP.
       ../profiles/common/kernel.nix
       ../profiles/common/services/ranet.nix
-      flake.inputs.sops-nix.nixosModules.sops
+      flake.inputs.secretspec-nix.nixosModules.default
     ];
     _module.args.hostName = name;
 

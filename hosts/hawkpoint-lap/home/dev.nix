@@ -277,7 +277,7 @@ in
     ssh = {
       enable = true;
       enableDefaultConfig = false;
-      includes = [ osConfig.sops.secrets.sshosts.path ];
+      includes = [ osConfig.secretspec.secrets.sshosts.path ];
       extraOptionOverrides = {
         SetEnv = {
           TERM = "xterm-256color";
@@ -288,7 +288,7 @@ in
         ControlMaster = "auto";
         ControlPath = "~/.ssh/master-%r@%h:%p";
         ControlPersist = "10m";
-        HostKeyAlgorithms = "ssh-ed25519-cert-v01@openssh.com,ssh-ed25519";
+        HostKeyAlgorithms = "ssh-mldsa44-ed25519-cert,ssh-mldsa44-ed25519,ssh-ed25519-cert-v01@openssh.com,ssh-ed25519";
         KexAlgorithms = "mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com";
         MACs = "hmac-sha2-512-etm@openssh.com";
         Ciphers = "chacha20-poly1305@openssh.com";

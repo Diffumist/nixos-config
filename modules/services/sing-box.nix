@@ -9,7 +9,7 @@ let
   users = [
     {
       name = "default";
-      password._secret = "/run/secrets/singbox_passwd";
+      password._secret = config.secretspec.secrets.singbox_passwd.path;
     }
   ];
 in
@@ -31,18 +31,24 @@ in
 
   config = lib.mkIf cfg.enable {
 
-    sops.secrets.cloudflare_api_token = {
-      sopsFile = "${inputs.nixos-secrets}/profiles/common/secrets/server.yaml";
-      owner = "sing-box";
-      group = "sing-box";
-      restartUnits = [ "sing-box.service" ];
-    };
-
-    sops.secrets.singbox_passwd = {
-      sopsFile = "${inputs.nixos-secrets}/profiles/common/secrets/server.yaml";
-      owner = "sing-box";
-      group = "sing-box";
-      restartUnits = [ "sing-box.service" ];
+    secretspec = {
+      enable = true;
+      secrets = {
+        cloudflare_api_token = {
+          description = "Cloudflare API token";
+          providers = lib.mkDefault [ "sops-common" ];
+          owner = "sing-box";
+          group = "sing-box";
+          restartUnits = [ "sing-box.service" ];
+        };
+        singbox_passwd = {
+          description = "sing-box password";
+          providers = [ "sops-common" ];
+          owner = "sing-box";
+          group = "sing-box";
+          restartUnits = [ "sing-box.service" ];
+        };
+      };
     };
 
     services.sing-box = {
@@ -58,7 +64,7 @@ in
             disable_tls_alpn_challenge = true;
             dns01_challenge = {
               provider = "cloudflare";
-              api_token._secret = config.sops.secrets.cloudflare_api_token.path;
+              api_token._secret = config.secretspec.secrets.cloudflare_api_token.path;
             };
             domain = [ cfg.domain ];
             email = "services@diffumist.me";
@@ -176,8 +182,8 @@ in
       # Keep host user namespace so CAP_NET_BIND_SERVICE works on port 443.
       PrivateUsers = false;
       BindReadOnlyPaths = [
-        config.sops.secrets.cloudflare_api_token.path
-        config.sops.secrets.singbox_passwd.path
+        config.secretspec.secrets.cloudflare_api_token.path
+        config.secretspec.secrets.singbox_passwd.path
       ];
       # Reset upstream unit capabilities (which include CAP_SYS_PTRACE and CAP_DAC_READ_SEARCH)
       # and keep only CAP_NET_BIND_SERVICE for binding port 443.

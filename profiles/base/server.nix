@@ -17,15 +17,15 @@
     (modulesPath + "/profiles/qemu-guest.nix")
     "${self}/modules/system/nixos-init.nix"
     "${self}/modules/system/service-harden.nix"
-    "${self}/modules/system/sops.nix"
   ];
 
   my.hardware.ephemeralBtrfs.enable = lib.mkDefault true;
 
-  sops = {
-    age.sshKeyPaths = lib.mkDefault [ "/persist/etc/ssh/ssh_host_ed25519_key" ];
+  secretspec = {
+    enable = true;
     secrets.user_passwd_hash = {
-      sopsFile = "${inputs.nixos-secrets}/profiles/common/secrets/server.yaml";
+      description = "Root user password hash";
+      providers = [ "sops-common" ];
       neededForUsers = true;
     };
   };
@@ -55,7 +55,7 @@
   };
   systemd.network.wait-online.enable = false;
 
-  users.users.root.hashedPasswordFile = config.sops.secrets.user_passwd_hash.path;
+  users.users.root.hashedPasswordFile = config.secretspec.secrets.user_passwd_hash.path;
 
   security.sudo.enable = lib.mkDefault false;
 
@@ -65,7 +65,7 @@
     bash = {
       enable = true;
       shellInit = ''
-        if [[ $- == *i* ]]; then
+        if [[ $- == *i* && -z $SSH_MCP ]]; then
           enable -f ${pkgs.flyline}/lib/bash/libflyline.so flyline
         fi
       '';
