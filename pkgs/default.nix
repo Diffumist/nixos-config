@@ -7,6 +7,7 @@ let
   packageDirs = lib.filterAttrs (_: ty: ty == "directory") (builtins.readDir pkgsDir);
   packageNames = lib.attrNames packageDirs;
   updateablePackageNames = [
+    "acp-ant"
     "alma"
     "apple-emoji-font"
     "cloudflare-ip-ranges"
@@ -14,6 +15,7 @@ let
     "kikoto"
     "komari-monitor"
     "magpie"
+    "pail"
     "ranet"
     "ssh-mcp"
     "tel42verifier"

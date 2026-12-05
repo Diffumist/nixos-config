@@ -25,11 +25,12 @@
       oauth2ForwardAuth = "oauth.diffumist.me";
     };
   };
-  services.caddy.virtualHosts."tavern.diffumist.me" = {
-    extraConfig = ''
-      reverse_proxy 127.0.0.1:${toString config.services.sillytavern.port}
-    '';
+  my.services.anubis.sillytavern = {
+    port = 8923;
+    target = "http://127.0.0.1:${toString config.services.sillytavern.port}";
   };
+  services.caddy.virtualHosts."tavern.diffumist.me".extraConfig =
+    config.my.services.anubis.sillytavern.caddyProxy;
 
   my.networking.usedTCPPorts.sillytavern = config.services.sillytavern.port;
 }

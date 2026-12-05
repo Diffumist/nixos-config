@@ -189,6 +189,12 @@ in
           group = "DN42";
           url = "https://flap-dn42.diffumist.me";
         }
+        {
+          name = "Autopeer";
+          group = "DN42";
+          # `/` fans out to every node agent with a 3s timeout; robots.txt is static.
+          url = "https://peering.diffumist.me/robots.txt";
+        }
       ];
     };
   };
@@ -243,9 +249,11 @@ in
       cloudflareOnly = true;
     };
   };
-  services.caddy.virtualHosts.${domain}.extraConfig = ''
-    reverse_proxy 127.0.0.1:${toString port}
-  '';
+  my.services.anubis.gatus = {
+    port = 8923;
+    target = "http://127.0.0.1:${toString port}";
+  };
+  services.caddy.virtualHosts.${domain}.extraConfig = config.my.services.anubis.gatus.caddyProxy;
 
   services.vmagent.prometheusConfig.scrape_configs = [
     {

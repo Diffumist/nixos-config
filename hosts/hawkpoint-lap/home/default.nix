@@ -127,6 +127,7 @@
     })
     # GUI
     qq
+    pail
     alma
     winc
     pods
