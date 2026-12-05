@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Last verified: 2026-08-02
+Last verified: 2026-12-05
 Audience: future coding agents / LLMs
 Goal: understand this repo quickly and change it safely.
 
@@ -39,7 +39,7 @@ Stable locations:
 - `profiles/common`: shared profile fragments and DN42 topology data.
 - `modules/hardware`: typed hardware and storage-layout modules.
 - `modules/default.nix`: registry for reusable repo-local NixOS modules.
-- `hosts/<host>`: per-host NixOS modules and secrets.
+- `hosts/<host>`: per-host NixOS modules.
 - `overlay/default.nix`: local overlay entry point.
 - `pkgs`: local packages.
 
@@ -84,8 +84,10 @@ Per-host fields:
 `modules/system/hostname.nix` sets `networking.hostName` from `hostName` with
 `mkDefault`; keep explicit per-host `networking.hostName` only for deliberate
 overrides.
-`modules/system/sops.nix` sets `sops.defaultSopsFile` from `hostPath`, so normal
-hosts do not need to repeat `./secrets.yaml`.
+`hosts/default.nix` configures `secretspec` with default `sops-host`
+(`../nixos-secrets/hosts/<host>/secrets.yaml`) and `sops-common`
+(`../nixos-secrets/profiles/common/secrets/server.yaml`) providers; Colmena
+exports and uploads them pre-activation as `/run/keys/secretspec.json`.
 The `server` role imports `modules/default.nix` and
 `profiles/base/server.nix`. Optional server behavior must remain in explicit
 roles rather than the server baseline.
@@ -131,8 +133,7 @@ Repo-local service options live under `my.services.*`, usually implemented in
 Current important options:
 
 - `my.hardware.ephemeralBtrfs`
-- `my.services.anubis.<name>`: loopback Anubis proxy; put its read-only
-  `caddyProxy` in the vhost, and route non-browser paths straight to the backend
+- `my.services.go-away`: single-instance loopback go-away proxy supporting multiple domain backends; put its read-only `caddyProxy` in each protected vhost, and route non-browser paths straight to the backend
 - `my.services.caddy`
 - `my.services.dn42`
 - `my.services.dn42.peers`
@@ -192,23 +193,26 @@ Notable packages:
 
 ## 9. Secrets
 
-Secrets live in the private `nixos-secrets` flake input (`~/Projects/nixos-secrets`):
+Secrets are managed via `secretspec` (`secretspec-nix`) backed by SOPS files in
+the sibling repo `../nixos-secrets` (`~/Projects/nixos-secrets`), not `sops-nix`
+or a flake input:
 
-- SOPS policy: `nixos-secrets/.sops.yaml`.
-- Per-host secrets: `nixos-secrets/hosts/<host>/secrets.yaml` (and `services/*.yaml`).
-- Shared secrets: encrypted files under `nixos-secrets/profiles/common/secrets/`.
-- Local management key: `diffumist` age key is included in rules.
+- SOPS policy: `../nixos-secrets/.sops.yaml`.
+- Per-host secrets (`sops-host`): `../nixos-secrets/hosts/<host>/secrets.yaml` (and per-service `services/*.yaml` with explicit `secretspec.providers`).
+- Shared secrets (`sops-common`): `../nixos-secrets/profiles/common/secrets/server.yaml`.
+- Local management key: `diffumist` age key (`~/.config/sops/age/keys.txt`) is included in rules.
 
-Edit encrypted files inside `~/Projects/nixos-secrets` (or with the `sops-flake` helper):
+Edit encrypted files inside `~/Projects/nixos-secrets`:
 
 ```bash
 SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt sops hosts/<host>/secrets.yaml
 ```
 
-After pushing changes to `nixos-secrets`, run `nix flake update nixos-secrets`
-in this repo (or test locally with `--override-input nixos-secrets git+file:///home/diffumist/Projects/nixos-secrets`).
-Never commit plaintext credentials. After changing secrets, build or evaluate
-at least the affected host.
+Colmena reads `../nixos-secrets` directly via `secretspec export` during
+`colmena apply` and uploads `/run/keys/secretspec.json` pre-activation; no
+`nix flake update` is needed after editing secrets. Never commit plaintext
+credentials. After changing secret declarations, build or evaluate at least the
+affected host.
 
 ## 10. Safe change checklist
 

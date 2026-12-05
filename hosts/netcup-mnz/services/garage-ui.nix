@@ -122,12 +122,9 @@ in
       cloudflareOnly = true;
     };
   };
-  # Browser-only UI (no CLI/webhook clients), so everything goes through Anubis.
-  my.services.anubis.garage-ui = {
-    port = 8925;
-    target = "http://127.0.0.1:${toString port}";
-  };
-  services.caddy.virtualHosts.${domain}.extraConfig = config.my.services.anubis.garage-ui.caddyProxy;
+  # Browser-only UI (no CLI/webhook clients), so everything goes through go-away.
+  my.services.go-away.backends.${domain}.target = "http://127.0.0.1:${toString port}";
+  services.caddy.virtualHosts.${domain}.extraConfig = config.my.services.go-away.caddyProxy;
 
   my.networking.usedTCPPorts.garage-ui = port;
 }

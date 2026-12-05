@@ -249,11 +249,8 @@ in
       cloudflareOnly = true;
     };
   };
-  my.services.anubis.gatus = {
-    port = 8923;
-    target = "http://127.0.0.1:${toString port}";
-  };
-  services.caddy.virtualHosts.${domain}.extraConfig = config.my.services.anubis.gatus.caddyProxy;
+  my.services.go-away.backends.${domain}.target = "http://127.0.0.1:${toString port}";
+  services.caddy.virtualHosts.${domain}.extraConfig = config.my.services.go-away.caddyProxy;
 
   services.vmagent.prometheusConfig.scrape_configs = [
     {

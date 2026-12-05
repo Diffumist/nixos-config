@@ -136,10 +136,11 @@
     tuba
     rufin
     gitte
+    mayoi
     papers
     magpie
     wemeet
-    azahar
+    sshyard
     vesktop
     gapless
     clapper
@@ -152,6 +153,7 @@
       '';
     }))
     fragments
+    mygo-music
     apostrophe
     typesetter
     field-monitor

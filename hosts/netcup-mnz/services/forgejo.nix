@@ -133,9 +133,46 @@ in
     };
   };
 
-  my.services.anubis.forgejo = {
-    port = 8923;
-    target = "http://127.0.0.1:${toString port}";
+  my.services.go-away = {
+    backends.${domain}.target = "http://127.0.0.1:${toString port}";
+    extraChallenges.forgejo-cookie-check = {
+      runtime = "http";
+      parameters = {
+        http-url = "http://127.0.0.1:${toString port}/user/stopwatches";
+        http-method = "GET";
+        http-cookie = "i_like_gitea";
+        http-code = 200;
+        verify-probability = 0.1;
+      };
+    };
+    extraConditions.is-forgejo-heavy = [
+      ''host == "${domain}" && path.startsWith("/explore/")''
+      ''host == "${domain}" && path.matches("^/[^/]+/[^/]+/(src/commit|compare|commits/commit|blame|search|find|activity|graph)(/|$)")''
+      ''host == "${domain}" && "q" in query && query.q != ""''
+    ];
+    extraRules = [
+      {
+        name = "forgejo-heavy-operations";
+        conditions = [ "($is-forgejo-heavy)" ];
+        action = "challenge";
+        settings.challenges = [
+          "forgejo-cookie-check"
+          "js-pow-sha256"
+        ];
+      }
+      {
+        name = "forgejo-standard-browser";
+        conditions = [ ''host == "${domain}" && ($is-generic-browser)'' ];
+        action = "challenge";
+        settings.challenges = [
+          "forgejo-cookie-check"
+          "preload-link"
+          "meta-refresh"
+          "resource-load"
+          "js-refresh"
+        ];
+      }
+    ];
   };
 
   my.services.caddy = {
@@ -151,7 +188,7 @@ in
       }
     }
     handle {
-      ${config.my.services.anubis.forgejo.caddyProxy}
+      ${config.my.services.go-away.caddyProxy}
     }
   '';
 

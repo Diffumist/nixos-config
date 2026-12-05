@@ -113,10 +113,10 @@ in
       ${dn42Domain} = { };
     };
   };
+  my.services.go-away.backends.${clearnetDomain}.target = "http://127.0.0.1:${toString port}";
+
   services.caddy.virtualHosts = {
-    ${clearnetDomain}.extraConfig = ''
-      reverse_proxy 127.0.0.1:${toString port}
-    '';
+    ${clearnetDomain}.extraConfig = config.my.services.go-away.caddyProxy;
     ${dn42Domain}.extraConfig = ''
       tls {
         issuer acme {

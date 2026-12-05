@@ -2,7 +2,7 @@
   imports = [
     ./hardware/ephemeral-btrfs.nix
     ./system/static-network.nix
-    ./services/anubis.nix
+    ./services/go-away.nix
     ./services/caddy.nix
     ./services/dst-server.nix
     ./services/garage.nix

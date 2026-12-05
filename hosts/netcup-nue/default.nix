@@ -2,6 +2,7 @@
   imports = [
     ./services/autopeer.nix
     ./services/notifications.nix
+    ./services/stalwart.nix
   ];
 
   my.hardware.ephemeralBtrfs = {
