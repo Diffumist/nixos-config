@@ -70,12 +70,14 @@
     # CLI
     fff
     mosh
+    weavon
     sing-box
     nix-alien
     steam-run
     mitmproxy
     microfetch
     bubblewrap
+    attic-client
     android-tools
     (pkgs.writeShellApplication {
       name = "umbriel-single-monitor";

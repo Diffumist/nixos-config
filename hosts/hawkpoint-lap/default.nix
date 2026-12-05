@@ -41,6 +41,7 @@ in
   programs.ssh.extraConfig = ''
     Include ${config.secretspec.secrets.sshosts.path}
   '';
+  iets.classic.enable = true;
   nix = {
     channel.enable = false;
     settings.substituters = lib.mkAfter [
@@ -150,6 +151,7 @@ in
     shell = pkgs.fish;
   };
   programs.umbriel.enable = true;
+  programs.luciole.enable = true;
   programs.noctalia = {
     enable = true;
     recommendedServices.enable = true;
@@ -178,7 +180,14 @@ in
   };
   xdg.portal = {
     xdgOpenUsePortal = true;
-    config.umbriel."org.freedesktop.impl.portal.Secret" = [ "gnome-keyring" ];
+    extraPortals = [ config.programs.luciole.package ];
+    config.umbriel = {
+      "org.freedesktop.impl.portal.FileChooser" = [
+        "luciole"
+        "gtk"
+      ];
+      "org.freedesktop.impl.portal.Secret" = [ "gnome-keyring" ];
+    };
   };
   services.gnome.gnome-keyring.enable = true;
   services.envfs.enable = true;
@@ -200,12 +209,10 @@ in
     glib
     adw-gtk3
     nwg-look
-    nautilus
     seahorse
     resources
     file-roller
     gnome-secrets
-    code-nautilus
     cups-pk-helper
     pinentry-gnome3
     gsettings-desktop-schemas
@@ -220,10 +227,6 @@ in
     fish = {
       enable = true;
       useBabelfish = true;
-    };
-    nautilus-open-any-terminal = {
-      enable = true;
-      terminal = "ghostty";
     };
     nh = {
       enable = true;
@@ -253,12 +256,43 @@ in
       gamescopeSession.enable = true;
     };
   };
+  users.users.mihomo = {
+    isSystemUser = true;
+    group = "mihomo";
+  };
+  users.groups.mihomo = { };
   services.mihomo = {
     enable = true;
-    tunMode = true;
+    package = pkgs.mihomo-ebpf;
+    tunMode = false;
     processesInfo = true;
     webui = pkgs.metacubexd;
     configFile = "/var/lib/mihomo.yaml";
+  };
+  systemd.services.mihomo.serviceConfig = {
+    DynamicUser = lib.mkForce false;
+    User = "mihomo";
+    Group = "mihomo";
+    ExecStart = lib.mkForce "${lib.getExe pkgs.mihomo-ebpf} -d /var/lib/mihomo -f \${CREDENTIALS_DIRECTORY}/config.yaml -ext-ui ${pkgs.metacubexd}";
+    AmbientCapabilities = lib.mkAfter [
+      "CAP_BPF"
+      "CAP_NET_ADMIN"
+      "CAP_NET_RAW"
+      "CAP_SYS_ADMIN"
+    ];
+    CapabilityBoundingSet = lib.mkAfter [
+      "CAP_BPF"
+      "CAP_NET_ADMIN"
+      "CAP_NET_RAW"
+      "CAP_SYS_ADMIN"
+    ];
+    LimitMEMLOCK = "infinity";
+    PrivateMounts = lib.mkForce false;
+    PrivateUsers = lib.mkForce false;
+    ProtectControlGroups = lib.mkForce false;
+    ProtectKernelTunables = lib.mkForce false;
+    RestrictAddressFamilies = lib.mkForce "AF_UNIX AF_INET AF_INET6 AF_NETLINK AF_PACKET";
+    RestrictNamespaces = lib.mkForce false;
   };
   security.pam.services.login.enableGnomeKeyring = true;
   services.angrr = {

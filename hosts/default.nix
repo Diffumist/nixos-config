@@ -145,6 +145,8 @@ let
         inputs.bootvine.nixosModules.default
         inputs.umbriel.nixosModules.default
         inputs.noctalia.nixosModules.default
+        inputs.luciole.nixosModules.default
+        inputs.iets.nixosModules.default
       ];
     };
     hostdzire-sfo = {

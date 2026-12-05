@@ -19,6 +19,7 @@ let
     "ranet"
     "ssh-mcp"
     "tel42verifier"
+    "weavon"
     "winc"
     "xsz"
   ];

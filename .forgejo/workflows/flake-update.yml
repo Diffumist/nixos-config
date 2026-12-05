@@ -2,7 +2,7 @@ name: Update flake and Attic cache
 
 on:
   schedule:
-    - cron: "0 4 * * 1"
+    - cron: "0 18 * * *"
       timezone: Asia/Shanghai
   workflow_dispatch:
 
@@ -41,6 +41,9 @@ jobs:
 
       - name: Update flake inputs
         run: nix flake update
+
+      - name: Update package hashes
+        run: nix develop -c nix-update-hashes
 
       - name: Configure Attic
         env:
@@ -107,17 +110,3 @@ jobs:
                 fi
                 echo "Cached $host"
               done
-
-      - name: Commit updated lock file
-        run: |
-          set -euo pipefail
-          if git diff --quiet -- flake.lock; then
-            echo "flake.lock is already up to date."
-            exit 0
-          fi
-
-          git config user.name "forgejo-actions[bot]"
-          git config user.email "forgejo-actions[bot]@users.noreply.git.418.cat"
-          git add flake.lock
-          git commit -m "flake: update inputs"
-          git push origin "HEAD:$FORGEJO_REF_NAME"

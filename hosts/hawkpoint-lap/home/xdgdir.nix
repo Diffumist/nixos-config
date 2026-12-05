@@ -20,6 +20,7 @@
         "x-scheme-handler/http" = "chromium-browser.desktop";
         "x-scheme-handler/https" = "chromium-browser.desktop";
         "application/pdf" = "chromium-browser.desktop";
+        "inode/directory" = "dev.noctalia.luciole.desktop";
       };
     };
     autostart.readOnly = true;
