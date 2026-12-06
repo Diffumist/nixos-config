@@ -66,6 +66,17 @@
           "instance"
           "alertname"
         ];
+        routes = [
+          {
+            matchers = [ ''alertname=~"Domain.*"'' ];
+            receiver = "bark-domain";
+            group_by = [
+              "domain"
+              "alertname"
+            ];
+            repeat_interval = "24h";
+          }
+        ];
       };
       receivers = [
         {
@@ -78,6 +89,21 @@
                 device_key = "$BARK_DEVICE_KEY";
                 group = "Fleet CPU";
                 title = ''{{ if eq .Status "firing" }}告警{{ else }}恢复{{ end }} · {{ .GroupLabels.instance }}'';
+                body = ''{{ .GroupLabels.alertname }}{{ if eq .Status "firing" }} · {{ .CommonAnnotations.summary }}{{ end }}'';
+              };
+            }
+          ];
+        }
+        {
+          name = "bark-domain";
+          webhook_configs = [
+            {
+              url = "https://bark.diffumist.me/push";
+              send_resolved = true;
+              payload = {
+                device_key = "$BARK_DEVICE_KEY";
+                group = "Domain";
+                title = ''{{ if eq .Status "firing" }}告警{{ else }}恢复{{ end }} · {{ .GroupLabels.domain }}'';
                 body = ''{{ .GroupLabels.alertname }}{{ if eq .Status "firing" }} · {{ .CommonAnnotations.summary }}{{ end }}'';
               };
             }

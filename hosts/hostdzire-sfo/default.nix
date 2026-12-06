@@ -1,6 +1,7 @@
 {
   imports = [
     ./services/cpu-alerts.nix
+    ./services/domain-exporter.nix
     ./services/asterisk.nix
     ./services/grafana.nix
     ./services/pocketid.nix

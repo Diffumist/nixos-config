@@ -82,7 +82,11 @@ in
   ];
 
   systemd.services.cli-proxy-api = helpers.systemd.mkService {
-    confinement.enable = true;
+    confinement = {
+      enable = true;
+      packages = [ pkgs.llm-agents.antigravity-cli ];
+    };
+    path = [ pkgs.llm-agents.antigravity-cli ];
     description = "CLIProxyAPI service";
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
@@ -118,7 +122,7 @@ in
   services.caddy.virtualHosts.${domain}.extraConfig = ''
     @legacyManagement path /management.html
     @managementRoot path /
-    @managementApi path /v0/management /v0/management/* /v8/management /v8/management/*
+    @managementApi path /v0/management /v0/management/* /v8/management /v8/management/* /v0/resource/plugins/* /v8/resource/plugins/*
     @api path /v1 /v1/*
 
     route {

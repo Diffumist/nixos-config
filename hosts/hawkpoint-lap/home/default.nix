@@ -158,6 +158,7 @@
     typesetter
     field-monitor
     ayugram-desktop
+    teamspeak6-client
   ];
   home.shell.enableFishIntegration = true;
   home.shell.enableBashIntegration = true;

@@ -1,4 +1,6 @@
 {
+  imports = [ ./services/teamspeak3.nix ];
+
   my.hardware.ephemeralBtrfs = {
     device = "/dev/vda";
   };
