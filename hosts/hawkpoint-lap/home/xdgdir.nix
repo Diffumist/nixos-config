@@ -95,6 +95,7 @@
   home.sessionVariables = {
     EDITOR = "micro";
     VISUAL = "micro";
+    TERMINAL = "ghostty";
     DO_NOT_TRACK = 1;
     # binary
     PATH = "${config.home.homeDirectory}/.local/bin\${PATH:+:}$PATH";

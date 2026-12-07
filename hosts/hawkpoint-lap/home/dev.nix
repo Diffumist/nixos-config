@@ -282,16 +282,18 @@ in
         SetEnv = {
           TERM = "xterm-256color";
         };
-        Compression = true;
+        Compression = false;
+        KbdInteractiveAuthentication = "no";
+        ServerAliveInterval = 60;
         UpdateHostKeys = "yes";
         StrictHostKeyChecking = "no";
         ControlMaster = "auto";
         ControlPath = "~/.ssh/master-%r@%h:%p";
         ControlPersist = "10m";
         HostKeyAlgorithms = "ssh-mldsa44-ed25519-cert,ssh-mldsa44-ed25519,ssh-ed25519-cert-v01@openssh.com,ssh-ed25519";
-        KexAlgorithms = "mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com";
-        MACs = "hmac-sha2-512-etm@openssh.com";
-        Ciphers = "chacha20-poly1305@openssh.com";
+        KexAlgorithms = "mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com";
+        MACs = "hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com,umac-128-etm@openssh.com";
+        Ciphers = "aes256-gcm@openssh.com,aes128-gcm@openssh.com,chacha20-poly1305@openssh.com";
       };
     };
     go = {

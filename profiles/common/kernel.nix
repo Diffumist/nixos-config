@@ -36,8 +36,13 @@
     "net.ipv4.tcp_keepalive_intvl" = 15;
     "net.ipv4.ip_local_port_range" = "20480 65535";
     "net.ipv4.tcp_rfc1337" = 1;
-    "net.ipv4.tcp_notsent_lowat" = 16384;
+    "net.ipv4.tcp_mtu_probing" = 1;
     # --- Hardening (Kernel & File System) ---
+    "dev.tty.ldisc_autoload" = 0;
+    "dev.tty.legacy_tiocsti" = 0;
+    "kernel.kexec_load_disabled" = 1;
+    "kernel.unprivileged_bpf_disabled" = 1;
+    "net.core.bpf_jit_harden" = 2;
     "kernel.yama.ptrace_scope" = 2;
     "kernel.dmesg_restrict" = 1;
     "kernel.kptr_restrict" = 2;
@@ -63,6 +68,8 @@
     "net.ipv4.conf.default.send_redirects" = 0;
     "net.ipv4.conf.all.drop_gratuitous_arp" = 1;
     "net.ipv4.conf.default.drop_gratuitous_arp" = 1;
+    "net.ipv4.conf.all.drop_unicast_in_l2_multicast" = 1;
+    "net.ipv4.conf.default.drop_unicast_in_l2_multicast" = 1;
     "net.ipv4.conf.all.shared_media" = 0;
     "net.ipv4.conf.default.shared_media" = 0;
     "net.ipv4.conf.all.accept_source_route" = 0;
@@ -76,9 +83,19 @@
     # ignore IPv6 ICMP redirect messages
     "net.ipv6.conf.default.accept_redirects" = 0;
     "net.ipv6.conf.all.accept_redirects" = 0;
-    # do not accept packets with SRR option
-    "net.ipv6.conf.default.accept_source_route" = 0;
-    "net.ipv6.conf.all.accept_source_route" = 0;
+    # do not accept packets with SRR option (Type 0 & Mobile IPv6 Type 2)
+    "net.ipv6.conf.default.accept_source_route" = -1;
+    "net.ipv6.conf.all.accept_source_route" = -1;
+    "net.ipv6.conf.default.rpl_seg_enabled" = 0;
+    "net.ipv6.conf.all.rpl_seg_enabled" = 0;
+    "net.ipv6.conf.default.seg6_enabled" = 0;
+    "net.ipv6.conf.all.seg6_enabled" = 0;
+    "net.ipv6.conf.default.ioam6_enabled" = 0;
+    "net.ipv6.conf.all.ioam6_enabled" = 0;
+    "net.ipv6.conf.default.drop_unicast_in_l2_multicast" = 1;
+    "net.ipv6.conf.all.drop_unicast_in_l2_multicast" = 1;
+    "net.ipv6.conf.default.suppress_frag_ndisc" = 1;
+    "net.ipv6.conf.all.suppress_frag_ndisc" = 1;
   };
   zramSwap = {
     enable = true;

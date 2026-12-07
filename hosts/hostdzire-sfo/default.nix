@@ -1,5 +1,6 @@
 {
   imports = [
+    ./services/bub.nix
     ./services/cpu-alerts.nix
     ./services/domain-exporter.nix
     ./services/asterisk.nix
