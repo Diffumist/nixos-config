@@ -338,27 +338,27 @@ in
       settings.default-key = "8BA330B49A5694A6";
       scdaemonSettings.deny-admin = true;
     };
-    vscodium = {
-      enable = true;
-      profiles.default.extensions = with pkgs.open-vsx-release; [
-        golang.go
-        mkhl.direnv
-        docker.docker
-        oxc.oxc-vscode
-        jinxcappa.sopsie
-        jnoortheen.nix-ide
-        antfu.file-nesting
-        oscarotero.vento-syntax
-        thegeeklab.yamlfmt-ng
-        tamasfe.even-better-toml
-        rust-lang.rust-analyzer
-        astro-build.astro-vscode
-        piousdeer.adwaita-theme
-        pkief.material-icon-theme
-        pkief.material-product-icons
-        ms-ceintl.vscode-language-pack-zh-hans
-      ];
-    };
+    # vscodium = {
+    #   enable = true;
+    #   profiles.default.extensions = with pkgs.open-vsx-release; [
+    #     golang.go
+    #     mkhl.direnv
+    #     docker.docker
+    #     oxc.oxc-vscode
+    #     jinxcappa.sopsie
+    #     jnoortheen.nix-ide
+    #     antfu.file-nesting
+    #     oscarotero.vento-syntax
+    #     thegeeklab.yamlfmt-ng
+    #     tamasfe.even-better-toml
+    #     rust-lang.rust-analyzer
+    #     astro-build.astro-vscode
+    #     piousdeer.adwaita-theme
+    #     pkief.material-icon-theme
+    #     pkief.material-product-icons
+    #     ms-ceintl.vscode-language-pack-zh-hans
+    #   ];
+    # };
     distrobox = {
       enable = true;
       settings = {

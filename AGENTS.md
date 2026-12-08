@@ -8,9 +8,8 @@ Goal: understand this repo quickly and change it safely.
 
 Flake-based, declarative multi-host NixOS repository.
 
-- `hawkpoint-lap`: local desktop, Umbriel + Noctalia + Home Manager.
+- `hawkpoint-lap`: local desktop, Niri + Noctalia + Home Manager.
 - Remote VPS/server fleet: most hosts use the shared server baseline; some are DN42 nodes.
-- `nixiso` and `bootstrap`: installer/bootstrap targets.
 
 ## 2. Entry points
 
@@ -251,9 +250,6 @@ nix build .#nixosConfigurations.hawkpoint-lap.config.system.build.toplevel
 
 # build one remote host
 nix build .#nixosConfigurations.liteserver-ams.config.system.build.toplevel
-
-# build installer ISO
-nix build .#nixosConfigurations.nixiso.config.system.build.isoImage
 
 # inspect Colmena nodes
 nix eval --json .#colmenaHive.nodes --apply builtins.attrNames

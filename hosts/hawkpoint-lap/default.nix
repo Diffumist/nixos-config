@@ -49,11 +49,9 @@ in
     ];
     settings.builders-use-substitutes = true;
     settings.extra-substituters = [
-      "https://umbriel.cachix.org"
       "https://noctalia.cachix.org"
     ];
     settings.extra-trusted-public-keys = [
-      "umbriel.cachix.org-1:JfNq/2yg2S6D6z4Z2dVSZrZlDPQTKtexB6GAVLD98nw="
       "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
     ];
   };
@@ -150,18 +148,17 @@ in
     hashedPasswordFile = config.secretspec.secrets.user_passwd_hash.path;
     shell = pkgs.fish;
   };
-  programs.umbriel.enable = true;
+  programs.niri = {
+    enable = true;
+    package = inputs.niri-nix.packages.${pkgs.stdenv.hostPlatform.system}.niri-unstable;
+    useNautilus = false;
+  };
   programs.luciole.enable = true;
   programs.noctalia = {
     enable = true;
     recommendedServices.enable = true;
-    systemd = {
-      enable = true;
-      target = "umbriel-session.target";
-    };
+    systemd.enable = true;
   };
-  # Umbriel waits for graphical-session.target, so ordering Noctalia before it creates a cycle.
-  systemd.user.services.noctalia.before = lib.mkForce [ ];
   security = {
     polkit.enable = true;
     sudo.enable = false;
@@ -181,7 +178,7 @@ in
   xdg.portal = {
     xdgOpenUsePortal = true;
     extraPortals = [ config.programs.luciole.package ];
-    config.umbriel = {
+    config.niri = {
       "org.freedesktop.impl.portal.FileChooser" = [
         "luciole"
         "gtk"
@@ -219,6 +216,7 @@ in
     papirus-icon-theme
     gnome-text-editor
     gpu-screen-recorder
+    xwayland-satellite
   ];
 
   programs = {
@@ -372,7 +370,7 @@ in
     users.diffumist = import ./home;
     sharedModules = [
       inputs.nix-index-database.homeModules.default
-      inputs.umbriel.homeModules.default
+      inputs.niri-nix.homeModules.default
       inputs.noctalia.homeModules.default
     ];
   };

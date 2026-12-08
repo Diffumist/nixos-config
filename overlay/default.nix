@@ -33,15 +33,6 @@ importedPkgs
   microfetch = prev.microfetch.overrideAttrs (oldAttrs: {
     patches = (oldAttrs.patches or [ ]) ++ [ ./microfetch/storage.patch ];
   });
-  # Remove after nixpkgs picks up SagerNet/cronet-go#14.
-  sing-box = prev.sing-box.overrideAttrs (
-    old:
-    lib.optionalAttrs (old.version == "1.14.4") {
-      env = old.env // {
-        CGO_LDFLAGS_ALLOW = "-l:libcronet[.]a";
-      };
-    }
-  );
   # Work around czerwonk/bird_exporter#169: BIRD2 socket prefixes the first
   # OSPF detail line with `1006-  Channel ipv4`, which 1.7.1's `^\s+Channel`
   # regex drops, making OSPF export fail with HTTP 500.
@@ -61,11 +52,16 @@ importedPkgs
         --replace-fail "Exec=wemeet" "Exec=wemeet-xwayland"
     '';
   });
-  code-nautilus = prev.code-nautilus.overrideAttrs (oldAttrs: {
-    postInstall = (oldAttrs.postInstall or "") + ''
-      substituteInPlace $out/share/nautilus-python/extensions/code-nautilus.py \
-        --replace-fail "VSCODE = 'code'" "VSCODE = 'codium'"
+  android-tools = final.symlinkJoin {
+    name = "android-tools-${prev.android-tools.version}";
+    paths = [ prev.android-tools ];
+    nativeBuildInputs = [ final.makeWrapper ];
+    postBuild = ''
+      rm "$out/bin/adb"
+      makeWrapper "${prev.android-tools}/bin/adb" "$out/bin/adb" \
+        --run 'export HOME="''${ANDROID_USER_HOME:-''${XDG_DATA_HOME:-$HOME/.local/share}/android}"; ${final.coreutils}/bin/mkdir -p "$HOME"'
     '';
-  });
+    inherit (prev.android-tools) meta;
+  };
   rimsort = inputs.rimsort.packages.${prev.stdenv.hostPlatform.system}.rimsort;
 }

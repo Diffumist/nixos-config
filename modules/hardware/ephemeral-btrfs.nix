@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 let
@@ -104,9 +105,28 @@ in
           efi.canTouchEfiVariables = true;
         };
 
+        disko.imageBuilder.pkgs = lib.mkDefault (
+          pkgs.extend (
+            _final: prev: {
+              vmTools = prev.vmTools // {
+                override =
+                  args:
+                  prev.vmTools.override (
+                    args
+                    // {
+                      kernel = config.boot.kernelPackages.kernel;
+                      kernelModules = args.kernelModules or args.kernel or config.boot.kernelPackages.kernel;
+                    }
+                  );
+              };
+            }
+          )
+        );
+
         disko.devices.disk.main = lib.mkIf (cfg.device != null) {
           type = "disk";
           device = cfg.device;
+          imageSize = lib.mkDefault "4G";
           content = {
             type = "gpt";
             partitions =
@@ -176,7 +196,35 @@ in
           };
         };
 
-        systemd.tmpfiles.rules = [ "d /persist/var/storage 0755 root root -" ];
+        systemd.tmpfiles.rules = [
+          "d /persist/etc/ssh 0755 root root -"
+          "d /persist/var/storage 0755 root root -"
+        ];
+
+        systemd.services.ephemeral-btrfs-grow = lib.mkIf (cfg.device != null) {
+          description = "Grow ephemeral Btrfs partition and filesystem";
+          wantedBy = [ "multi-user.target" ];
+          after = [ "local-fs.target" ];
+          unitConfig.ConditionPathExists = cfg.device;
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+          };
+          path = [
+            pkgs.btrfs-progs
+            pkgs.cloud-utils
+            pkgs.util-linux
+          ];
+          script = ''
+            set -euo pipefail
+            rc=0
+            growpart ${lib.escapeShellArg cfg.device} 2 || rc=$?
+            if [ "$rc" -ne 0 ] && [ "$rc" -ne 1 ]; then
+              exit "$rc"
+            fi
+            btrfs filesystem resize max /nix
+          '';
+        };
       })
     ]
   );

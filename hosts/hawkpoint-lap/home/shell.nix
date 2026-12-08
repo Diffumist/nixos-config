@@ -6,6 +6,7 @@
     ripgrep.enable = true;
     zoxide.enable = true;
     jq.enable = true;
+    man.generateCaches = false;
     nix-index-database.comma.enable = true;
     eza = {
       enable = true;
@@ -32,7 +33,7 @@
       enableAutoUpdates = true;
     };
     bash = {
-      enable = true;
+      enable = false;
       initExtra = ''
         enable -f ${pkgs.flyline}/lib/bash/libflyline.so flyline
       '';

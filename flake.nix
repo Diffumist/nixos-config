@@ -5,14 +5,12 @@
       "https://attic.diffumist.me/nixos-config"
       "https://cache.numtide.com"
       "https://cache.lantian.pub/lantian"
-      "https://umbriel.cachix.org"
       "https://noctalia.cachix.org"
     ];
     extra-trusted-public-keys = [
       "nixos-config:rU8MVfJPcTuFqpL7Ezl4oVthnMEkH1VGG0ctfM68ue4="
       "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
       "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="
-      "umbriel.cachix.org-1:JfNq/2yg2S6D6z4Z2dVSZrZlDPQTKtexB6GAVLD98nw="
       "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
     ];
   };
@@ -37,7 +35,7 @@
       url = "github:nix-community/colmena";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    umbriel.url = "github:noctalia-dev/umbriel";
+    niri-nix.url = "git+https://codeberg.org/BANanaD3V/niri-nix";
     noctalia.url = "github:noctalia-dev/noctalia";
     luciole.url = "github:noctalia-dev/luciole";
     llm-agents.url = "github:numtide/llm-agents.nix";
@@ -47,10 +45,10 @@
     nix-alien.url = "github:thiagokokada/nix-alien";
     rimsort.url = "github:RimSort/RimSort";
     bootvine.url = "git+https://codeberg.org/wvhulle/bootvine";
-    nix-vscode-extensions = {
-      url = "github:nix-community/nix-vscode-extensions";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    # nix-vscode-extensions = {
+    #   url = "github:nix-community/nix-vscode-extensions";
+    #   inputs.nixpkgs.follows = "nixpkgs";
+    # };
     nix-index-database = {
       url = "github:nix-community/nix-index-database";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -119,27 +117,6 @@
             runtimeInputs = [ pkgs.nix-update ];
             text = nixpkgs.lib.concatMapStrings updatePackage localPackages.updateablePackageNames;
           };
-          secretspecPush = pkgs.writeShellApplication {
-            name = "secretspec-push";
-            runtimeInputs = [
-              pkgs.secretspec
-              pkgs.sops
-            ];
-            text = ''
-              host="''${1:-$(hostname)}"
-              if [ -z "''${SOPS_AGE_KEY:-}" ] && [ -z "''${SOPS_AGE_KEY_FILE:-}" ]; then
-                export SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt"
-              fi
-              manifest="./.secretspec.''${host}.$$.toml"
-              trap 'rm -f "$manifest"' EXIT
-              nix build ".#nixosConfigurations.''${host}.config.secretspec.manifestFile" -o "$manifest"
-              if [ "$host" = "$(hostname)" ]; then
-                secretspec export -f "$manifest" -P "$host" --format json | sudo secretspec-nix-seal
-              else
-                secretspec export -f "$manifest" -P "$host" --format json | ssh "$host" secretspec-nix-seal
-              fi
-            '';
-          };
         in
         {
           pre-commit.settings = {
@@ -167,18 +144,14 @@
                 secretspec
                 bashInteractive
                 updatePackageHashes
-                secretspecPush
+                secretspec-push
                 inputs.colmena.packages.${system}.colmena
               ]
               ++ config.pre-commit.settings.enabledPackages;
             };
           formatter = pkgs.nixfmt;
           legacyPackages = pkgs;
-          packages =
-            availableLocalPackages
-            // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
-              bootstrap-image = self.nixosConfigurations.bootstrap.config.system.build.diskoImages;
-            };
+          packages = availableLocalPackages;
         };
 
       flake =

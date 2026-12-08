@@ -80,16 +80,16 @@
     attic-client
     android-tools
     (pkgs.writeShellApplication {
-      name = "umbriel-single-monitor";
-      runtimeInputs = [ config.programs.umbriel.package ];
+      name = "niri-single-monitor";
+      runtimeInputs = [ config.wayland.windowManager.niri.package ];
       text = ''
         output="eDP-1"
         # shellcheck disable=SC2329
         restore_output() {
-          env -u LD_LIBRARY_PATH -u LD_PRELOAD umbriel msg output-enable "$output" >/dev/null 2>&1 || true
+          env -u LD_LIBRARY_PATH -u LD_PRELOAD niri msg output "$output" on >/dev/null 2>&1 || true
         }
         trap restore_output EXIT HUP INT TERM
-        env -u LD_LIBRARY_PATH -u LD_PRELOAD umbriel msg output-disable "$output"
+        env -u LD_LIBRARY_PATH -u LD_PRELOAD niri msg output "$output" off
         if "$@"; then
           status=0
         else
@@ -102,22 +102,24 @@
       name = "game-force-1440p";
       runtimeInputs = [
         pkgs.coreutils
-        pkgs.wlr-randr
+        config.wayland.windowManager.niri.package
       ];
       text = ''
         output="HDMI-A-1"
 
         set_output() {
-          env -u LD_LIBRARY_PATH -u LD_PRELOAD wlr-randr --output "$output" "$@"
+          env -u LD_LIBRARY_PATH -u LD_PRELOAD niri msg output "$output" "$@"
         }
 
         # shellcheck disable=SC2329
         restore_output() {
-          set_output --mode "3840x2160@59.997Hz" --scale 1.5 >/dev/null 2>&1 || true
+          set_output mode "3840x2160@59.997" >/dev/null 2>&1 || true
+          set_output scale 1.5 >/dev/null 2>&1 || true
         }
 
         trap restore_output EXIT HUP INT TERM
-        set_output --mode "2560x1440@59.951Hz" --scale 1
+        set_output mode "2560x1440@59.951"
+        set_output scale 1
 
         if "$@"; then
           status=0
@@ -161,7 +163,7 @@
     teamspeak6-client
   ];
   home.shell.enableFishIntegration = true;
-  home.shell.enableBashIntegration = true;
+  home.shell.enableBashIntegration = false;
   home.preferXdgDirectories = true;
   home.stateVersion = "26.05";
 }

@@ -27,7 +27,7 @@ let
     container = {
       docker_host = "-";
       # Job containers reach this host's HTTPS listener via Podman's host gateway.
-      options = "--add-host=${domain}:host-gateway";
+      options = "--add-host=${domain}:host-gateway --add-host=attic.diffumist.me:host-gateway";
       force_pull = true;
       privileged = false;
       valid_volumes = [ ];

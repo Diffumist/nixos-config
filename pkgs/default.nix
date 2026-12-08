@@ -22,6 +22,7 @@ let
     "ssh-mcp"
     "sshyard"
     "tel42verifier"
+    "termgram"
     "weavon"
     "winc"
     "xsz"

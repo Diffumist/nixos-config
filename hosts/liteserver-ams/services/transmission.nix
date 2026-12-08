@@ -41,7 +41,7 @@ in
       "peer-port-random-on-start" = false;
       "rpc-authentication-required" = true;
       "rpc-bind-address" = "127.0.0.1";
-      "rpc-host-whitelist" = domain;
+      "rpc-host-whitelist" = "${domain},localhost,127.0.0.1";
       "rpc-host-whitelist-enabled" = true;
       "rpc-port" = rpcPort;
       "rpc-url" = "/transmission/";

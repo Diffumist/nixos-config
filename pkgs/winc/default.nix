@@ -21,11 +21,11 @@
 
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "winc";
-  version = "0.2.441";
+  version = "0.2.719";
 
   src = fetchurl {
     url = "https://github.com/DEEIX-AI/Winc/releases/download/v${finalAttrs.version}/winc-${finalAttrs.version}-1-x86_64.pkg.tar.zst";
-    hash = "sha256-o15drt9BMOefpxIestDJYleRQZ5qEouEdy3hd1wJuBk=";
+    hash = "sha256-OnQC1Ht+Uw3Pjgn0S2Iy2lrntjcLzaAZHMdDY8lGseU=";
   };
 
   sourceRoot = ".";
@@ -59,7 +59,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     runHook preInstall
 
     mkdir -p "$out"
-    cp -r usr/bin usr/lib usr/share "$out/"
+    cp -r usr/bin usr/share "$out/"
 
     for f in \
       "$out/share/applications/winc.desktop" \
@@ -94,8 +94,6 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
     "$out/bin/winc" --version | grep -F "winc ${finalAttrs.version}"
     test -x "$out/bin/winc-pty"
-    test -f "$out/lib/winc/winc-server-Linux-x86_64"
-    test -f "$out/lib/winc/winc-server-Linux-aarch64"
 
     runHook postInstallCheck
   '';

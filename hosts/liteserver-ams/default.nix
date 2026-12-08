@@ -3,6 +3,7 @@
     ./services/gonic.nix
     ./services/http418-cat.nix
     ./services/immich.nix
+    ./services/openlist.nix
     ./services/transmission.nix
   ];
 

@@ -6,11 +6,11 @@
 }:
 
 let
-  version = "Snapshot-2611252220";
+  version = "Snapshot-2612081621";
   sources = {
     x86_64-linux = fetchurl {
       url = "https://github.com/komari-monitor/komari/releases/download/${version}/komari-linux-amd64";
-      hash = "sha256-ebRCuigk1YRTAajT81LHjxtdzou2YScDZ2pYrCYa4o4=";
+      hash = "sha256-iGX0DmmLy1IpavS8vRxlEX9TdT+u5mGymlR2n2CBKsc=";
     };
     aarch64-linux = fetchurl {
       url = "https://github.com/komari-monitor/komari/releases/download/${version}/komari-linux-arm64";

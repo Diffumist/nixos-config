@@ -117,6 +117,8 @@
     CARGO_HOME = "${config.xdg.dataHome}/cargo";
     RUSTUP_HOME = "${config.xdg.dataHome}/rustup";
     CODEX_HOME = "${config.xdg.dataHome}/codex";
+    MAYOI_DATA_DIR = "${config.xdg.dataHome}/mayoi";
+    PASEO_HOME = "${config.xdg.dataHome}/paseo";
     XCURSOR_PATH = "/usr/share/icons:${config.xdg.dataHome}/icons";
     # state
     HISTFILE = "${config.xdg.stateHome}/bash/history";

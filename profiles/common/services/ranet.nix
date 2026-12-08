@@ -8,15 +8,21 @@
 let
   cfg = config.my.services.ranet;
   port = 13000;
+  babelPort = 6696;
   # ESP-in-UDP over a 1500-byte underlay; lower it if a provider path is tighter.
   mtu = 1400;
   dummy = "ranet";
   linkPrefix = "ranet-";
+  birdSocket = "/run/bird-ranet/bird.ctl";
 
   active = lib.filterAttrs (_: node: node.publicKey != null) cfg.nodes;
   enabled = active ? ${hostName};
   local = active.${hostName};
-  peers = removeAttrs active [ hostName ];
+
+  # Unique IPv6 link-local derived from the node's unique management IPv4
+  # (e.g. 10.203.0.2 -> fe80::10:203:0:2) so peers on an XFRM link never
+  # collide and neighbors stay readable in birdc output.
+  localLinkLocal = "fe80::${lib.replaceStrings [ "." ] [ ":" ] local.ipv4}";
 
   # ponytail: one IPv4 endpoint per node. Add an ip6 endpoint (and a route
   # metric per family in updown) when a v6-only node joins.
@@ -53,46 +59,130 @@ let
     ];
   };
 
-  # The mesh is full, so every peer is adjacent and one host route per family
-  # on its XFRM interface is the whole routing layer.
+  # XFRM links only carry IPv6 link-local addresses; bird-ranet runs Babel-RTT
+  # over them (with extended next hop for IPv4) and owns the host routes.
   updown = pkgs.writeShellApplication {
     name = "ranet-updown";
-    runtimeInputs = [
-      pkgs.gnused
-      pkgs.iproute2
-    ];
+    runtimeInputs = [ pkgs.iproute2 ];
     text = ''
       case "$PLUTO_VERB" in
         up-*) ;;
         *) exit 0 ;;
       esac
 
-      peer=$(sed -n 's/.*CN=\([^,]*\).*/\1/p' <<<"$PLUTO_PEER_ID")
-      case "$peer" in
-      ${lib.concatStrings (
-        lib.mapAttrsToList (name: node: ''
-          ${name}) v4=${node.ipv4} v6=${node.ipv6} ;;
-        '') peers
-      )}
-        *) exit 0 ;;
-      esac
-
       # Links are never deleted on down: a replaced SA can report down after
       # its successor reported up, and deleting then would blackhole a live
-      # tunnel. A link without an SA drops traffic, which is all a full mesh
-      # can do for an unreachable peer anyway.
+      # tunnel. Without a live SA Babel times out the neighbor and routes
+      # around it through surviving mesh peers.
       link=${linkPrefix}$(printf '%08x' "$PLUTO_IF_ID_OUT")
       ip link add "$link" type xfrm if_id "$PLUTO_IF_ID_OUT" 2>/dev/null || true
-      ip link set "$link" mtu ${toString mtu} up
-      ip route replace "$v4/32" dev "$link" src ${local.ipv4}
-      ip -6 route replace "$v6/128" dev "$link" src ${local.ipv6}
+      # Set addrgenmode in a separate netlink message before UP so the kernel
+      # does not auto-generate a random link-local ahead of localLinkLocal.
+      ip link set "$link" addrgenmode none
+      ip link set "$link" mtu ${toString mtu} multicast on up
+      ip -6 addr replace "${localLinkLocal}/64" dev "$link" nodad
     '';
   };
 
+  # Ensure existing XFRM links (for example during live upgrade from static
+  # updown routes) have multicast, link-local, and no stale boot-proto routes.
+  birdPrepare = pkgs.writeShellApplication {
+    name = "bird-ranet-prepare";
+    runtimeInputs = [
+      pkgs.gawk
+      pkgs.iproute2
+    ];
+    text = ''
+      while IFS= read -r link; do
+        [ -n "$link" ] || continue
+        ip link set "$link" mtu ${toString mtu} multicast on addrgenmode none up
+        ip -6 addr replace "${localLinkLocal}/64" dev "$link" nodad
+        while IFS= read -r addr; do
+          [ -n "$addr" ] && [ "$addr" != "${localLinkLocal}/64" ] || continue
+          ip -6 addr del "$addr" dev "$link" || true
+        done < <(ip -o -6 addr show dev "$link" scope link | awk '{ print $4 }')
+        ip route flush dev "$link" proto boot || true
+        ip -6 route flush dev "$link" proto boot || true
+      done < <(ip -o link show type xfrm | awk -F': ' '$2 ~ /^${linkPrefix}/ { split($2, a, "@"); print a[1] }')
+    '';
+  };
+
+  birdConfig = pkgs.runCommand "bird-ranet.conf" { } ''
+    cat > "$out" <<'EOF'
+    router id ${local.ipv4};
+
+    protocol device {
+      scan time 10;
+    }
+
+    protocol direct ranet_direct {
+      ipv4;
+      ipv6;
+      interface "${dummy}";
+    }
+
+    protocol babel ranet_babel {
+      ipv4 {
+        import where net ~ [ 10.203.0.0/24{32,32} ];
+        export where net ~ [ 10.203.0.0/24{32,32} ];
+      };
+      ipv6 {
+        import where net ~ [ fd42:203::/64{128,128} ];
+        export where net ~ [ fd42:203::/64{128,128} ];
+      };
+      interface "${linkPrefix}*" {
+        type tunnel;
+        extended next hop on;
+        # ~2 metric per ms across 10..500 ms; with tunnel rxcost 96, transit
+        # must beat direct by ~50 ms (or replace a dead link) to win.
+        rtt cost 980;
+        rtt min 10 ms;
+        rtt max 500 ms;
+        rtt decay 42;
+        hello interval 4 s;
+        update interval 16 s;
+      };
+    }
+
+    protocol kernel ranet_kernel_v4 {
+      learn off;
+      persist off;
+      scan time 20;
+      ipv4 {
+        import none;
+        export filter {
+          if proto = "ranet_babel" && net ~ [ 10.203.0.0/24{32,32} ] then {
+            krt_prefsrc = ${local.ipv4};
+            accept;
+          }
+          reject;
+        };
+      };
+    }
+
+    protocol kernel ranet_kernel_v6 {
+      learn off;
+      persist off;
+      scan time 20;
+      ipv6 {
+        import none;
+        export filter {
+          if proto = "ranet_babel" && net ~ [ fd42:203::/64{128,128} ] then {
+            krt_prefsrc = ${local.ipv6};
+            accept;
+          }
+          reject;
+        };
+      };
+    }
+    EOF
+    ${pkgs.bird2}/bin/bird -p -c "$out"
+  '';
+
   ranet = lib.escapeShellArgs [
     (lib.getExe pkgs.ranet)
-    "--config=${ranetConfig}"
-    "--registry=${registry}"
+    "--config=/etc/ranet/config.json"
+    "--registry=/etc/ranet/registry.json"
     "--key=${
       if cfg.privateKeyFile != null then
         cfg.privateKeyFile
@@ -171,6 +261,12 @@ in
             ipv4 = "10.203.0.13";
             ipv6 = "fd42:203::13";
             publicKey = "MCowBQYDK2VwAyEAoCrm/HrKymXZ06qH1UY6TsNqVQ8TASnM+LJ/jqtNBJM=";
+          };
+          berohost-fra = {
+            endpoint = "fra-0.${baseurl}";
+            ipv4 = "10.203.0.14";
+            ipv6 = "fd42:203::14";
+            publicKey = "MCowBQYDK2VwAyEAC3CxSsu3k0hGgEpBr1IHNzX0rMWipXd34C72ZkxQgYk=";
           };
           dedirock-lax = {
             endpoint = "lax-0.${baseurl}";
@@ -259,19 +355,39 @@ in
         };
       };
 
-      # swanctl --list-sas is the first thing to run when a peer is unreachable.
-      environment.systemPackages = [ config.services.strongswan-swanctl.package ];
+      # swanctl --list-sas and birdc -s /run/bird-ranet/bird.ctl are the first
+      # tools to run when inspecting ranet tunnels or Babel-RTT paths.
+      environment.systemPackages = [
+        config.services.strongswan-swanctl.package
+        pkgs.bird2
+      ];
 
-      networking.firewall.allowedUDPPorts = [ port ];
-      my.networking.usedUDPPorts.ranet = port;
+      networking.firewall = {
+        allowedUDPPorts = [ port ];
+        extraInputRules = ''
+          iifname "${linkPrefix}*" udp dport ${toString babelPort} accept
+        '';
+      };
+      my.networking.usedUDPPorts = {
+        ranet = port;
+        ranet-babel = babelPort;
+      };
 
-      # The overlay is host-to-host only. Nothing may be routed into or out of
-      # it, which keeps DN42 peers and containers off the management plane.
+      boot.kernel.sysctl = {
+        "net.ipv4.ip_forward" = lib.mkDefault 1;
+        "net.ipv6.conf.all.forwarding" = lib.mkDefault 1;
+      };
+
+      # Allow transit strictly between ranet XFRM links for the management
+      # prefixes (so Babel-RTT can route around slow or broken direct links),
+      # while still blocking forwarding to/from public, DN42, or containers.
       networking.nftables.tables.ranet = {
         family = "inet";
         content = ''
           chain forward {
             type filter hook forward priority filter; policy accept;
+            iifname "${linkPrefix}*" oifname "${linkPrefix}*" ip saddr 10.203.0.0/24 ip daddr 10.203.0.0/24 accept
+            iifname "${linkPrefix}*" oifname "${linkPrefix}*" ip6 saddr fd42:203::/64 ip6 daddr fd42:203::/64 accept
             iifname "${linkPrefix}*" drop
             oifname "${linkPrefix}*" drop
           }
@@ -330,6 +446,12 @@ in
         '';
       };
 
+      environment.etc = {
+        "ranet/config.json".source = ranetConfig;
+        "ranet/registry.json".source = registry;
+        "bird-ranet.conf".source = birdConfig;
+      };
+
       systemd.services.ranet = {
         description = "ranet management mesh";
         bindsTo = [ "strongswan-swanctl.service" ];
@@ -340,12 +462,14 @@ in
         ];
         wants = [ "network-online.target" ];
         wantedBy = [ "multi-user.target" ];
-        # Reload reconciles in place; a restart would drop every tunnel.
-        reloadTriggers = [
+        # Reload reconciles in place; a restart would run ExecStop (`ranet down`)
+        # and drop every tunnel. With reloadIfChanged = true, both unit changes
+        # and restartTriggers invoke ExecReload instead of ExecStop+ExecStart.
+        restartTriggers = [
           ranetConfig
           registry
         ];
-        restartIfChanged = false;
+        reloadIfChanged = true;
         serviceConfig = {
           Type = "oneshot";
           RemainAfterExit = true;
@@ -354,6 +478,44 @@ in
           ExecStop = "${ranet} down";
           Restart = "on-failure";
           RestartSec = 10;
+        };
+      };
+
+      # Dedicated BIRD instance for ranet Babel-RTT, completely separate from
+      # DN42's services.bird (separate process, config, socket, and prefixes).
+      my.systemd.harden = [ "bird-ranet" ];
+      systemd.services.bird-ranet = {
+        description = "BIRD Babel-RTT daemon for ranet management mesh";
+        after = [ "ranet-ready.service" ];
+        wants = [ "ranet-ready.service" ];
+        wantedBy = [ "multi-user.target" ];
+        reloadTriggers = [ birdConfig ];
+        serviceConfig = {
+          Type = "simple";
+          DynamicUser = true;
+          RuntimeDirectory = "bird-ranet";
+          RuntimeDirectoryMode = "0755";
+          AmbientCapabilities = [
+            "CAP_NET_ADMIN"
+            "CAP_NET_BIND_SERVICE"
+            "CAP_NET_RAW"
+          ];
+          CapabilityBoundingSet = [
+            "CAP_NET_ADMIN"
+            "CAP_NET_BIND_SERVICE"
+            "CAP_NET_RAW"
+          ];
+          RestrictAddressFamilies = [
+            "AF_UNIX"
+            "AF_INET"
+            "AF_INET6"
+            "AF_NETLINK"
+          ];
+          ExecStartPre = lib.getExe birdPrepare;
+          ExecStart = "${pkgs.bird2}/bin/bird -f -c /etc/bird-ranet.conf -s ${birdSocket}";
+          ExecReload = "${pkgs.bird2}/bin/birdc -s ${birdSocket} configure";
+          Restart = "on-failure";
+          RestartSec = 5;
         };
       };
 

@@ -21,7 +21,7 @@ let
       inputs.nur-xddxdd.overlays.default
       inputs.nix-alien.overlays.default
       inputs.nix-cachyos-kernel.overlays.pinned
-      inputs.nix-vscode-extensions.overlays.default
+      # inputs.nix-vscode-extensions.overlays.default
     ]
     ++ lib.optional (hasRole "dn42" host) inputs.nix-dn42.overlays.default
     ++ [ self.overlays.default ];
@@ -83,16 +83,6 @@ let
     "x86_64-linux"
   ];
   inventory = {
-    bootstrap = {
-      roles = [ ];
-      tags = [ ];
-      deploy = false;
-      ciBuild = false;
-      externalModules = [
-        inputs.disko.nixosModules.disko
-        inputs.preservation.nixosModules.preservation
-      ];
-    };
     cloudnium-lax = {
       roles = [
         "server"
@@ -143,7 +133,7 @@ let
         inputs.home-manager.nixosModules.home-manager
         inputs.gaze.nixosModules.default
         inputs.bootvine.nixosModules.default
-        inputs.umbriel.nixosModules.default
+        inputs.niri-nix.nixosModules.default
         inputs.noctalia.nixosModules.default
         inputs.luciole.nixosModules.default
         inputs.iets.nixosModules.default
@@ -189,19 +179,12 @@ let
       ];
       tags = [ "eu" ];
     };
-    # berohost-fra = {
-    #   roles = [
-    #     "server"
-    #     "container"
-    #     "dn42"
-    #   ];
-    #   tags = [ "eu" ];
-    # };
-    nixiso = {
-      roles = [ ];
-      tags = [ ];
-      deploy = false;
-      ciBuild = false;
+    berohost-fra = {
+      roles = [
+        "server"
+        "container"
+      ];
+      tags = [ "eu" ];
     };
     noboard-tyo = {
       roles = [
@@ -354,6 +337,7 @@ let
     ++ lib.optional (lib.elem inputs.secretspec-nix.nixosModules.default host.externalModules) {
       secretspec = {
         project = lib.mkDefault "hosts";
+        ingestFile = lib.mkDefault "/persist/var/lib/secretspec-nix/bootstrap-ingest.json";
         providers = {
           sops-host = lib.mkDefault "sops:../nixos-secrets/{project}/{profile}/secrets.yaml";
           sops-common = lib.mkDefault "sops:../nixos-secrets/profiles/common/secrets/server.yaml";
