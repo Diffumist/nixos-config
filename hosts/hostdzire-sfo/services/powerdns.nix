@@ -31,6 +31,7 @@ let
     gpgsql-dbname=${dbName}
     local-address=${ipv4},${ipv6}
     local-port=${toString dnsPort}
+    any-to-tcp=yes
     primary=yes
     also-notify=${secondaryIpv4},${secondaryIpv6}
   '';
@@ -222,33 +223,23 @@ in
   my.services.caddy = {
     enable = true;
     virtualHosts."zones.diffumist.me" = {
-      useCloudflareOriginCert = true;
-      cloudflareOnly = true;
-      reaction = {
-        enable = true;
-        name = "powerdns-api-caddy";
-        uriRegex = "/api/v1/[^\"?]*";
-        statuses = [ 401 ];
-        retry = 5;
-      };
+      useCloudflareACME = true;
+      ranetOnly = true;
     };
   };
-  services.caddy.virtualHosts."zones.diffumist.me" = {
-    extraConfig = ''
-      @powerdnsApi path /api/v1/*
-      handle @powerdnsApi {
-        reverse_proxy 127.0.0.1:${toString apiPort}
-      }
+  services.caddy.virtualHosts."zones.diffumist.me".extraConfig = ''
+    reverse_proxy 127.0.0.1:${toString apiPort}
+  '';
 
-      handle {
-        import oauth2_forward_auth oauth.diffumist.me
-        reverse_proxy 127.0.0.1:${toString apiPort}
-      }
-    '';
-  };
+  networking.firewall.extraInputRules = ''
+    iifname "wg-*" tcp dport ${toString dnsPort} accept
+    iifname "wg-*" udp dport ${toString dnsPort} accept
+  '';
 
-  networking.firewall.allowedTCPPorts = [ dnsPort ];
-  networking.firewall.allowedUDPPorts = [ dnsPort ];
+  my.services.dn42.mesh.extraInputRules = ''
+    tcp dport ${toString dnsPort} accept
+    udp dport ${toString dnsPort} accept
+  '';
 
   my.networking = {
     usedTCPPorts = {

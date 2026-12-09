@@ -285,11 +285,37 @@ in
       type = lib.types.str;
       description = "Central FlapAlerted address.";
     };
+
+    extraInputRules = lib.mkOption {
+      type = lib.types.lines;
+      default = "";
+      description = "Extra nftables rules allowed in the wg-* input allowlist chain.";
+    };
   };
 
   config = lib.mkIf enabled (
     let
       node = nodes.${localNodeName};
+      localMeshIfaces = lib.concatMapStringsSep ", " (link: ''"${link.name}"'') localLinks;
+      gracefulShutdownScript = pkgs.writeShellApplication {
+        name = "dn42-graceful-shutdown";
+        runtimeInputs = [
+          pkgs.bird2
+          pkgs.coreutils
+        ];
+        text = ''
+          drain_file="/run/bird/drain-active.conf"
+          trap 'rm -f "$drain_file"' EXIT
+
+          [[ -S /run/bird/bird.ctl ]] || exit 0
+          printf 'return true;\n' > "$drain_file"
+          birdc configure soft || true
+          sleep 2
+          birdc disable '"dn42_wg_*"' '"Node rebooting"' || true
+          birdc disable '"dn42_ibgp_*"' '"Node rebooting"' || true
+          sleep 1
+        '';
+      };
     in
     {
       inherit assertions;
@@ -304,6 +330,53 @@ in
       networking.nftables.tables.dn42-forward = {
         family = "inet";
         content = ''
+          chain prerouting {
+            type filter hook prerouting priority raw; policy accept;
+            iifname "wg-*" jump wg-antispoof
+            iifname != "lo" iifname != "wg-*" jump non-wg-antispoof
+            iifname "wg-*" fib daddr type != { local, broadcast, multicast } notrack
+          }
+          chain wg-antispoof {
+            ip saddr 10.203.0.0/24 drop
+            ip6 saddr fd42:203::/64 drop
+            ${lib.optionalString (localLinks != [ ]) ''
+              iifname { ${localMeshIfaces} } ip saddr 192.168.242.0/24 return
+            ''}
+            ip saddr != { 10.0.0.0/8, 172.20.0.0/14, 172.31.0.0/16 } drop
+            ip6 saddr != { fd00::/8, fe80::/10 } drop
+          }
+          chain non-wg-antispoof {
+            ip saddr { 172.20.0.0/14, 172.31.0.0/16 } drop
+            ip daddr { 172.20.0.0/14, 172.31.0.0/16 } drop
+            ip6 saddr != fd42:203::/64 ip6 saddr fd00::/8 drop
+            ip6 daddr != fd42:203::/64 ip6 daddr fd00::/8 drop
+          }
+          chain input {
+            type filter hook input priority filter; policy accept;
+            iifname "wg-*" jump wg-input
+          }
+          chain wg-input {
+            ct state established,related accept
+            ip protocol icmp accept
+            ip6 nexthdr ipv6-icmp accept
+            ${lib.optionalString (localLinks != [ ]) ''
+              iifname { ${localMeshIfaces} } meta l4proto 89 accept
+            ''}
+            tcp dport 179 accept
+            ${cfg.extraInputRules}
+            drop
+          }
+          chain output {
+            type filter hook output priority filter; policy accept;
+            oifname "lo" accept
+            oifname "wg-*" accept
+            ip saddr { 172.20.0.0/14, 172.31.0.0/16 } drop
+            ip6 saddr != fd42:203::/64 ip6 saddr fd00::/8 drop
+          }
+          chain forward-mangle {
+            type filter hook forward priority mangle; policy accept;
+            iifname "wg-*" oifname "wg-*" tcp flags syn / syn,rst tcp option maxseg size set rt mtu
+          }
           chain forward {
             type filter hook forward priority filter; policy accept;
             iifname "wg-*" oifname != "wg-*" drop
@@ -389,6 +462,10 @@ in
         enable = true;
         package = pkgs.bird2;
         autoReload = true;
+        preCheckConfig = ''
+          mkdir -p bird-drain-check
+          sed -i "s|/run/bird/drain-|$PWD/bird-drain-check/drain-|" bird.conf
+        '';
         config = lib.mkAfter ''
           protocol direct dn42_direct_v4 {
             ipv4;
@@ -404,6 +481,26 @@ in
         "AF_INET6"
         "AF_NETLINK"
       ];
+
+      systemd.services.dn42-graceful-shutdown = {
+        description = "DN42 graceful BGP shutdown (RFC 8326 + RFC 9003) on host shutdown";
+        wantedBy = [ "multi-user.target" ];
+        after = [
+          "bird.service"
+          "systemd-networkd.service"
+        ];
+        restartIfChanged = false;
+        stopIfChanged = false;
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+          User = "bird";
+          Group = "bird";
+          TimeoutStopSec = 15;
+          ExecStart = "${pkgs.coreutils}/bin/true";
+          ExecStop = lib.getExe gracefulShutdownScript;
+        };
+      };
 
       systemd.services.frr.enable = lib.mkForce false;
 

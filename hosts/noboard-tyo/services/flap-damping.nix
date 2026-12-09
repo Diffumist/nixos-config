@@ -34,7 +34,7 @@ in
       cloudflareOnly = true;
     };
   };
-  my.services.go-away.backends.${domain}.target =
-    "http://[${flapalertedAddress}]:${toString frontendPort}";
-  services.caddy.virtualHosts.${domain}.extraConfig = config.my.services.go-away.caddyProxy;
+  services.caddy.virtualHosts.${domain}.extraConfig = ''
+    reverse_proxy [${flapalertedAddress}]:${toString frontendPort}
+  '';
 }

@@ -139,6 +139,7 @@
       settings = {
         theme = "noctalia";
         font-family = "Maple Mono NF CN";
+        gtk-single-instance = true;
       };
     };
     direnv = {

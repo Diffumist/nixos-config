@@ -1,5 +1,5 @@
 {
-  caddy-cloudflare,
+  caddy,
   coreutils,
   curl,
   diffutils,
@@ -66,7 +66,7 @@ stdenvNoCC.mkDerivation {
   src = ./ips.json;
 
   nativeBuildInputs = [ jq ];
-  nativeInstallCheckInputs = [ caddy-cloudflare ];
+  nativeInstallCheckInputs = [ caddy ];
 
   dontUnpack = true;
   doInstallCheck = true;

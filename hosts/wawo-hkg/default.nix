@@ -17,4 +17,9 @@
     enable = true;
     domain = "earache-pretty-anyway-squealing.503418.xyz";
   };
+
+  my.services.dn42.peerThrottle = {
+    limitGiB = 15;
+    recoverGiB = 10;
+  };
 }

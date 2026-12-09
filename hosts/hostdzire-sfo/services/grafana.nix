@@ -1,7 +1,6 @@
 {
   config,
   inputs,
-  pkgs,
   ...
 }:
 let
@@ -55,19 +54,6 @@ in
     listenAddress = "127.0.0.1:${toString victoriametricsPort}";
     retentionPeriod = "90d";
   };
-
-  networking.hosts = {
-    ${config.my.services.ranet.nodes.cloudnium-lax.ipv4} = [ "logs.diffumist.dev" ];
-    ${config.my.services.ranet.nodes.cloudnium-lax.ipv6} = [ "logs.diffumist.dev" ];
-  };
-
-  # Trust Cloudflare Origin CA ECC root so Grafana's ranet-direct queries to logs.diffumist.dev verify TLS.
-  security.pki.certificateFiles = [
-    (pkgs.fetchurl {
-      url = "https://developers.cloudflare.com/ssl/static/origin_ca_ecc_root.pem";
-      hash = "sha256-ylbFspkY+veQRrHBcmw113FZUaNURbLmP1bqWnC3r5w=";
-    })
-  ];
 
   services.grafana = {
     enable = true;
@@ -175,16 +161,8 @@ in
         oauth2ForwardAuth = "oauth.diffumist.dev";
       };
       ${metricsDomain} = {
-        useCloudflareOriginCert = true;
-        cloudflareOnly = true;
-        reaction = {
-          enable = true;
-          name = "metrics-caddy";
-          methods = [ "POST" ];
-          uriRegex = "/api/v1/write";
-          statuses = [ 401 ];
-          retry = 5;
-        };
+        useCloudflareACME = true;
+        ranetOnly = true;
       };
     };
   };
@@ -200,11 +178,19 @@ in
             method POST
             path /api/v1/write
           }
+          @health {
+            method GET
+            path /health
+          }
 
           handle @remoteWrite {
             basic_auth {
               vmagent {$VICTORIAMETRICS_write_passwd_hash}
             }
+            reverse_proxy 127.0.0.1:${toString victoriametricsPort}
+          }
+
+          handle @health {
             reverse_proxy 127.0.0.1:${toString victoriametricsPort}
           }
 

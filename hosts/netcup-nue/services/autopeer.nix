@@ -113,10 +113,10 @@ in
       ${dn42Domain} = { };
     };
   };
-  my.services.go-away.backends.${clearnetDomain}.target = "http://127.0.0.1:${toString port}";
-
   services.caddy.virtualHosts = {
-    ${clearnetDomain}.extraConfig = config.my.services.go-away.caddyProxy;
+    ${clearnetDomain}.extraConfig = ''
+      reverse_proxy 127.0.0.1:${toString port}
+    '';
     ${dn42Domain}.extraConfig = ''
       tls {
         issuer acme {
@@ -127,6 +127,11 @@ in
       reverse_proxy 127.0.0.1:${toString port}
     '';
   };
+
+  my.services.dn42.mesh.extraInputRules = ''
+    tcp dport { 80, 443 } accept
+    udp dport 443 accept
+  '';
 
   my.networking.usedTCPPorts.autopeer = port;
 }

@@ -27,6 +27,10 @@ let
     }
     abort @not_cloudflare_proxy
   '';
+  ranetAccessFile = pkgs.writeText "ranet-only.caddy" ''
+    @not_ranet not remote_ip 10.203.0.0/24 fd42:203::/64 127.0.0.1 ::1
+    abort @not_ranet
+  '';
   cloudflareTrustedProxiesFile = "${pkgs.cloudflare-ip-ranges}/share/caddy/cloudflare-trusted-proxies.caddy";
   cloudflareACMEHosts = lib.filterAttrs (_: host: host.useCloudflareACME) cfg.virtualHosts;
   wildcardACMEZones = lib.unique (
@@ -35,11 +39,13 @@ let
     )
   );
   originCertHosts = lib.filterAttrs (_: host: host.useCloudflareOriginCert) cfg.virtualHosts;
+  hasCloudflareACME = cloudflareACMEHosts != { } || wildcardACMEZones != [ ];
   hasOriginCertHosts = originCertHosts != { };
   cloudflareOnlyHosts = lib.unique (
     cfg.cloudflareOnlyHosts
     ++ lib.attrNames (lib.filterAttrs (_: host: host.cloudflareOnly) cfg.virtualHosts)
   );
+  ranetOnlyHosts = lib.attrNames (lib.filterAttrs (_: host: host.ranetOnly) cfg.virtualHosts);
   reactionHosts = lib.filterAttrs (_: host: host.reaction.enable) cfg.virtualHosts;
   reactionActive = config.services.reaction.enable && reactionHosts != { };
   originCertPath = config.secretspec.secrets.cloudflare_origin_cert.path;
@@ -89,6 +95,11 @@ in
                   type = lib.types.bool;
                   default = false;
                   description = "Restrict HTTP access to Cloudflare's published IP ranges (plus ranet management peers).";
+                };
+                ranetOnly = lib.mkOption {
+                  type = lib.types.bool;
+                  default = false;
+                  description = "Restrict HTTP access to ranet management ranges and loopback.";
                 };
                 oauth2ForwardAuth = lib.mkOption {
                   type = lib.types.nullOr lib.types.str;
@@ -184,6 +195,10 @@ in
           message = ''my.services.caddy.virtualHosts."${domain}".acmeWildcardZone ("${host.acmeWildcardZone}") only covers single-label subdomains of ${host.acmeWildcardZone}.'';
         }
       ) (lib.filterAttrs (_: host: host.acmeWildcardZone != null) cfg.virtualHosts)
+      ++ map (domain: {
+        assertion = !(lib.elem domain cloudflareOnlyHosts);
+        message = ''my.services.caddy.virtualHosts."${domain}" cannot enable both ranetOnly and cloudflareOnly.'';
+      }) ranetOnlyHosts
       ++ [
         {
           assertion = lib.allUnique (lib.mapAttrsToList (_: host: host.reaction.name) reactionHosts);
@@ -198,7 +213,6 @@ in
 
     services.caddy = {
       enable = true;
-      package = pkgs.caddy-cloudflare;
       extraConfig = ''
         (oauth2_forward_auth) {
           forward_auth https://{args[0]} {
@@ -213,7 +227,6 @@ in
       '';
       globalConfig = ''
         order abort first
-        acme_dns cloudflare {env.CF_API_TOKEN}
         servers {
           import ${cloudflareTrustedProxiesFile}
         }
@@ -222,6 +235,11 @@ in
         (lib.genAttrs cloudflareOnlyHosts (_: {
           extraConfig = lib.mkBefore ''
             import ${cloudflareAccessFile}
+          '';
+        }))
+        (lib.genAttrs ranetOnlyHosts (_: {
+          extraConfig = lib.mkBefore ''
+            import ${ranetAccessFile}
           '';
         }))
         (lib.mapAttrs (
@@ -298,7 +316,6 @@ in
         originCertPath
         originKeyPath
       ];
-      EnvironmentFile = config.secretspec.templates."caddy-cloudflare.env".path;
       AmbientCapabilities = [
         ""
         "CAP_NET_BIND_SERVICE"
@@ -308,41 +325,33 @@ in
         "CAP_NET_BIND_SERVICE"
       ];
     };
-    secretspec = {
+    secretspec = lib.mkIf (hasCloudflareACME || hasOriginCertHosts) {
       enable = true;
-      secrets = {
-        cloudflare_api_token = {
-          description = "Cloudflare API token";
-          providers = lib.mkDefault [ "sops-common" ];
+      secrets =
+        lib.optionalAttrs hasCloudflareACME {
+          cloudflare_api_token = {
+            description = "Cloudflare API token";
+            providers = lib.mkDefault [ "sops-common" ];
+          };
+        }
+        // lib.optionalAttrs hasOriginCertHosts {
+          cloudflare_origin_cert = {
+            description = "Cloudflare Origin certificate";
+            providers = [ "sops-common" ];
+            owner = caddyCfg.user;
+            group = caddyCfg.group;
+            mode = "0400";
+            restartUnits = [ "caddy.service" ];
+          };
+          cloudflare_origin_key = {
+            description = "Cloudflare Origin private key";
+            providers = [ "sops-common" ];
+            owner = caddyCfg.user;
+            group = caddyCfg.group;
+            mode = "0400";
+            restartUnits = [ "caddy.service" ];
+          };
         };
-      }
-      // lib.optionalAttrs hasOriginCertHosts {
-        cloudflare_origin_cert = {
-          description = "Cloudflare Origin certificate";
-          providers = [ "sops-common" ];
-          owner = caddyCfg.user;
-          group = caddyCfg.group;
-          mode = "0400";
-          restartUnits = [ "caddy.service" ];
-        };
-        cloudflare_origin_key = {
-          description = "Cloudflare Origin private key";
-          providers = [ "sops-common" ];
-          owner = caddyCfg.user;
-          group = caddyCfg.group;
-          mode = "0400";
-          restartUnits = [ "caddy.service" ];
-        };
-      };
-      templates."caddy-cloudflare.env" = {
-        owner = "caddy";
-        group = "caddy";
-        mode = "0400";
-        restartUnits = [ "caddy.service" ];
-        content = ''
-          CF_API_TOKEN=${config.secretspec.placeholder.cloudflare_api_token}
-        '';
-      };
     };
 
     users.users.caddy.extraGroups = [ "acme" ];

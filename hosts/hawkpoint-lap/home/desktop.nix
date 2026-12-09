@@ -49,7 +49,7 @@
         ];
         default-column-width.proportion = 0.5;
         focus-ring.off = [ ];
-        border.width = 2;
+        border.width = 1;
       };
       cursor = {
         xcursor-theme = config.home.pointerCursor.name;
@@ -69,7 +69,7 @@
       };
       window-rule = [
         {
-          geometry-corner-radius = 16;
+          geometry-corner-radius = 4;
           clip-to-geometry = true;
         }
       ];

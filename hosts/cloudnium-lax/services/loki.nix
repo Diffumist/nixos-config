@@ -100,16 +100,8 @@ in
   my.services.caddy = {
     enable = true;
     virtualHosts.${domain} = {
-      useCloudflareOriginCert = true;
-      cloudflareOnly = true;
-      reaction = {
-        enable = true;
-        name = "loki-caddy";
-        methods = [ "POST" ];
-        uriRegex = "/loki/api/v1/push";
-        statuses = [ 401 ];
-        retry = 5;
-      };
+      useCloudflareACME = true;
+      ranetOnly = true;
     };
   };
   services.caddy.environmentFile = config.secretspec.templates."caddy-loki.env".path;

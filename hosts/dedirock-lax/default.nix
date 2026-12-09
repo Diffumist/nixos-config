@@ -22,4 +22,9 @@
     domain = "pastel-riot-defense-stinking-saga.503418.xyz";
     port = 8443;
   };
+
+  my.services.dn42.peerThrottle = {
+    limitGiB = 21;
+    recoverGiB = 14;
+  };
 }

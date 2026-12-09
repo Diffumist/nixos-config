@@ -42,10 +42,13 @@ in
       }
     ];
 
-    networking.firewall.allowedTCPPorts = lib.mkIf cfg.runServer [
-      bgpPort
-      httpPort
-    ];
+    networking.firewall.extraInputRules = lib.mkIf cfg.runServer ''
+      iifname "wg-*" tcp dport { ${toString bgpPort}, ${toString httpPort} } accept
+    '';
+
+    my.services.dn42.mesh.extraInputRules = lib.mkIf cfg.runServer ''
+      tcp dport { ${toString bgpPort}, ${toString httpPort} } accept
+    '';
 
     my.networking.usedTCPPorts = {
       stayrtr = rtrPort;

@@ -10,7 +10,7 @@ let
   port = 8080;
   certificateWarningThreshold = "336h";
   ranetNodes = config.my.services.ranet.nodes;
-  mkHttpsEndpoint =
+  mkHttpEndpoint =
     {
       name,
       group,
@@ -27,10 +27,14 @@ let
         hide-hostname = true;
         hide-errors = true;
       };
-      conditions = statusConditions ++ [
-        "[RESPONSE_TIME] < ${toString responseTimeLimit}"
-        "[CERTIFICATE_EXPIRATION] > ${certificateWarningThreshold}"
-      ];
+      conditions =
+        statusConditions
+        ++ [
+          "[RESPONSE_TIME] < ${toString responseTimeLimit}"
+        ]
+        ++ lib.optionals (lib.hasPrefix "https://" url) [
+          "[CERTIFICATE_EXPIRATION] > ${certificateWarningThreshold}"
+        ];
     }
     // lib.optionalAttrs ignoreRedirect {
       client.ignore-redirect = true;
@@ -58,7 +62,7 @@ in
         maximum-number-of-events = 100;
       };
       metrics = true;
-      endpoints = map mkHttpsEndpoint [
+      endpoints = map mkHttpEndpoint [
         {
           name = "Komari";
           group = "Monitoring";
@@ -75,6 +79,11 @@ in
           name = "Loki";
           group = "Monitoring";
           url = "https://logs.diffumist.dev/ready";
+        }
+        {
+          name = "VictoriaMetrics";
+          group = "Monitoring";
+          url = "https://metrics.diffumist.dev/health";
         }
         {
           name = "Pocket ID";
@@ -96,6 +105,17 @@ in
           name = "Matrix";
           group = "Applications";
           url = "https://mux.im/_matrix/client/versions";
+        }
+        {
+          name = "Mail";
+          group = "Applications";
+          url = "https://mail.mux.im/robots.txt";
+        }
+        {
+          name = "CLI Proxy API";
+          group = "Applications";
+          url = "https://ai.503418.xyz/v1/models";
+          statusConditions = [ "[STATUS] == 401" ];
         }
         {
           name = "SearXNG";
@@ -132,8 +152,7 @@ in
         {
           name = "PowerDNS API";
           group = "DN42";
-          url = "https://zones.diffumist.me/api/v1/servers/localhost";
-          statusConditions = [ "[STATUS] == 401" ];
+          url = "https://zones.diffumist.me/";
         }
         {
           name = "Dufs";
@@ -185,6 +204,20 @@ in
           ignoreRedirect = true;
         }
         {
+          name = "OpenList";
+          group = "Media";
+          url = "http://${ranetNodes.liteserver-ams.ipv4}:5244/ping";
+          statusConditions = [
+            "[STATUS] == 200"
+            "[BODY] == pong"
+          ];
+        }
+        {
+          name = "Kikoto";
+          group = "Media";
+          url = "http://${ranetNodes.liteserver-ams.ipv4}:7659/";
+        }
+        {
           name = "Flap Damping";
           group = "DN42";
           url = "https://flap-dn42.diffumist.me";
@@ -205,14 +238,8 @@ in
     "::1" = [ "logs.diffumist.dev" ];
     ${ranetNodes.liteserver-ams.ipv4} = [ "bt.503418.xyz" ];
     ${ranetNodes.liteserver-ams.ipv6} = [ "bt.503418.xyz" ];
-    ${ranetNodes.hostdzire-sfo.ipv4} = [
-      "zones.diffumist.me"
-      "search.503418.xyz"
-    ];
-    ${ranetNodes.hostdzire-sfo.ipv6} = [
-      "zones.diffumist.me"
-      "search.503418.xyz"
-    ];
+    ${ranetNodes.hostdzire-sfo.ipv4} = [ "search.503418.xyz" ];
+    ${ranetNodes.hostdzire-sfo.ipv6} = [ "search.503418.xyz" ];
     ${ranetNodes.netcup-mnz.ipv4} = [ "attic.diffumist.me" ];
     ${ranetNodes.netcup-mnz.ipv6} = [ "attic.diffumist.me" ];
     ${ranetNodes.netcup-nue.ipv4} = [ "ntfy.diffumist.me" ];

@@ -21,10 +21,15 @@ in
   networking.nameservers = lib.mkBefore (tel42Resolvers ++ fallbackResolvers);
 
   networking.firewall.extraInputRules = ''
-    ip saddr 172.20.0.0/14 udp dport ${toString sipPort} accept
-    ip saddr 172.20.0.0/14 udp dport ${toString rtpStartPort}-${toString rtpEndPort} accept
-    ip6 saddr fd00::/8 udp dport ${toString sipPort} accept
-    ip6 saddr fd00::/8 udp dport ${toString rtpStartPort}-${toString rtpEndPort} accept
+    iifname "wg-*" ip saddr 172.20.0.0/14 udp dport ${toString sipPort} accept
+    iifname "wg-*" ip saddr 172.20.0.0/14 udp dport ${toString rtpStartPort}-${toString rtpEndPort} accept
+    iifname "wg-*" ip6 saddr fd00::/8 udp dport ${toString sipPort} accept
+    iifname "wg-*" ip6 saddr fd00::/8 udp dport ${toString rtpStartPort}-${toString rtpEndPort} accept
+  '';
+
+  my.services.dn42.mesh.extraInputRules = ''
+    udp dport ${toString sipPort} accept
+    udp dport ${toString rtpStartPort}-${toString rtpEndPort} accept
   '';
 
   environment.etc."tel42verifier/enum_config.yaml".text = ''

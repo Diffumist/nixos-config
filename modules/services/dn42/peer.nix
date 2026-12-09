@@ -3,6 +3,7 @@
   helpers,
   hostName,
   lib,
+  pkgs,
   ...
 }:
 let
@@ -10,6 +11,124 @@ let
   cfg = config.my.services.dn42;
   dn42 = config.networking.dn42;
   peers = lib.attrValues cfg.peers;
+  throttledPeers = lib.filterAttrs (
+    _: peer: peer.bandwidth != null && !peer.throttleExempt
+  ) cfg.peers;
+  throttleCfg = cfg.peerThrottle;
+  throttleActive = throttleCfg.enable && throttledPeers != { };
+  toTcBandwidth = bw: if lib.hasSuffix "bit" bw then bw else "${bw}bit";
+  bandwidthToBytesPerSec =
+    bw:
+    let
+      m = builtins.match "^([0-9]+)([KMG])?(bit)?$" bw;
+      n = lib.toInt (builtins.elemAt m 0);
+      unit = builtins.elemAt m 1;
+      mult =
+        if unit == "K" then
+          1000
+        else if unit == "M" then
+          1000000
+        else if unit == "G" then
+          1000000000
+        else
+          1;
+    in
+    assert lib.assertMsg (m != null) "Invalid bandwidth specification: ${bw}";
+    (n * mult) / 8;
+  throttledBytesPerSec = bandwidthToBytesPerSec throttleCfg.throttledBandwidth;
+  peerTable = pkgs.writeText "dn42-peer-throttle-peers.tsv" (
+    lib.concatStringsSep "\n" (
+      lib.mapAttrsToList (
+        name: peer: "${peer.interface}\t${name}\t${toTcBandwidth peer.bandwidth}"
+      ) throttledPeers
+    )
+    + "\n"
+  );
+  throttleScript = pkgs.writeShellApplication {
+    name = "dn42-peer-throttle";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.gawk
+      pkgs.iproute2
+      pkgs.nftables
+    ];
+    text = ''
+      state_dir="/run/dn42-peer-throttle"
+      window_seconds=${toString (throttleCfg.windowHours * 3600)}
+      limit_bytes=${toString (throttleCfg.limitGiB * 1073741824)}
+      recover_bytes=${toString (throttleCfg.recoverGiB * 1073741824)}
+      throttled_tc=${lib.escapeShellArg (toTcBandwidth throttleCfg.throttledBandwidth)}
+
+      now=$(date +%s)
+      cutoff=$((now - window_seconds))
+
+      while IFS=$'\t' read -r iface peer normal_tc; do
+        rx_file="/sys/class/net/$iface/statistics/rx_bytes"
+        tx_file="/sys/class/net/$iface/statistics/tx_bytes"
+        [ -r "$rx_file" ] && [ -r "$tx_file" ] || continue
+
+        read -r rx < "$rx_file"
+        read -r tx < "$tx_file"
+        cur=$((rx + tx))
+
+        hist="$state_dir/$iface.tsv"
+        tmp="$hist.tmp"
+        flag="$state_dir/$iface.throttled"
+        [ -f "$hist" ] || : > "$hist"
+
+        total=$(awk -v now="$now" -v cur="$cur" -v cutoff="$cutoff" -v out="$tmp" '
+          $1 >= cutoff {
+            print $1 "\t" $2 > out
+            if (has_prev) {
+              delta += ($2 >= prev) ? ($2 - prev) : $2
+            }
+            prev = $2
+            has_prev = 1
+          }
+          END {
+            print now "\t" cur > out
+            if (has_prev) {
+              delta += (cur >= prev) ? (cur - prev) : cur
+            }
+            printf "%.0f\n", delta + 0
+          }
+        ' "$hist")
+        mv -f "$tmp" "$hist"
+
+        was_throttled=0
+        [ -e "$flag" ] && was_throttled=1
+
+        if [ "$total" -ge "$limit_bytes" ]; then
+          if [ "$was_throttled" -eq 0 ]; then
+            touch "$flag"
+            echo "throttled $iface ($peer): ''${total}B >= ''${limit_bytes}B -> $throttled_tc"
+          fi
+        elif [ "$total" -lt "$recover_bytes" ] && [ "$was_throttled" -eq 1 ]; then
+          rm -f "$flag"
+          echo "restored $iface ($peer): ''${total}B < ''${recover_bytes}B -> $normal_tc"
+        fi
+
+        if [ -e "$flag" ]; then
+          qdisc=$(tc qdisc show dev "$iface")
+          case "$qdisc" in
+            *"qdisc cake "*"bandwidth $throttled_tc"*) ;;
+            *"qdisc cake "*)
+              tc qdisc change dev "$iface" root cake bandwidth "$throttled_tc"
+              ;;
+          esac
+          nft add element inet dn42-peer-pps throttled_ifaces "{ \"$iface\" }"
+        elif [ "$was_throttled" -eq 1 ]; then
+          qdisc=$(tc qdisc show dev "$iface")
+          case "$qdisc" in
+            *"qdisc cake "*)
+              tc qdisc change dev "$iface" root cake bandwidth "$normal_tc"
+              ;;
+          esac
+          nft delete element inet dn42-peer-pps throttled_ifaces "{ \"$iface\" }" 2>/dev/null || true
+        fi
+      done < ${peerTable}
+    '';
+  };
   localNode = lib.findFirst (node: node.hostName == hostName) null (lib.attrValues cfg.mesh.nodes);
   lines = lib.concatStringsSep "\n";
 
@@ -25,6 +144,11 @@ let
   ++ [
     ""
     ''
+      function dn42_is_draining() -> bool {
+        include "/run/bird/drain-*.conf";
+        return false;
+      }
+
       function dn42_update_crypto(int link_crypto) {
         bgp_community.add((64511, link_crypto));
         if (64511, 31) ~ bgp_community then bgp_community.delete([(64511, 32..36)]);
@@ -59,6 +183,10 @@ let
       "  bgp_large_community.add((OWN_ASN, 11, DN42_NODE_REGION));"
       "  bgp_large_community.add((OWN_ASN, 12, DN42_NODE_COUNTRY));"
       "  if COMM_GRACEFUL_SHUTDOWN ~ bgp_community then bgp_local_pref = 0;"
+      "  if dn42_is_draining() then {"
+      "    bgp_community.add(COMM_GRACEFUL_SHUTDOWN);"
+      "    bgp_local_pref = 0;"
+      "  }"
       "}"
     ]
   );
@@ -101,6 +229,7 @@ let
       "    bgp_large_community.add((OWN_ASN, 12, DN42_NODE_COUNTRY));"
       "    dn42_update_crypto(34);"
       "    dn42_update_topology(83);"
+      "    if dn42_is_draining() then bgp_community.add(COMM_GRACEFUL_SHUTDOWN);"
       "    return true;"
       "  }"
       "  if source = RTS_BGP then {"
@@ -116,6 +245,7 @@ let
       "    bgp_large_community.delete([(OWN_ASN, 0, *), (OWN_ASN, 101..103, *)]);"
       "    dn42_update_crypto(34);"
       "    dn42_update_topology(83);"
+      "    if dn42_is_draining() then bgp_community.add(COMM_GRACEFUL_SHUTDOWN);"
       "    return true;"
       "  }"
       ""
@@ -180,16 +310,21 @@ let
 
   mkNetwork =
     peer:
-    lib.nameValuePair "20-${peer.interface}" {
-      matchConfig.Name = peer.interface;
-      address = [ "${peer.localLinkLocal}/64" ];
-      linkConfig.RequiredForOnline = "no";
-      networkConfig = {
-        IPv4ReversePathFilter = "no";
-        IPv6AcceptRA = false;
-        LinkLocalAddressing = "no";
-      };
-    };
+    lib.nameValuePair "20-${peer.interface}" (
+      {
+        matchConfig.Name = peer.interface;
+        address = [ "${peer.localLinkLocal}/64" ];
+        linkConfig.RequiredForOnline = "no";
+        networkConfig = {
+          IPv4ReversePathFilter = "no";
+          IPv6AcceptRA = false;
+          LinkLocalAddressing = "no";
+        };
+      }
+      // lib.optionalAttrs (peer.bandwidth != null) {
+        cakeConfig.Bandwidth = peer.bandwidth;
+      }
+    );
 
   mkBird = peer: ''
     protocol bgp dn42_${lib.replaceStrings [ "-" ] [ "_" ] peer.interface} from dn42_peer {
@@ -287,6 +422,16 @@ in
                 default = 1420;
                 description = "Tunnel MTU.";
               };
+              bandwidth = lib.mkOption {
+                type = lib.types.nullOr lib.types.str;
+                default = "100M";
+                description = "Egress CAKE bandwidth cap in bits/s (systemd.network Bandwidth= syntax); null disables shaping.";
+              };
+              throttleExempt = lib.mkOption {
+                type = lib.types.bool;
+                default = false;
+                description = "Exempt this peer from automatic rolling-window bandwidth throttling.";
+              };
               privateKeyFile = lib.mkOption {
                 type = lib.types.path;
                 default = config.secretspec.secrets.dn42_wg_private_key.path;
@@ -298,9 +443,41 @@ in
         )
       );
     };
+    my.services.dn42.peerThrottle = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Automatically throttle eBGP peers to a lower CAKE cap when rolling transfer exceeds limitGiB.";
+      };
+      windowHours = lib.mkOption {
+        type = lib.types.ints.positive;
+        default = 24;
+        description = "Rolling window length in hours.";
+      };
+      limitGiB = lib.mkOption {
+        type = lib.types.ints.positive;
+        default = 30;
+        description = "Per-interface RX+TX transfer in GiB over windowHours that triggers throttling.";
+      };
+      recoverGiB = lib.mkOption {
+        type = lib.types.ints.positive;
+        default = 20;
+        description = "Per-interface RX+TX transfer in GiB below which the normal CAKE bandwidth is restored.";
+      };
+      throttledBandwidth = lib.mkOption {
+        type = lib.types.str;
+        default = "1M";
+        description = "CAKE egress bandwidth cap while throttled (bits/s, e.g. 1M).";
+      };
+    };
   };
 
   config = lib.mkIf (cfg.peers != { }) {
+    assertions = lib.optional throttleActive {
+      assertion = throttleCfg.recoverGiB < throttleCfg.limitGiB;
+      message = "my.services.dn42.peerThrottle.recoverGiB must be less than limitGiB.";
+    };
+    boot.kernelModules = lib.optional (lib.any (peer: peer.bandwidth != null) peers) "sch_cake";
     networking.firewall.allowedUDPPorts = map (peer: peer.listenPort) peers;
 
     my.networking = {
@@ -316,11 +493,84 @@ in
       map (peer: lib.nameValuePair peer.interface { allowedTCPPorts = [ 179 ]; }) peers
     );
 
+    # Cap forwarded packet rates per eBGP interface (and forwarded ingress byte
+    # rate when a peer is throttled). Runs in forward hook after dn42-forward,
+    # skipping local BGP TCP/179 and never touching internal mesh links.
+    networking.nftables.tables.dn42-peer-pps = {
+      family = "inet";
+      content = ''
+        set ebgp_ifaces {
+          type ifname
+          elements = { ${lib.concatMapStringsSep ", " (peer: ''"${peer.interface}"'') peers} }
+        }
+        set throttled_ifaces {
+          type ifname
+        }
+        set small_pps {
+          type ifname
+          size 256
+          flags dynamic, timeout
+          timeout 1m
+        }
+        set all_pps {
+          type ifname
+          size 256
+          flags dynamic, timeout
+          timeout 1m
+        }
+        set rx_throttle {
+          type ifname
+          size 256
+          flags dynamic, timeout
+          timeout 1m
+        }
+
+        chain forward {
+          type filter hook forward priority filter + 1; policy accept;
+          iifname @ebgp_ifaces meta length < 300 update @small_pps { iifname limit rate over 5000/second burst 10000 packets } drop
+          iifname @ebgp_ifaces update @all_pps { iifname limit rate over 12000/second burst 24000 packets } drop
+          iifname @throttled_ifaces update @rx_throttle { iifname limit rate over ${toString throttledBytesPerSec} bytes/second burst ${
+            toString (throttledBytesPerSec * 2)
+          } bytes } drop
+        }
+      '';
+    };
+
     services.bird.config = lib.mkAfter (
       lib.concatStringsSep "\n" ([ birdFilters ] ++ map mkBird peers)
     );
 
     systemd.network.netdevs = lib.listToAttrs (map mkNetdev peers);
     systemd.network.networks = lib.listToAttrs (map mkNetwork peers);
+
+    my.systemd.harden = lib.optional throttleActive "dn42-peer-throttle";
+    systemd.services.dn42-peer-throttle = lib.mkIf throttleActive {
+      description = "Enforce rolling-window CAKE bandwidth throttle for DN42 eBGP peers";
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = lib.getExe throttleScript;
+        PrivateUsers = false;
+        AmbientCapabilities = [
+          ""
+          "CAP_NET_ADMIN"
+        ];
+        CapabilityBoundingSet = [
+          ""
+          "CAP_NET_ADMIN"
+        ];
+        RestrictAddressFamilies = [ "AF_NETLINK" ];
+        RuntimeDirectory = "dn42-peer-throttle";
+        RuntimeDirectoryPreserve = "yes";
+      };
+    };
+    systemd.timers.dn42-peer-throttle = lib.mkIf throttleActive {
+      description = "Periodic DN42 eBGP peer transfer check";
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnBootSec = "2m";
+        OnUnitActiveSec = "1m";
+        AccuracySec = "10s";
+      };
+    };
   };
 }

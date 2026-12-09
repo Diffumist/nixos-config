@@ -1,7 +1,7 @@
 { pkgs, lib, ... }:
 {
   boot.kernelPackages = lib.mkDefault pkgs.linuxPackages_xanmod_latest;
-  boot.kernelModules = lib.mkDefault [ "tcp_bbr" ];
+  boot.kernelModules = [ "tcp_bbr" ];
   boot.kernelParams = [
     "vdso32=0"
     "vsyscall=none"
@@ -18,6 +18,9 @@
     "net.ipv4.tcp_congestion_control" = "bbr";
     "net.core.default_qdisc" = "fq";
     "net.ipv4.tcp_tw_reuse" = 1;
+    "net.ipv4.tcp_slow_start_after_idle" = 0;
+    "net.ipv4.tcp_notsent_lowat" = 16384;
+    "net.ipv4.tcp_ecn" = 1;
     "net.ipv4.tcp_synack_retries" = 5;
     # Connection queues (scaled down for 1-2GB RAM)
     "net.core.somaxconn" = 4096;

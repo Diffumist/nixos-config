@@ -186,7 +186,6 @@ attributes; packages without a normal upstream version can stay out.
 
 Notable packages:
 
-- `caddy-cloudflare`: Caddy built via `caddy.withPlugins` with the Cloudflare DNS plugin.
 - `cybergroupmate`: pnpm-based upstream package.
 - `xsz`: Rust package with checked-in `Cargo.lock`.
 

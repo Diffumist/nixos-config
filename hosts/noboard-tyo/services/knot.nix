@@ -44,6 +44,25 @@ in
         ];
       };
 
+      mod-rrl = [
+        {
+          id = "default";
+          rate-limit = 50;
+          slip = 2;
+          whitelist = [
+            primaryIpv4
+            primaryIpv6
+          ];
+        }
+      ];
+
+      template = [
+        {
+          id = "default";
+          global-module = "mod-rrl/default";
+        }
+      ];
+
       remote = [
         {
           id = "ns1";
@@ -98,8 +117,15 @@ in
 
   my.systemd.harden = [ "knot" ];
 
-  networking.firewall.allowedTCPPorts = [ dnsPort ];
-  networking.firewall.allowedUDPPorts = [ dnsPort ];
+  networking.firewall.extraInputRules = ''
+    iifname "wg-*" tcp dport ${toString dnsPort} accept
+    iifname "wg-*" udp dport ${toString dnsPort} accept
+  '';
+
+  my.services.dn42.mesh.extraInputRules = ''
+    tcp dport ${toString dnsPort} accept
+    udp dport ${toString dnsPort} accept
+  '';
 
   my.networking = {
     usedTCPPorts.knot-dns = dnsPort;

@@ -29,11 +29,19 @@ in
       listen = "127.0.0.1:${toString port}";
       allowed-hosts = [ "attic.diffumist.me" ];
       api-endpoint = "https://attic.diffumist.me/";
+      database.url = "postgresql:///atticd?host=/run/postgresql&user=atticd";
     };
   };
 
+  my.services.postgresql.ensureLocalDatabases = [ "atticd" ];
+
   my.systemd.harden = [ "atticd" ];
-  systemd.services.atticd.confinement.enable = true;
+  systemd.services.atticd = {
+    confinement.enable = true;
+    serviceConfig.BindPaths = [ "/run/postgresql" ];
+    requires = [ "postgresql.service" ];
+    after = [ "postgresql.service" ];
+  };
 
   my.services.caddy = {
     enable = true;

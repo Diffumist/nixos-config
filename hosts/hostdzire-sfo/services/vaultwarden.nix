@@ -36,24 +36,15 @@
   my.services.caddy = {
     enable = true;
     virtualHosts."vault.diffumist.me" = {
-      useCloudflareOriginCert = true;
-      cloudflareOnly = true;
+      useCloudflareACME = true;
+      ranetOnly = true;
     };
   };
   services.caddy.virtualHosts."vault.diffumist.me".extraConfig = ''
     reverse_proxy 127.0.0.1:${toString config.services.vaultwarden.config.ROCKET_PORT} {
-      header_up X-Real-IP {client_ip}
+      header_up X-Real-IP {remote_host}
     }
   '';
-
-  my.services.reaction.webRules.vaultwarden = {
-    unit = "vaultwarden.service";
-    regex = [
-      ''\[WARN\] Invalid password for '.*' from <ip>\.$''
-      ''\[WARN\] Two-factor authentication failed .* from <ip>\.$''
-    ];
-    retry = 3;
-  };
 
   my.networking.usedTCPPorts.vaultwarden = config.services.vaultwarden.config.ROCKET_PORT;
 }

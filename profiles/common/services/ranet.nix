@@ -310,6 +310,12 @@ in
             ipv6 = "fd42:203::27";
             publicKey = "MCowBQYDK2VwAyEAdfZipMMgZ+B+zKXUHBQ+M/fQ6qEPmj1a/gTgHZhxdqY=";
           };
+          raksmart-nyc = {
+            endpoint = "nyc-0.${baseurl}";
+            ipv4 = "10.203.0.28";
+            ipv6 = "fd42:203::28";
+            publicKey = "MCowBQYDK2VwAyEAqgH0bBvnaLyJOi8ASOYrMQ4qhuuo8m0ShFquA9gDTBE=";
+          };
           google-west = {
             endpoint = "pdx-0.${baseurl}";
             ipv4 = "10.203.0.30";
