@@ -155,6 +155,21 @@ let
         assertion = allUnique lls;
         message = "dn42 mesh link-local addresses must be unique.";
       }
+      {
+        assertion = lib.all (link: (link.cost or 0) >= 1 && (link.cost or 0) <= 65535) links;
+        message = "dn42 mesh links must specify an integer OSPF cost in 1..65535.";
+      }
+      {
+        assertion = lib.all (
+          link:
+          !(link ? ipVersion)
+          || builtins.elem link.ipVersion [
+            4
+            6
+          ]
+        ) links;
+        message = "dn42 mesh link ipVersion must be 4 or 6 when set.";
+      }
     ];
 
   linkSide =
@@ -183,6 +198,11 @@ let
     link:
     let
       side = linkSide link;
+      endpointHost =
+        if link ? ipVersion then
+          "v${toString link.ipVersion}.${side.peer.endpoint}"
+        else
+          side.peer.endpoint;
     in
     lib.nameValuePair "20-${link.name}" {
       netdevConfig = {
@@ -204,7 +224,7 @@ let
             ];
           }
           // lib.optionalAttrs (!(side.peer.passive or false)) {
-            Endpoint = formatHostPort side.peer.endpoint link.port;
+            Endpoint = formatHostPort endpointHost link.port;
             PersistentKeepalive = 25;
           }
         )
@@ -448,7 +468,13 @@ in
         ospf = {
           enable = true;
           interfaces = lib.listToAttrs (
-            map (link: lib.nameValuePair link.name { openFirewall = true; }) localLinks
+            map (
+              link:
+              lib.nameValuePair link.name {
+                openFirewall = true;
+                inherit (link) cost;
+              }
+            ) localLinks
           );
         };
 

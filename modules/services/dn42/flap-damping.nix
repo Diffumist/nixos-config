@@ -13,6 +13,30 @@ let
   httpPort = 11791;
   rtrPort = 11792;
   metricsPort = 11793;
+
+  # StayRTR returns RTR "No Data Available" when the VRP set is empty, leaving the
+  # last active flap ROA stuck in BIRD until rtr.expire. Injecting a dummy RFC 5737
+  # prefix outside DN42 keeps the VRP set non-empty so cleared flaps withdraw immediately.
+  slurmFile = pkgs.writeText "flapalerted-slurm.json" (
+    builtins.toJSON {
+      slurmVersion = 1;
+      validationOutputFilters = {
+        prefixFilters = [ ];
+        bgpsecFilters = [ ];
+      };
+      locallyAddedAssertions = {
+        prefixAssertions = [
+          {
+            asn = 0;
+            prefix = "192.0.2.0/24";
+            maxPrefixLength = 24;
+            comment = "Dummy entry so StayRTR never serves an empty VRP set";
+          }
+        ];
+        bgpsecAssertions = [ ];
+      };
+    }
+  );
 in
 {
   options.my.services.dn42.flapDamping = {
@@ -131,6 +155,10 @@ in
           --bind 127.0.0.1:${toString rtrPort} \
           --metrics.addr 127.0.0.1:${toString metricsPort} \
           --cache http://${formatHostPort cfg.serverAddress httpPort}/flaps/active/roa \
+          --slurm ${slurmFile} \
+          --slurm.refresh=false \
+          --refresh 30 \
+          --loglevel warn \
           --rtr.expire 3600 \
           --rtr.refresh 300 \
           --rtr.retry 300

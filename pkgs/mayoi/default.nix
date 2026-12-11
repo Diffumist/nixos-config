@@ -36,7 +36,7 @@ let
 in
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "mayoi";
-  version = "0.23.11";
+  version = "0.23.12";
 
   src = fetchurl {
     url = "https://github.com/sorrycc/Mayoi/releases/download/v${finalAttrs.version}/mayoi-${finalAttrs.version}-linux-${
@@ -48,7 +48,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     }.tar.gz";
     hash =
       {
-        x86_64-linux = "sha256-30UqjWyvoWYparDcDyk80NE7VQ078d/j7yCTUdx0Zj4=";
+        x86_64-linux = "sha256-I1rsvHFZURFXGF0jcogzq23cJUvTWdM2dltYL1vEjv0=";
         aarch64-linux = "sha256-RdUCg8S582CgbF308V7FnFNhPaoW8w/LBbipKETOxV8=";
       }
       .${stdenvNoCC.hostPlatform.system};

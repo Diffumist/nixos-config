@@ -7,6 +7,15 @@
 let
   imageName = "localhost/bub-custom";
   imageTag = "latest";
+  apiBase = "https://ai.503418.xyz/v1";
+  ntfyEndpoint = "https://ntfy.diffumist.me";
+  ntfyTopics = [
+    "in-job"
+    "in-svc"
+    "in-net"
+    "in-change"
+  ];
+  barkEndpoint = "https://bark.diffumist.me/push";
 
   dockerfile = pkgs.writeText "bub.Dockerfile" ''
     FROM ghcr.io/bubbuild/bub:latest
@@ -63,11 +72,13 @@ let
           "git+https://github.com/bubbuild/bub-contrib.git#subdirectory=packages/bub-context-budget" \
           "git+https://github.com/bubbuild/bub-contrib.git#subdirectory=packages/bub-tapestore-sqlite"
 
-    RUN echo "local-plugins-rev=2026-12-07-1" >/dev/null && \
+    RUN echo "local-plugins-rev=2026-12-11-1" >/dev/null && \
         cp -r /bridge-src /opt/bub-tg-bridge && \
         uv pip install --reinstall --no-deps -p /app/.venv/bin/python /opt/bub-tg-bridge && \
         cp -r /sticker-src /opt/bub-tg-sticker && \
         uv pip install --reinstall -p /app/.venv/bin/python /opt/bub-tg-sticker && \
+        cp -r /ntfy-src /opt/bub-ntfy && \
+        uv pip install --reinstall --no-deps -p /app/.venv/bin/python /opt/bub-ntfy && \
         python3 -c 'import pathlib; needle = "        send_message(bot_token, chat_id, message, reply_to)"; repl = "        _resp = send_message(bot_token, chat_id, message, reply_to)\n        try:\n            from bub_tg_bridge.emit import emit; emit(chat_id, message, _resp)\n        except Exception:\n            pass"; [p.write_text(p.read_text().replace(needle, repl, 1)) for p in (pathlib.Path("/app/src/skills/telegram/scripts/telegram_send.py"), pathlib.Path("/app/.venv/lib/python3.12/site-packages/skills/telegram/scripts/telegram_send.py")) if p.is_file() and needle in p.read_text()]'
   '';
 
@@ -78,6 +89,7 @@ let
       keywords = "claude,克劳德,小克";
       displayName = "Claude娘";
       peers = "bub-2";
+      ntfy = true;
     };
     bub-2 = {
       telegramSecret = "bub/telegram_token_2";
@@ -85,6 +97,7 @@ let
       keywords = "gemini,哈基米,基米";
       displayName = "Gemini娘";
       peers = "bub";
+      ntfy = false;
     };
   };
 
@@ -95,9 +108,10 @@ let
     environment = {
       TZ = config.time.timeZone;
       BUB_HOME = "/data";
-      BUB_ENABLED_CHANNELS = "telegram,schedule,bridge";
+      BUB_ENABLED_CHANNELS =
+        if cfg.ntfy then "telegram,schedule,bridge,ntfy" else "telegram,schedule,bridge";
       BUB_MODEL = cfg.model;
-      BUB_API_BASE = "https://ai.503418.xyz/v1";
+      BUB_API_BASE = apiBase;
       BUB_TELEGRAM_ALLOW_USERS = "Diffumist";
       BUB_TELEGRAM_ALLOW_CHATS = "892149635,-1003821539493";
       BUB_TELEGRAM_KEYWORDS = cfg.keywords;
@@ -113,6 +127,14 @@ let
       AGENT_BROWSER_ARGS = "--no-sandbox,--disable-dev-shm-usage";
       NPM_CONFIG_PREFIX = "/root/.npm-global";
       PATH = "/root/.local/bin:/root/.npm-global/bin:/app/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
+    }
+    // lib.optionalAttrs cfg.ntfy {
+      BUB_NTFY_ENDPOINT = ntfyEndpoint;
+      BUB_NTFY_TOPICS = lib.concatStringsSep "," ntfyTopics;
+      BUB_NTFY_DB = "/data/ntfy/events.sqlite3";
+      BUB_NTFY_TRIAGE_PROMPT_FILE = "/data/ntfy/triage_prompt.md";
+      BUB_NTFY_COOLDOWN_SECONDS = "300";
+      BARK_ENDPOINT = barkEndpoint;
     };
     environmentFiles = [ config.secretspec.templates."${name}.env".path ];
     volumes = [
@@ -127,7 +149,10 @@ in
 {
   secretspec = {
     enable = true;
-    providers.sops-bub = "sops:../nixos-secrets/hosts/hostdzire-sfo/services/bub.yaml";
+    providers = {
+      sops-bub = "sops:../nixos-secrets/hosts/hostdzire-sfo/services/bub.yaml";
+      sops-ntfy = "sops:../nixos-secrets/profiles/common/secrets/ntfy.yaml";
+    };
     secrets = {
       "bub/api_key" = {
         description = "Bub LLM API key";
@@ -145,6 +170,14 @@ in
         description = "Bilibili cookie for Bub skills";
         providers = [ "sops-bub" ];
       };
+      "ntfy/bub_token" = {
+        description = "ntfy read-only access token for bub (in-*)";
+        providers = [ "sops-ntfy" ];
+      };
+      bark_device_key = {
+        description = "Bark push notification device key";
+        providers = [ "sops-host" ];
+      };
     };
     templates = lib.mapAttrs' (
       name: cfg:
@@ -154,6 +187,10 @@ in
           BUB_TELEGRAM_TOKEN=${config.secretspec.placeholder.${cfg.telegramSecret}}
           BUB_SEARCH_SEARXNG_AUTH_VALUE=Bearer ${config.secretspec.placeholder."searxng/agent_token"}
           BILIBILI_COOKIE=${config.secretspec.placeholder."bub/bilibili_cookie"}
+        ''
+        + lib.optionalString cfg.ntfy ''
+          BUB_NTFY_TOKEN=${config.secretspec.placeholder."ntfy/bub_token"}
+          BARK_DEVICE_KEY=${config.secretspec.placeholder.bark_device_key}
         '';
         restartUnits = [ "podman-${name}.service" ];
       }
@@ -188,7 +225,7 @@ in
         RemainAfterExit = true;
         StateDirectory = "bub-build-tmp";
         StateDirectoryMode = "0700";
-        ExecStart = "${lib.getExe pkgs.podman} build --pull=newer --tag ${imageName}:${imageTag} --volume /var/lib/bub-bridge/bub-tg-bridge:/bridge-src:ro --volume /var/lib/bub-bridge/bub-tg-sticker:/sticker-src:ro --file ${dockerfile} /tmp";
+        ExecStart = "${lib.getExe pkgs.podman} build --pull=newer --tag ${imageName}:${imageTag} --volume /var/lib/bub-bridge/bub-tg-bridge:/bridge-src:ro --volume /var/lib/bub-bridge/bub-tg-sticker:/sticker-src:ro --volume /var/lib/bub-bridge/bub-ntfy:/ntfy-src:ro --file ${dockerfile} /tmp";
       };
     };
   }

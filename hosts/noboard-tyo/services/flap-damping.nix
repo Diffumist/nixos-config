@@ -9,16 +9,21 @@ in
 
   secretspec = {
     enable = true;
-    secrets.bark_device_key = {
-      description = "Bark push notification device key";
-      providers = [ "sops-host" ];
+    providers.sops-ntfy = "sops:../nixos-secrets/profiles/common/secrets/ntfy.yaml";
+    secrets."ntfy/in_pub_auth_b64" = {
+      description = "Base64-encoded Bearer auth query value for ntfy in-* topics";
+      providers = [ "sops-ntfy" ];
     };
 
     templates."flapalerted-webhook.env" = {
       restartUnits = [ "flapalerted.service" ];
       content = ''
-        FA_webhookUrlStart=http://bark.diffumist.me/${config.secretspec.placeholder.bark_device_key}/FlapAlerted/DN42%20route%20flap%20started
-        FA_webhookUrlEnd=http://bark.diffumist.me/${config.secretspec.placeholder.bark_device_key}/FlapAlerted/DN42%20route%20flap%20ended
+        FA_webhookUrlStart=https://ntfy.diffumist.me/in-net?auth=${
+          config.secretspec.placeholder."ntfy/in_pub_auth_b64"
+        }&title=FlapAlerted%20DN42%20flap%20started&tags=dn42,flap
+        FA_webhookUrlEnd=https://ntfy.diffumist.me/in-net?auth=${
+          config.secretspec.placeholder."ntfy/in_pub_auth_b64"
+        }&title=FlapAlerted%20DN42%20flap%20ended&tags=dn42,flap
         FA_webhookInstanceName=noboard
       '';
     };

@@ -1,5 +1,7 @@
 {
-  imports = [ ];
+  imports = [
+    ./services/forgejo-runner.nix
+  ];
 
   my.hardware.ephemeralBtrfs = {
     device = "/dev/sda";

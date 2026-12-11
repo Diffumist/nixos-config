@@ -43,14 +43,15 @@
 
   secretspec = {
     enable = true;
-    secrets.bark_device_key = {
-      description = "Bark push notification device key";
-      providers = [ "sops-host" ];
+    providers.sops-ntfy = "sops:../nixos-secrets/profiles/common/secrets/ntfy.yaml";
+    secrets."ntfy/in_pub_token" = {
+      description = "ntfy write-only access token for in-* topics";
+      providers = [ "sops-ntfy" ];
     };
     templates."alertmanager.env" = {
       restartUnits = [ "alertmanager.service" ];
       content = ''
-        BARK_DEVICE_KEY=${config.secretspec.placeholder.bark_device_key}
+        NTFY_IN_PUB_TOKEN=${config.secretspec.placeholder."ntfy/in_pub_token"}
       '';
     };
   };
@@ -61,7 +62,7 @@
     environmentFile = config.secretspec.templates."alertmanager.env".path;
     configuration = {
       route = {
-        receiver = "bark";
+        receiver = "ntfy-svc";
         group_by = [
           "instance"
           "alertname"
@@ -69,7 +70,7 @@
         routes = [
           {
             matchers = [ ''alertname=~"Domain.*"'' ];
-            receiver = "bark-domain";
+            receiver = "ntfy-net";
             group_by = [
               "domain"
               "alertname"
@@ -80,31 +81,39 @@
       };
       receivers = [
         {
-          name = "bark";
+          name = "ntfy-svc";
           webhook_configs = [
             {
-              url = "https://bark.diffumist.me/push";
+              url = "https://ntfy.diffumist.me";
               send_resolved = true;
+              http_config.authorization.credentials = "$NTFY_IN_PUB_TOKEN";
               payload = {
-                device_key = "$BARK_DEVICE_KEY";
-                group = "Fleet CPU";
+                topic = "in-svc";
+                tags = [
+                  "alertmanager"
+                  "fleet-cpu"
+                ];
                 title = ''{{ if eq .Status "firing" }}告警{{ else }}恢复{{ end }} · {{ .GroupLabels.instance }}'';
-                body = ''{{ .GroupLabels.alertname }}{{ if eq .Status "firing" }} · {{ .CommonAnnotations.summary }}{{ end }}'';
+                message = ''{{ .GroupLabels.alertname }}{{ if eq .Status "firing" }} · {{ .CommonAnnotations.summary }}{{ end }}'';
               };
             }
           ];
         }
         {
-          name = "bark-domain";
+          name = "ntfy-net";
           webhook_configs = [
             {
-              url = "https://bark.diffumist.me/push";
+              url = "https://ntfy.diffumist.me";
               send_resolved = true;
+              http_config.authorization.credentials = "$NTFY_IN_PUB_TOKEN";
               payload = {
-                device_key = "$BARK_DEVICE_KEY";
-                group = "Domain";
+                topic = "in-net";
+                tags = [
+                  "alertmanager"
+                  "domain"
+                ];
                 title = ''{{ if eq .Status "firing" }}告警{{ else }}恢复{{ end }} · {{ .GroupLabels.domain }}'';
-                body = ''{{ .GroupLabels.alertname }}{{ if eq .Status "firing" }} · {{ .CommonAnnotations.summary }}{{ end }}'';
+                message = ''{{ .GroupLabels.alertname }}{{ if eq .Status "firing" }} · {{ .CommonAnnotations.summary }}{{ end }}'';
               };
             }
           ];

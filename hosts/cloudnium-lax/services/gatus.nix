@@ -35,15 +35,48 @@ let
         ++ lib.optionals (lib.hasPrefix "https://" url) [
           "[CERTIFICATE_EXPIRATION] > ${certificateWarningThreshold}"
         ];
+      alerts = [ { type = "ntfy"; } ];
     }
     // lib.optionalAttrs ignoreRedirect {
       client.ignore-redirect = true;
     };
 in
 {
+  secretspec = {
+    enable = true;
+    providers.sops-ntfy = "sops:../nixos-secrets/profiles/common/secrets/ntfy.yaml";
+    secrets."ntfy/in_pub_token" = {
+      description = "ntfy write-only access token for in-* topics";
+      providers = [ "sops-ntfy" ];
+    };
+    templates."gatus.env" = {
+      owner = "root";
+      group = "root";
+      mode = "0400";
+      restartUnits = [ "gatus.service" ];
+      content = ''
+        NTFY_IN_PUB_TOKEN=${config.secretspec.placeholder."ntfy/in_pub_token"}
+      '';
+    };
+  };
+
   services.gatus = {
     enable = true;
+    environmentFile = config.secretspec.templates."gatus.env".path;
     settings = {
+      alerting.ntfy = {
+        url = "https://ntfy.diffumist.me";
+        topic = "in-svc";
+        token = "\${NTFY_IN_PUB_TOKEN}";
+        priority = 4;
+        click = "https://${domain}";
+        default-alert = {
+          enabled = true;
+          failure-threshold = 5;
+          success-threshold = 5;
+          send-on-resolved = true;
+        };
+      };
       web = {
         address = "127.0.0.1";
         inherit port;
@@ -244,8 +277,6 @@ in
     ${ranetNodes.netcup-mnz.ipv6} = [ "attic.diffumist.me" ];
     ${ranetNodes.netcup-nue.ipv4} = [ "ntfy.diffumist.me" ];
     ${ranetNodes.netcup-nue.ipv6} = [ "ntfy.diffumist.me" ];
-    ${ranetNodes.noboard-tyo.ipv4} = [ "file.diffumist.io" ];
-    ${ranetNodes.noboard-tyo.ipv6} = [ "file.diffumist.io" ];
   };
 
   my.services.postgresql.ensureLocalDatabases = [ "gatus" ];

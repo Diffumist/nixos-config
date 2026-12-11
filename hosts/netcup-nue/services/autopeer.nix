@@ -58,6 +58,19 @@ in
         repo = "DiftLab/nixos-config";
         dir = "profiles/common/services/peers";
       };
+      notify = {
+        url = "http://127.0.0.1:2586";
+        body = {
+          topic = "in-net";
+          title = "{{title}}";
+          message = "{{message}}";
+          priority = 4;
+          tags = [
+            "dn42"
+            "autopeer"
+          ];
+        };
+      };
       nodes = lib.mapAttrsToList (
         name: node:
         let
@@ -83,6 +96,7 @@ in
     agentTokenFile = config.secretspec.secrets.autopeer_agent_token.path;
     forgejoTokenFile = config.secretspec.secrets.autopeer_forgejo_token.path;
     hookTokenFile = config.secretspec.secrets.autopeer_hook_token.path;
+    notifySecretFile = config.secretspec.secrets."ntfy/in_pub_token".path;
   };
 
   my.systemd.harden = [ "autopeer-web" ];

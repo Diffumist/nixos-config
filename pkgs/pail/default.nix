@@ -18,7 +18,7 @@
 
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "pail";
-  version = "0.9.2";
+  version = "0.9.4";
 
   src = fetchurl {
     url = "https://github.com/DejavuMoe/Pail/releases/download/v${finalAttrs.version}/Pail-v${finalAttrs.version}-linux-${
@@ -30,7 +30,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     }.tar.gz";
     hash =
       {
-        x86_64-linux = "sha256-vfu8z8nwizEWPROq5n0mcqYcKZAgKLctr3kEPEiT51k=";
+        x86_64-linux = "sha256-HQv4edywjxsCoK8E0KzqObRsDrwnBt/MDtO93UqR7Zg=";
         aarch64-linux = "sha256-YpfsWMgqtswL9aKzWbDWsPHH94gM1wVQ0Igc2CDDHmg=";
       }
       .${stdenvNoCC.hostPlatform.system};

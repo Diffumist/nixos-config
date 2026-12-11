@@ -63,5 +63,16 @@ importedPkgs
     '';
     inherit (prev.android-tools) meta;
   };
+  adwsteamgtk = final.symlinkJoin {
+    name = "adwsteamgtk-${prev.adwsteamgtk.version}";
+    paths = [ prev.adwsteamgtk ];
+    nativeBuildInputs = [ final.makeWrapper ];
+    postBuild = ''
+      rm "$out/bin/adwaita-steam-gtk"
+      makeWrapper "${prev.adwsteamgtk}/bin/adwaita-steam-gtk" "$out/bin/adwaita-steam-gtk" \
+        --run 'export XDG_CACHE_HOME="''${XDG_CACHE_HOME:-$HOME/.cache}" XDG_CONFIG_HOME="''${XDG_CONFIG_HOME:-$HOME/.config}" XDG_DATA_HOME="''${XDG_DATA_HOME:-$HOME/.local/share}" XDG_STATE_HOME="''${XDG_STATE_HOME:-$HOME/.local/state}"; export HOME="$XDG_DATA_HOME/steam_home"'
+    '';
+    inherit (prev.adwsteamgtk) meta;
+  };
   rimsort = inputs.rimsort.packages.${prev.stdenv.hostPlatform.system}.rimsort;
 }

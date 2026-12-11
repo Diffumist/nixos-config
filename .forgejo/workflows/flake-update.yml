@@ -43,7 +43,10 @@ jobs:
         run: nix flake update
 
       - name: Update package hashes
-        run: nix develop -c nix-update-hashes
+        run: |
+          if ! nix develop -c nix-update-hashes; then
+            echo "::warning::Some package hash updates failed; continuing with remaining updates."
+          fi
 
       - name: Configure Attic
         env:

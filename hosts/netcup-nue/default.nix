@@ -1,6 +1,7 @@
 {
   imports = [
     ./services/autopeer.nix
+    ./services/dn42-page.nix
     ./services/notifications.nix
     ./services/stalwart.nix
   ];

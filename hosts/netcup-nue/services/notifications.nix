@@ -1,4 +1,5 @@
 {
+  config,
   helpers,
   lib,
   pkgs,
@@ -11,6 +12,45 @@ let
   ntfyPort = 2586;
 in
 {
+  secretspec = {
+    enable = true;
+    providers.sops-ntfy = "sops:../nixos-secrets/profiles/common/secrets/ntfy.yaml";
+    secrets = {
+      "ntfy/auth_users" = {
+        description = "ntfy declarative user table (bcrypt hashes)";
+        providers = [ "sops-ntfy" ];
+      };
+      "ntfy/admin_token" = {
+        description = "ntfy admin access token for diffumist";
+        providers = [ "sops-ntfy" ];
+      };
+      "ntfy/bub_token" = {
+        description = "ntfy read-only access token for bub (in-*)";
+        providers = [ "sops-ntfy" ];
+      };
+      "ntfy/in_pub_token" = {
+        description = "ntfy write-only access token for in-* topics";
+        providers = [ "sops-ntfy" ];
+      };
+    };
+    templates."ntfy-sh.env" = {
+      owner = "root";
+      group = "root";
+      mode = "0400";
+      restartUnits = [ "ntfy-sh.service" ];
+      content = ''
+        NTFY_AUTH_USERS=${config.secretspec.placeholder."ntfy/auth_users"}
+        NTFY_AUTH_TOKENS=${
+          lib.concatStringsSep "," [
+            "diffumist:${config.secretspec.placeholder."ntfy/admin_token"}:admin"
+            "bub:${config.secretspec.placeholder."ntfy/bub_token"}:bub"
+            "in-pub:${config.secretspec.placeholder."ntfy/in_pub_token"}:in-pub"
+          ]
+        }
+      '';
+    };
+  };
+
   my.services.caddy = {
     enable = true;
     virtualHosts = {
@@ -60,6 +100,7 @@ in
 
   services.ntfy-sh = {
     enable = true;
+    environmentFile = config.secretspec.templates."ntfy-sh.env".path;
     settings = {
       web-root = "disable";
       base-url = "https://${ntfyDomain}";
@@ -72,6 +113,10 @@ in
       attachment-expiry-duration = "24h";
       auth-file = "/var/lib/ntfy-sh/auth.db";
       auth-default-access = "deny-all";
+      auth-access = [
+        "bub:in-*:ro"
+        "in-pub:in-*:wo"
+      ];
       enable-login = true;
       upstream-base-url = "https://ntfy.sh";
       behind-proxy = true;

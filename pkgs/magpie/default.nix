@@ -34,7 +34,7 @@ let
 in
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "magpie";
-  version = "0.1.6024";
+  version = "0.1.6281";
 
   src = fetchurl {
     url = "https://github.com/yetone/magpie-releases/releases/download/v${finalAttrs.version}/magpie-linux-${
@@ -46,7 +46,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     }";
     hash =
       {
-        x86_64-linux = "sha256-TGl0pqmvNFCMAaml4JmDiYkXQ9mUPv0DglhWOSj8XQc=";
+        x86_64-linux = "sha256-NG0vAovCXg4Qit8acomiRr8afaSKXGKdiLomumYkmIk=";
         aarch64-linux = "sha256-F0RYbDk4hsZ8JhW1uvXNukZj6F1YP9F1nZY0XEpTZPk=";
       }
       .${stdenvNoCC.hostPlatform.system};

@@ -336,6 +336,7 @@ let
         preference 200;
         next hop self ebgp;
         extended next hop on;
+        import table on;
         import filter dn42_ebgp4_import;
         import limit 10000 action block;
         export where dn42_ebgp_export(${toString peer.asn});
@@ -344,6 +345,7 @@ let
       ipv6 {
         preference 200;
         next hop self ebgp;
+        import table on;
         import filter dn42_ebgp6_import;
         import limit 10000 action block;
         export where dn42_ebgp_export(${toString peer.asn});

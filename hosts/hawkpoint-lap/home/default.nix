@@ -130,7 +130,7 @@
       '';
     })
     # GUI
-    qq
+    # qq
     pail
     alma
     winc
@@ -158,6 +158,7 @@
     mygo-music
     apostrophe
     typesetter
+    adwsteamgtk
     field-monitor
     ayugram-desktop
     teamspeak6-client

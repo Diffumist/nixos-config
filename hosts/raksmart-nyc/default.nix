@@ -20,9 +20,10 @@
 
   secretspec = {
     enable = true;
-    secrets.bark_device_key = {
-      description = "Bark push notification device key";
-      providers = [ "sops-host" ];
+    providers.sops-ntfy = "sops:../nixos-secrets/profiles/common/secrets/ntfy.yaml";
+    secrets."ntfy/in_pub_token" = {
+      description = "ntfy write-only access token for in-* topics";
+      providers = [ "sops-ntfy" ];
     };
   };
   systemd.services.ip-reputation = {
@@ -33,7 +34,7 @@
     serviceConfig = {
       Type = "oneshot";
       DynamicUser = true;
-      LoadCredential = "bark_device_key:${config.secretspec.secrets.bark_device_key.path}";
+      LoadCredential = "ntfy_token:${config.secretspec.secrets."ntfy/in_pub_token".path}";
     };
     path = with pkgs; [
       curl
@@ -64,10 +65,11 @@
       SOURCES
       if (( ''${#alerts[@]} )); then
         body=$(printf '%s\n' "${config.networking.hostName}" "''${alerts[@]}")
-        jq -n --rawfile key "$CREDENTIALS_DIRECTORY/bark_device_key" --arg body "$body" \
-          '{device_key: ($key | rtrimstr("\n")), level: "passive", title: "raksmart-nyc IP 信誉风险", body: $body}' |
-          curl -fsS --max-time 20 --json @- https://bark.diffumist.me/push |
-          jq -e '.code == 200' >/dev/null
+        token=$(tr -d '\n' < "$CREDENTIALS_DIRECTORY/ntfy_token")
+        jq -n --arg body "$body" \
+          '{topic: "in-net", priority: 2, tags: ["ip-reputation"], title: "raksmart-nyc IP 信誉风险", message: $body}' |
+          curl -fsS --max-time 20 -H "Authorization: Bearer $token" --json @- https://ntfy.diffumist.me |
+          jq -e '.id != null' >/dev/null
       fi
       exit "$status"
     '';

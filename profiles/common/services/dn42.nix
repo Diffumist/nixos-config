@@ -18,10 +18,13 @@
 
     nodes = import ./dn42-nodes.nix;
 
+    # 3-regular K3,3 backbone (3 intra-region + optimal inter-region pairings, 9 core links)
+    # + chn0 edge spoke. Static OSPF costs are measured baseline RTT in ms.
     links = [
       {
         name = "wg-ams0-sjc0";
         port = 42420;
+        cost = 144;
         a4 = "192.168.242.2";
         b4 = "192.168.242.3";
         a6 = "fd22:1056:95a4:ffff::2";
@@ -30,18 +33,9 @@
         bLinkLocal = "fe80::642:3";
       }
       {
-        name = "wg-ams0-lax0";
-        port = 42421;
-        a4 = "192.168.242.4";
-        b4 = "192.168.242.5";
-        a6 = "fd22:1056:95a4:ffff::4";
-        b6 = "fd22:1056:95a4:ffff::5";
-        aLinkLocal = "fe80::642:4";
-        bLinkLocal = "fe80::642:5";
-      }
-      {
         name = "wg-sjc0-lax0";
         port = 42422;
+        cost = 12;
         a4 = "192.168.242.8";
         b4 = "192.168.242.9";
         a6 = "fd22:1056:95a4:ffff::8";
@@ -52,6 +46,7 @@
       {
         name = "wg-sjc0-tyo0";
         port = 42423;
+        cost = 107;
         a4 = "192.168.242.10";
         b4 = "192.168.242.11";
         a6 = "fd22:1056:95a4:ffff::10";
@@ -60,18 +55,9 @@
         bLinkLocal = "fe80::642:11";
       }
       {
-        name = "wg-lax0-tyo0";
-        port = 42424;
-        a4 = "192.168.242.12";
-        b4 = "192.168.242.13";
-        a6 = "fd22:1056:95a4:ffff::12";
-        b6 = "fd22:1056:95a4:ffff::13";
-        aLinkLocal = "fe80::642:12";
-        bLinkLocal = "fe80::642:13";
-      }
-      {
         name = "wg-ams0-hkg0";
         port = 42425;
+        cost = 177;
         a4 = "192.168.242.14";
         b4 = "192.168.242.15";
         a6 = "fd22:1056:95a4:ffff::14";
@@ -82,6 +68,7 @@
       {
         name = "wg-lax0-hkg0";
         port = 42426;
+        cost = 144;
         a4 = "192.168.242.16";
         b4 = "192.168.242.17";
         a6 = "fd22:1056:95a4:ffff::16";
@@ -92,6 +79,8 @@
       {
         name = "wg-tyo0-hkg0";
         port = 42427;
+        cost = 53;
+        ipVersion = 4;
         a4 = "192.168.242.18";
         b4 = "192.168.242.19";
         a6 = "fd22:1056:95a4:ffff::18";
@@ -102,6 +91,7 @@
       {
         name = "wg-ams0-nue0";
         port = 42428;
+        cost = 18;
         a4 = "192.168.242.20";
         b4 = "192.168.242.21";
         a6 = "fd22:1056:95a4:ffff::20";
@@ -112,6 +102,7 @@
       {
         name = "wg-tyo0-nue0";
         port = 42429;
+        cost = 245;
         a4 = "192.168.242.22";
         b4 = "192.168.242.23";
         a6 = "fd22:1056:95a4:ffff::22";
@@ -122,12 +113,24 @@
       {
         name = "wg-tyo0-chn0";
         port = 42430;
+        cost = 50;
         a4 = "192.168.242.24";
         b4 = "192.168.242.25";
         a6 = "fd22:1056:95a4:ffff::24";
         b6 = "fd22:1056:95a4:ffff::25";
         aLinkLocal = "fe80::642:24";
         bLinkLocal = "fe80::642:25";
+      }
+      {
+        name = "wg-lax0-nue0";
+        port = 42431;
+        cost = 158;
+        a4 = "192.168.242.26";
+        b4 = "192.168.242.27";
+        a6 = "fd22:1056:95a4:ffff::26";
+        b6 = "fd22:1056:95a4:ffff::27";
+        aLinkLocal = "fe80::642:26";
+        bLinkLocal = "fe80::642:27";
       }
     ];
   };

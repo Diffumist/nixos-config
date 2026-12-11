@@ -84,9 +84,16 @@ in
   systemd.services.cli-proxy-api = helpers.systemd.mkService {
     confinement = {
       enable = true;
-      packages = [ pkgs.llm-agents.antigravity-cli ];
+      binSh = "${pkgs.bash}/bin/sh";
+      packages = [
+        pkgs.bash
+        pkgs.llm-agents.antigravity-cli
+      ];
     };
-    path = [ pkgs.llm-agents.antigravity-cli ];
+    path = [
+      pkgs.bash
+      pkgs.llm-agents.antigravity-cli
+    ];
     description = "CLIProxyAPI service";
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
