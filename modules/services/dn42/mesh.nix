@@ -317,6 +317,8 @@ in
     let
       node = nodes.${localNodeName};
       localMeshIfaces = lib.concatMapStringsSep ", " (link: ''"${link.name}"'') localLinks;
+      bfdInterfaces = map (link: link.name) (lib.filter (link: link.bfd or true) localLinks);
+      bfdInterfaceList = lib.concatMapStringsSep ", " builtins.toJSON bfdInterfaces;
       gracefulShutdownScript = pkgs.writeShellApplication {
         name = "dn42-graceful-shutdown";
         runtimeInputs = [
@@ -382,6 +384,9 @@ in
             ${lib.optionalString (localLinks != [ ]) ''
               iifname { ${localMeshIfaces} } meta l4proto 89 accept
             ''}
+            ${lib.optionalString (bfdInterfaces != [ ]) ''
+              iifname { ${bfdInterfaceList} } udp dport 3784 accept
+            ''}
             tcp dport 179 accept
             ${cfg.extraInputRules}
             drop
@@ -430,6 +435,7 @@ in
             link:
             lib.nameValuePair link.name {
               allowedTCPPorts = [ 179 ];
+              allowedUDPPorts = lib.optional (lib.elem link.name bfdInterfaces) 3784;
             }
           ) localLinks
         );
@@ -439,9 +445,9 @@ in
         usedTCPPorts = {
           bird-bgp = 179;
         };
-        usedUDPPorts = lib.listToAttrs (
-          map (link: lib.nameValuePair "dn42-mesh/${link.name}" link.port) localLinks
-        );
+        usedUDPPorts =
+          lib.listToAttrs (map (link: lib.nameValuePair "dn42-mesh/${link.name}" link.port) localLinks)
+          // lib.optionalAttrs (bfdInterfaces != [ ]) { bird-bfd = 3784; };
       };
 
       networking.dn42 = {
@@ -473,6 +479,7 @@ in
               lib.nameValuePair link.name {
                 openFirewall = true;
                 inherit (link) cost;
+                bfd = lib.elem link.name bfdInterfaces;
               }
             ) localLinks
           );
@@ -493,6 +500,15 @@ in
           sed -i "s|/run/bird/drain-|$PWD/bird-drain-check/drain-|" bird.conf
         '';
         config = lib.mkAfter ''
+          ${lib.optionalString (bfdInterfaces != [ ]) ''
+            protocol bfd dn42_bfd {
+              accept direct;
+              interface ${bfdInterfaceList} {
+                interval 1 s;
+                multiplier 3;
+              };
+            }
+          ''}
           protocol direct dn42_direct_v4 {
             ipv4;
             interface "dn42-dummy";

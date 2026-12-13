@@ -23,6 +23,7 @@ in
 
   secretspec = {
     enable = true;
+    providers.sops-sshosts = "sops:../nixos-secrets/hosts/hawkpoint-lap/home/sshosts.keytab?format=json";
     secrets = {
       user_passwd_hash = {
         description = "Desktop user password hash";
@@ -31,7 +32,8 @@ in
       };
       sshosts = {
         description = "Personal SSH hosts config";
-        providers = [ "sops-host" ];
+        key = "data";
+        providers = [ "sops-sshosts" ];
         owner = "root";
         group = "wheel";
         mode = "0440";
@@ -254,6 +256,29 @@ in
       gamescopeSession.enable = true;
     };
   };
+  # systemd.services.rustdesk = {
+  #   description = "RustDesk remote desktop";
+  #   wantedBy = [ "multi-user.target" ];
+  #   after = [
+  #     "network.target"
+  #     "systemd-user-sessions.service"
+  #   ];
+  #   # RustDesk launches its unwrapped executable through sudo when entering the user session.
+  #   path = [
+  #     (pkgs.writeShellScriptBin "sudo" ''
+  #       exec ${lib.getExe config.security.run0.sudo-shim.package} \
+  #         --preserve-env=GST_PLUGIN_SYSTEM_PATH_1_0,GSETTINGS_SCHEMA_DIR "$@"
+  #     '')
+  #     config.system.path
+  #   ];
+  #   environment.GSETTINGS_SCHEMA_DIR =
+  #     "${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}/glib-2.0/schemas";
+  #   serviceConfig = {
+  #     ExecStart = "${lib.getExe pkgs.rustdesk-flutter} --service";
+  #     Restart = "on-failure";
+  #     RestartSec = 5;
+  #   };
+  # };
   users.users.mihomo = {
     isSystemUser = true;
     group = "mihomo";

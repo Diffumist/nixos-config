@@ -144,7 +144,7 @@
                 secretspec
                 bashInteractive
                 updatePackageHashes
-                secretspec-push
+                inputs.secretspec-nix.packages.${system}.secretspec-push
                 inputs.colmena.packages.${system}.colmena
               ]
               ++ config.pre-commit.settings.enabledPackages;

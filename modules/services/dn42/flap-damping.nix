@@ -13,6 +13,10 @@ let
   httpPort = 11791;
   rtrPort = 11792;
   metricsPort = 11793;
+  roaUrl = "http://${formatHostPort cfg.serverAddress httpPort}/flaps/active/roa";
+  dummyPrefix = "192.0.2.0/24";
+  collectMetrics =
+    config.my.services.dn42.metrics.enable && config.my.services.monitoring-agent.enable;
 
   # StayRTR returns RTR "No Data Available" when the VRP set is empty, leaving the
   # last active flap ROA stuck in BIRD until rtr.expire. Injecting a dummy RFC 5737
@@ -28,7 +32,7 @@ let
         prefixAssertions = [
           {
             asn = 0;
-            prefix = "192.0.2.0/24";
+            prefix = dummyPrefix;
             maxPrefixLength = 24;
             comment = "Dummy entry so StayRTR never serves an empty VRP set";
           }
@@ -37,6 +41,46 @@ let
       };
     }
   );
+
+  flapMetrics = pkgs.writeShellApplication {
+    name = "dn42-flap-metrics";
+    runtimeInputs = [
+      config.services.bird.package
+      pkgs.coreutils
+      pkgs.curl
+      pkgs.gawk
+      pkgs.jq
+    ];
+    text = ''
+      output="$RUNTIME_DIRECTORY/flap.prom"
+      {
+        birdc -r 'show route table master4 table master6 where COMM_FLAPPING ~ bgp_community' |
+          awk '/^[[:xdigit:].:]+\/[0-9]+[[:space:]]/ { prefixes[$1] = 1 }
+               END { print "dn42_flap_suppressed_prefixes", length(prefixes) }'
+
+        status=0
+        if expected=$(curl -gfsS --max-time 5 ${lib.escapeShellArg roaUrl} |
+          jq -er '[.roas[].prefix, "${dummyPrefix}"] | unique | join("\n")'); then
+          awk '$1 != "${dummyPrefix}" { if (/:/) ipv6++; else ipv4++ }
+               END {
+                 print "dn42_flap_active_prefixes{ip_version=\"IPv4\"}", ipv4+0
+                 print "dn42_flap_active_prefixes{ip_version=\"IPv6\"}", ipv6+0
+               }' <<< "$expected"
+
+          installed=$(birdc -r 'show route table roa_flap_v4 table roa_flap_v6' |
+            awk '$2 == "AS0" { sub(/-.*/, "", $1); print $1 }' | LC_ALL=C sort -u)
+          status=$(birdc -r 'show protocols' | awk '
+            $NF == "Established" { up[$1] = 1 }
+            END { print !up["flapalerted"] ? 1 : !up["rpki_flapalerted"] ? 2 : 3 }')
+          if [[ "$status" == 3 && "$expected" == "$installed" ]]; then
+            status=4
+          fi
+        fi
+        echo "dn42_flap_sync_status $status"
+      } > "$output.tmp"
+      mv "$output.tmp" "$output"
+    '';
+  };
 in
 {
   options.my.services.dn42.flapDamping = {
@@ -132,12 +176,17 @@ in
             --asn ${toString config.networking.dn42.asn} \
             --bgpListenAddress ${formatHostPort cfg.serverAddress bgpPort} \
             --httpAPIListenAddress ${formatHostPort cfg.serverAddress httpPort} \
+            -historyEnable \
+            -historyDir /var/lib/flapalerted/history \
+            -historyRetention 720h \
+            -historyMaxCount 1000 \
             -routeChangeCounter 2000 \
             -overThresholdTarget 5 \
             -underThresholdTarget 30
         '';
         serviceConfig = {
           DynamicUser = true;
+          StateDirectory = "flapalerted";
           Restart = "always";
           RestartSec = "3s";
         };
@@ -154,7 +203,7 @@ in
         exec ${lib.getExe pkgs.stayrtr} \
           --bind 127.0.0.1:${toString rtrPort} \
           --metrics.addr 127.0.0.1:${toString metricsPort} \
-          --cache http://${formatHostPort cfg.serverAddress httpPort}/flaps/active/roa \
+          --cache ${roaUrl} \
           --slurm ${slurmFile} \
           --slurm.refresh=false \
           --refresh 30 \
@@ -167,6 +216,36 @@ in
         DynamicUser = true;
         Restart = "always";
         RestartSec = "3s";
+      };
+    };
+
+    services.prometheus.exporters.node.extraFlags = lib.mkIf collectMetrics [
+      "--collector.textfile.directory=/run/dn42-flap-metrics"
+    ];
+
+    systemd.services.dn42-flap-metrics = lib.mkIf collectMetrics (
+      helpers.systemd.mkService {
+        description = "Collect DN42 FlapAlerted and BIRD damping metrics";
+        after = [ "bird.service" ];
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = lib.getExe flapMetrics;
+          DynamicUser = true;
+          SupplementaryGroups = [ "bird" ];
+          UMask = "0022";
+          RuntimeDirectory = "dn42-flap-metrics";
+          RuntimeDirectoryPreserve = "yes";
+          TimeoutStartSec = "20s";
+        };
+      }
+    );
+
+    systemd.timers.dn42-flap-metrics = lib.mkIf collectMetrics {
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnBootSec = "30s";
+        OnUnitActiveSec = "30s";
+        AccuracySec = "1s";
       };
     };
   };

@@ -19,7 +19,6 @@
     "net.core.default_qdisc" = "fq";
     "net.ipv4.tcp_tw_reuse" = 1;
     "net.ipv4.tcp_slow_start_after_idle" = 0;
-    "net.ipv4.tcp_notsent_lowat" = 16384;
     "net.ipv4.tcp_ecn" = 1;
     "net.ipv4.tcp_synack_retries" = 5;
     # Connection queues (scaled down for 1-2GB RAM)

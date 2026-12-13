@@ -24,13 +24,22 @@ let
   # collide and neighbors stay readable in birdc output.
   localLinkLocal = "fe80::${lib.replaceStrings [ "." ] [ ":" ] local.ipv4}";
 
-  # ponytail: one IPv4 endpoint per node. Add an ip6 endpoint (and a route
-  # metric per family in updown) when a v6-only node joins.
-  endpoint = address: {
-    serial_number = "0";
-    address_family = "ip4";
-    inherit address port;
-  };
+  endpoints =
+    node:
+    [
+      {
+        serial_number = "0";
+        address_family = "ip4";
+        address = node.endpoint;
+        inherit port;
+      }
+    ]
+    ++ lib.optional node.dualStack {
+      serial_number = "1";
+      address_family = "ip6";
+      address = node.endpoint;
+      inherit port;
+    };
 
   json = pkgs.formats.json { };
   registry = json.generate "ranet-registry.json" (
@@ -40,7 +49,7 @@ let
       nodes = [
         {
           common_name = name;
-          endpoints = [ (endpoint node.endpoint) ];
+          endpoints = endpoints node;
         }
       ];
     }) active
@@ -48,15 +57,15 @@ let
   ranetConfig = json.generate "ranet-config.json" {
     organization = hostName;
     common_name = hostName;
-    endpoints = [
-      (
-        endpoint null
-        // {
-          updown = lib.getExe updown;
-          fwmark = null;
-        }
-      )
-    ];
+    endpoints = map (
+      endpoint:
+      endpoint
+      // {
+        address = null;
+        updown = lib.getExe updown;
+        fwmark = null;
+      }
+    ) (endpoints local);
   };
 
   # XFRM links only carry IPv6 link-local addresses; bird-ranet runs Babel-RTT
@@ -203,8 +212,9 @@ in
           options = {
             endpoint = lib.mkOption {
               type = lib.types.nullOr lib.types.str;
-              description = "Public IPv4 host name or address; null for a node that only dials out.";
+              description = "Public host name or address; null for a node that only dials out.";
             };
+            dualStack = lib.mkEnableOption "an additional IPsec connection via the endpoint’s AAAA record";
             ipv4 = lib.mkOption {
               type = lib.types.str;
               description = "Management IPv4 address.";
@@ -227,30 +237,35 @@ in
         in
         {
           noboard-tyo = {
+            dualStack = true;
             endpoint = "tyo-0.${baseurl}";
             ipv4 = "10.203.0.2";
             ipv6 = "fd42:203::2";
             publicKey = "MCowBQYDK2VwAyEAxaxg3eSL5D7leJWSY3wTVCfBuGZHNXRA7I8iqTCJQfY=";
           };
           wawo-hkg = {
+            dualStack = true;
             endpoint = "hkg-0.${baseurl}";
             ipv4 = "10.203.0.3";
             ipv6 = "fd42:203::3";
             publicKey = "MCowBQYDK2VwAyEA5W61PykXaGk/o6hkTbFhO/kGeu+Vyj9Rnx+i2IkUw5E=";
           };
           vpstown-hkg = {
+            dualStack = true;
             endpoint = "hkg-1.${baseurl}";
             ipv4 = "10.203.0.4";
             ipv6 = "fd42:203::4";
             publicKey = "MCowBQYDK2VwAyEAb36LDpzA0a54vXQwpmP4RdDG0GJMV5Xw2KZbuPZC+Rg=";
           };
           liteserver-ams = {
+            dualStack = true;
             endpoint = "ams-0.${baseurl}";
             ipv4 = "10.203.0.11";
             ipv6 = "fd42:203::11";
             publicKey = "MCowBQYDK2VwAyEAHWD6/iFFNulDjkJ+RnYtdpc5XuuQNg0h83ETEjxuR/I=";
           };
           netcup-nue = {
+            dualStack = true;
             endpoint = "nue-0.${baseurl}";
             ipv4 = "10.203.0.12";
             ipv6 = "fd42:203::12";
@@ -263,18 +278,21 @@ in
             publicKey = "MCowBQYDK2VwAyEAoCrm/HrKymXZ06qH1UY6TsNqVQ8TASnM+LJ/jqtNBJM=";
           };
           berohost-fra = {
+            dualStack = true;
             endpoint = "fra-0.${baseurl}";
             ipv4 = "10.203.0.14";
             ipv6 = "fd42:203::14";
             publicKey = "MCowBQYDK2VwAyEAC3CxSsu3k0hGgEpBr1IHNzX0rMWipXd34C72ZkxQgYk=";
           };
           dedirock-lax = {
+            dualStack = true;
             endpoint = "lax-0.${baseurl}";
             ipv4 = "10.203.0.21";
             ipv6 = "fd42:203::21";
             publicKey = "MCowBQYDK2VwAyEA7HDRa9C8RhgvI+G4l+s4pAPaezQezPskA9e0DTIlCZ0=";
           };
           hostdzire-sfo = {
+            dualStack = true;
             endpoint = "sjc-0.${baseurl}";
             ipv4 = "10.203.0.22";
             ipv6 = "fd42:203::22";
@@ -287,12 +305,14 @@ in
             publicKey = "MCowBQYDK2VwAyEAoJqu1kceg0UIsqlVHkkBkWKmoH6qC73hvm7e1lAPTbg=";
           };
           netcup-mnz = {
+            dualStack = true;
             endpoint = "mnz-0.${baseurl}";
             ipv4 = "10.203.0.24";
             ipv6 = "fd42:203::24";
             publicKey = "MCowBQYDK2VwAyEA36Mkx/5pjnVLKh4HJ9uh3qQNuDCXzO1phlD4DEd8ES0=";
           };
           cloudnium-lax = {
+            dualStack = true;
             endpoint = "lax-2.${baseurl}";
             ipv4 = "10.203.0.25";
             ipv6 = "fd42:203::25";
@@ -305,6 +325,7 @@ in
             publicKey = "MCowBQYDK2VwAyEAUorS8qi1XuWUjGr7h+ZJ1t93KwiqwfueydSFvZY2EOo=";
           };
           vmiss-lax = {
+            dualStack = true;
             endpoint = "lax-3.${baseurl}";
             ipv4 = "10.203.0.27";
             ipv6 = "fd42:203::27";
@@ -444,6 +465,12 @@ in
         # traffic selectors farp would answer ARP for any address on the
         # provider LAN, so only the plugins this mesh uses are loaded.
         strongswan.extraConfig = ''
+          charon-systemd {
+            journal {
+              net = 0
+              enc = 0
+            }
+          }
           charon {
             port = 0
             port_nat_t = ${toString port}

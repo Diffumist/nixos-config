@@ -112,6 +112,7 @@
       }
       {
         name = "wg-tyo0-chn0";
+        bfd = false;
         port = 42430;
         cost = 50;
         a4 = "192.168.242.24";

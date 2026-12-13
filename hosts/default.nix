@@ -234,6 +234,13 @@ let
       ];
       tags = [ "asia" ];
     };
+    tencent-pek = {
+      roles = [
+        "server"
+        "container"
+      ];
+      tags = [ "asia" ];
+    };
     vpstown-hkg = {
       roles = [
         "server"

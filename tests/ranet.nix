@@ -48,6 +48,7 @@ let
       privateKeyFile = "${keys}/${name}.key";
       nodes = {
         a = {
+          dualStack = true;
           endpoint = "a";
           ipv4 = "10.203.0.1";
           ipv6 = "fd42:203::1";
@@ -60,6 +61,7 @@ let
           publicKey = builtins.readFile "${keys}/b.pub";
         };
         c = {
+          dualStack = true;
           endpoint = "c";
           ipv4 = "10.203.0.3";
           ipv6 = "fd42:203::3";
@@ -95,7 +97,10 @@ pkgs.testers.runNixOSTest {
     c.wait_until_succeeds("ping -c1 -W1 fd42:203::1", timeout=60)
     a.succeed("swanctl --list-sas | grep INSTALLED")
     a.wait_until_succeeds("birdc -s /run/bird-ranet/bird.ctl show babel neighbors | grep fe80::10:203:0:2", timeout=60)
-    a.wait_until_succeeds("birdc -s /run/bird-ranet/bird.ctl show babel neighbors | grep fe80::10:203:0:3", timeout=60)
+    neighbors_c = "birdc -s /run/bird-ranet/bird.ctl show babel neighbors | grep -c 'fe80::10:203:0:3 '"
+    a.wait_until_succeeds(f"test $({neighbors_c}) = 2", timeout=90)
+    a.succeed("swanctl --list-sas | grep '2001:db8:'")
+    b.succeed("test $(ip -o link show type xfrm | wc -l) = 2")
     a.succeed("ip route get 10.203.0.2 | grep 'src 10.203.0.1'")
     a.succeed("ip -6 route get fd42:203::2 | grep 'src fd42:203::1'")
 
@@ -122,13 +127,21 @@ pkgs.testers.runNixOSTest {
     b.wait_for_unit("ranet.service")
     a.wait_until_succeeds("ping -c1 -W1 10.203.0.2", timeout=90)
     b.succeed("ping -c1 -W1 fd42:203::1")
-    assert a.succeed("ip -o link show type xfrm | wc -l").strip() == "2"
+    assert a.succeed("ip -o link show type xfrm | wc -l").strip() == "3"
 
-    # Blocking direct a <-> c underlay forces Babel to route around via b.
+    # IPv6 keeps a <-> c direct when the IPv4 underlay fails.
     c_ip = a.succeed("getent ahostsv4 c | awk 'NR==1 { print $1 }'").strip()
     a_ip = c.succeed("getent ahostsv4 a | awk 'NR==1 { print $1 }'").strip()
     a.succeed(f"nft add table inet cut_ac && nft add chain inet cut_ac out '{{ type filter hook output priority 0; }}' && nft add rule inet cut_ac out ip daddr {c_ip} udp dport 13000 drop")
     c.succeed(f"nft add table inet cut_ac && nft add chain inet cut_ac out '{{ type filter hook output priority 0; }}' && nft add rule inet cut_ac out ip daddr {a_ip} udp dport 13000 drop")
+    a.wait_until_succeeds(f"test $({neighbors_c}) = 1", timeout=90)
+    a.succeed("ip route get 10.203.0.3 | grep fe80::10:203:0:3")
+    a.succeed("ping -c1 -W2 10.203.0.3")
+    a.succeed("ping -c1 -W2 fd42:203::3")
+
+    # Only a and c have IPv6 endpoints. Losing both paths forces transit via b.
+    for node in (a, c):
+        node.succeed("nft add rule inet cut_ac out meta nfproto ipv6 udp dport 13000 drop")
 
     a.wait_until_succeeds("ip route get 10.203.0.3 | grep fe80::10:203:0:2", timeout=90)
     a.wait_until_succeeds("ip -6 route get fd42:203::3 | grep fe80::10:203:0:2", timeout=90)
@@ -140,6 +153,7 @@ pkgs.testers.runNixOSTest {
     # Restoring direct a <-> c underlay brings the direct route back.
     a.succeed("nft delete table inet cut_ac")
     c.succeed("nft delete table inet cut_ac")
+    a.wait_until_succeeds(f"test $({neighbors_c}) = 2", timeout=90)
     a.wait_until_succeeds("ip route get 10.203.0.3 | grep fe80::10:203:0:3", timeout=90)
     a.wait_until_succeeds("ip -6 route get fd42:203::3 | grep fe80::10:203:0:3", timeout=90)
     c.wait_until_succeeds("ip route get 10.203.0.1 | grep fe80::10:203:0:1", timeout=90)
