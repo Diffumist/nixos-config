@@ -19,93 +19,23 @@
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
   "id": null,
-  "links": [],
+  "links": [
+    {
+      "title": "One peer",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/dn42-peer",
+      "keepTime": true
+    },
+    {
+      "title": "Route stability",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/dn42-flap",
+      "keepTime": true
+    }
+  ],
   "panels": [
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "victoriametrics"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bps"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 5,
-        "x": 0,
-        "y": 0
-      },
-      "id": 1,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "area",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "expr": "sum(rate(node_network_receive_bytes_total{instance=~\"$instance\",device=~\"$device\"}[$__rate_interval]) + rate(node_network_transmit_bytes_total{instance=~\"$instance\",device=~\"$device\"}[$__rate_interval])) * 8",
-          "refId": "A"
-        }
-      ],
-      "title": "Total WG Bandwidth (RX + TX)",
-      "type": "stat"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "victoriametrics"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "decbytes"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 5,
-        "x": 5,
-        "y": 0
-      },
-      "id": 2,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "expr": "sum(increase(node_network_receive_bytes_total{instance=~\"$instance\",device=~\"$device\"}[$__range]) + increase(node_network_transmit_bytes_total{instance=~\"$instance\",device=~\"$device\"}[$__range]))",
-          "instant": true,
-          "refId": "A"
-        }
-      ],
-      "title": "Total Transfer (Selected Range)",
-      "type": "stat"
-    },
     {
       "datasource": {
         "type": "prometheus",
@@ -119,8 +49,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 5,
-        "x": 10,
+        "w": 4,
+        "x": 0,
         "y": 0
       },
       "id": 3,
@@ -141,12 +71,73 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "sum(bird_protocol_up{instance=~\"$instance\",proto=\"BGP\",name=~\"dn42_wg_.*\",ip_version=\"6\"})",
+          "expr": "count(max by (instance, name) (bird_protocol_up{instance=~\"$instance\",proto=\"BGP\",name=~\"dn42_wg_.*\"}) == 1)",
           "instant": true,
           "refId": "A"
         }
       ],
-      "title": "eBGP Sessions Up (IPv6)",
+      "title": "eBGP sessions up",
+      "type": "stat",
+      "description": "Sessions with other networks that are Established. IPv4 and IPv6 run over one session and count once."
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "description": "Sessions with other networks that are not Established. The table below says which and why.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 0
+      },
+      "id": 22,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "count(max by (instance, name) (bird_protocol_up{instance=~\"$instance\",proto=\"BGP\",name=~\"dn42_wg_.*\"}) == 0) or vector(0)",
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "title": "eBGP sessions down",
       "type": "stat"
     },
     {
@@ -162,8 +153,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 5,
-        "x": 15,
+        "w": 4,
+        "x": 8,
         "y": 0
       },
       "id": 4,
@@ -189,8 +180,9 @@
           "refId": "A"
         }
       ],
-      "title": "OSPFv2 Adjacencies",
-      "type": "stat"
+      "title": "OSPF adjacencies",
+      "type": "stat",
+      "description": "Full OSPFv2 adjacencies between our own nodes over the mesh links."
     },
     {
       "datasource": {
@@ -220,7 +212,7 @@
       "gridPos": {
         "h": 4,
         "w": 4,
-        "x": 20,
+        "x": 12,
         "y": 0
       },
       "id": 15,
@@ -246,8 +238,286 @@
           "refId": "A"
         }
       ],
-      "title": "BIRD Collector",
-      "type": "stat"
+      "title": "BIRD collector",
+      "type": "stat",
+      "description": "Whether every selected node's bird_exporter is scraped and can talk to Bird. ERROR means the BGP and OSPF panels are stale for at least one node."
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "sum(rate(node_network_receive_bytes_total{instance=~\"$instance\",device=~\"$device\"}[$__rate_interval]) + rate(node_network_transmit_bytes_total{instance=~\"$instance\",device=~\"$device\"}[$__rate_interval])) * 8",
+          "refId": "A"
+        }
+      ],
+      "title": "Bandwidth now",
+      "type": "stat",
+      "description": "All selected WireGuard interfaces, both directions."
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decbytes",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "sum(increase(node_network_receive_bytes_total{instance=~\"$instance\",device=~\"$device\"}[$__range]) + increase(node_network_transmit_bytes_total{instance=~\"$instance\",device=~\"$device\"}[$__range]))",
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Transfer in range",
+      "type": "stat",
+      "description": "Bytes over all selected WireGuard interfaces in the selected time range, both directions."
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "description": "Every eBGP session that is not Established, with Bird's reason and how long it has been in that state. Empty when all are up. Click a protocol to open its peer dashboard.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "All sessions are up"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "For"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Protocol"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open this peer",
+                    "url": "/d/dn42-peer?var-instance=${__data.fields.Node}&var-peer=${__data.fields.Protocol}&${__url_time_range}"
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 210
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Node"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 14,
+        "x": 0,
+        "y": 4
+      },
+      "id": 23,
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": false,
+            "displayName": "For"
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "max by (instance, name, state) (bird_protocol_up{instance=~\"$instance\",proto=\"BGP\",name=~\"dn42_wg_.*\"} == 0) + on (instance, name) group_left () max by (instance, name) (bird_protocol_uptime{instance=~\"$instance\",proto=\"BGP\",name=~\"dn42_wg_.*\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Sessions down",
+      "type": "table",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "instance": 0,
+              "name": 1,
+              "state": 2,
+              "Value": 3
+            },
+            "renameByName": {
+              "instance": "Node",
+              "name": "Protocol",
+              "state": "Reason",
+              "Value": "For"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "lineInterpolation": "stepAfter"
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 10,
+        "x": 14,
+        "y": 4
+      },
+      "id": 12,
+      "options": {
+        "legend": {
+          "calcs": [
+            "min",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "count by (instance) (max by (instance, name) (bird_protocol_up{instance=~\"$instance\",proto=\"BGP\",name=~\"dn42_wg_.*\"}) == 1)",
+          "legendFormat": "{{instance}}",
+          "refId": "A"
+        }
+      ],
+      "title": "eBGP sessions up, by node",
+      "type": "timeseries",
+      "description": "Established sessions on each node over time. A step down is a session lost; all of a node's lines dropping together is the node or its Bird."
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 12
+      },
+      "id": 24,
+      "panels": [],
+      "title": "Traffic",
+      "type": "row"
     },
     {
       "datasource": {
@@ -270,7 +540,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 4
+        "y": 13
       },
       "id": 5,
       "options": {
@@ -296,13 +566,14 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "rate(node_network_receive_bytes_total{instance=~\"$instance\",device=~\"$device\"}[$__rate_interval]) * 8",
+          "expr": "topk_avg(10, rate(node_network_receive_bytes_total{instance=~\"$instance\",device=~\"$device\"}[$__rate_interval]) * 8)",
           "legendFormat": "{{instance}} · {{device}}",
           "refId": "A"
         }
       ],
-      "title": "WG Interface RX Bandwidth",
-      "type": "timeseries"
+      "title": "Busiest interfaces, received",
+      "type": "timeseries",
+      "description": "The ten interfaces with the highest average receive rate in the selected range, mesh links included. Narrow the Interface filter to see others."
     },
     {
       "datasource": {
@@ -325,7 +596,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 4
+        "y": 13
       },
       "id": 6,
       "options": {
@@ -351,13 +622,14 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "rate(node_network_transmit_bytes_total{instance=~\"$instance\",device=~\"$device\"}[$__rate_interval]) * 8",
+          "expr": "topk_avg(10, rate(node_network_transmit_bytes_total{instance=~\"$instance\",device=~\"$device\"}[$__rate_interval]) * 8)",
           "legendFormat": "{{instance}} · {{device}}",
           "refId": "A"
         }
       ],
-      "title": "WG Interface TX Bandwidth",
-      "type": "timeseries"
+      "title": "Busiest interfaces, sent",
+      "type": "timeseries",
+      "description": "The ten interfaces with the highest average transmit rate in the selected range, mesh links included."
     },
     {
       "datasource": {
@@ -376,6 +648,10 @@
               {
                 "id": "unit",
                 "value": "decbytes"
+              },
+              {
+                "id": "custom.width",
+                "value": 92
               }
             ]
           },
@@ -388,6 +664,10 @@
               {
                 "id": "unit",
                 "value": "decbytes"
+              },
+              {
+                "id": "custom.width",
+                "value": 92
               }
             ]
           },
@@ -400,6 +680,70 @@
               {
                 "id": "unit",
                 "value": "decbytes"
+              },
+              {
+                "id": "custom.width",
+                "value": 92
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Node"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 128
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Interface"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Type"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Peer"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 108
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ASN"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 108
               }
             ]
           }
@@ -409,7 +753,7 @@
         "h": 10,
         "w": 14,
         "x": 0,
-        "y": 13
+        "y": 22
       },
       "id": 7,
       "options": {
@@ -463,7 +807,7 @@
           "refId": "Info"
         }
       ],
-      "title": "Per-WG Interface Transfer (Selected Range)",
+      "title": "Transfer per interface",
       "transformations": [
         {
           "id": "merge",
@@ -503,7 +847,8 @@
           }
         }
       ],
-      "type": "table"
+      "type": "table",
+      "description": "Bytes per WireGuard interface in the selected range. Type is mesh (between our nodes) or ebgp (another network). A temporary autopeer peer has no Type, Peer or ASN until its request is merged."
     },
     {
       "datasource": {
@@ -512,7 +857,11 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "decbytes"
+          "unit": "decbytes",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
         },
         "overrides": []
       },
@@ -520,11 +869,11 @@
         "h": 10,
         "w": 10,
         "x": 14,
-        "y": 13
+        "y": 22
       },
       "id": 8,
       "options": {
-        "displayMode": "gradient",
+        "displayMode": "basic",
         "orientation": "horizontal",
         "reduceOptions": {
           "calcs": [
@@ -547,8 +896,9 @@
           "refId": "A"
         }
       ],
-      "title": "Top eBGP Peers by ASN (Selected Range)",
-      "type": "bargauge"
+      "title": "Top peers by traffic",
+      "type": "bargauge",
+      "description": "The twenty networks we moved the most traffic with in the selected range, summed over every node they peer on. Temporary autopeer peers are not counted until merged."
     },
     {
       "datasource": {
@@ -569,9 +919,9 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
+        "w": 8,
         "x": 0,
-        "y": 23
+        "y": 32
       },
       "id": 9,
       "options": {
@@ -609,8 +959,9 @@
           "refId": "B"
         }
       ],
-      "title": "Bandwidth by Link Type",
-      "type": "timeseries"
+      "title": "Bandwidth by link type",
+      "type": "timeseries",
+      "description": "mesh is traffic between our own nodes, ebgp is traffic with other networks, autopeer (runtime) is temporary peers not merged yet."
     },
     {
       "datasource": {
@@ -631,9 +982,9 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 23
+        "w": 8,
+        "x": 8,
+        "y": 32
       },
       "id": 10,
       "options": {
@@ -664,8 +1015,84 @@
           "refId": "A"
         }
       ],
-      "title": "DN42 Bandwidth by Node",
-      "type": "timeseries"
+      "title": "Bandwidth by node",
+      "type": "timeseries",
+      "description": "Each node's WireGuard traffic, both directions."
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "unit": "pps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 32
+      },
+      "id": 14,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "topk_avg(10, rate(node_network_receive_drop_total{instance=~\"$instance\",device=~\"$device\"}[$__rate_interval]) + rate(node_network_transmit_drop_total{instance=~\"$instance\",device=~\"$device\"}[$__rate_interval]))",
+          "legendFormat": "{{instance}} · {{device}} drops",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "topk_avg(5, rate(node_network_receive_errs_total{instance=~\"$instance\",device=~\"$device\"}[$__rate_interval]) + rate(node_network_transmit_errs_total{instance=~\"$instance\",device=~\"$device\"}[$__rate_interval]))",
+          "legendFormat": "{{instance}} · {{device}} errs",
+          "refId": "B"
+        }
+      ],
+      "title": "Drops and errors",
+      "type": "timeseries",
+      "description": "The ten interfaces dropping the most packets, and the five with the most errors, by average over the selected range. Normally flat at zero; drops on a rate-limited peer are expected."
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 40
+      },
+      "id": 25,
+      "panels": [],
+      "title": "eBGP sessions",
+      "type": "row"
     },
     {
       "datasource": {
@@ -684,6 +1111,10 @@
               {
                 "id": "unit",
                 "value": "s"
+              },
+              {
+                "id": "custom.width",
+                "value": 120
               }
             ]
           },
@@ -716,16 +1147,101 @@
                 "value": {
                   "type": "color-text"
                 }
+              },
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Protocol"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open this peer",
+                    "url": "/d/dn42-peer?var-instance=${__data.fields.Node}&var-peer=${__data.fields.Protocol}&${__url_time_range}"
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 220
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Node"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "IP"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Imported"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Exported"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Filtered"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
               }
             ]
           }
         ]
       },
       "gridPos": {
-        "h": 10,
-        "w": 14,
+        "h": 12,
+        "w": 24,
         "x": 0,
-        "y": 31
+        "y": 41
       },
       "id": 11,
       "options": {
@@ -743,7 +1259,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "bird_protocol_up{instance=~\"$instance\",proto=\"BGP\"}",
+          "expr": "max by (instance, name, ip_version, state) (bird_protocol_up{instance=~\"$instance\",proto=\"BGP\",name=~\"dn42_wg_.*\"})",
           "format": "table",
           "instant": true,
           "refId": "Up"
@@ -753,7 +1269,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "bird_protocol_prefix_import_count{instance=~\"$instance\",proto=\"BGP\"}",
+          "expr": "max by (instance, name, ip_version) (bird_protocol_prefix_import_count{instance=~\"$instance\",proto=\"BGP\",name=~\"dn42_wg_.*\"})",
           "format": "table",
           "instant": true,
           "refId": "Imported"
@@ -763,7 +1279,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "bird_protocol_prefix_export_count{instance=~\"$instance\",proto=\"BGP\"}",
+          "expr": "max by (instance, name, ip_version) (bird_protocol_prefix_export_count{instance=~\"$instance\",proto=\"BGP\",name=~\"dn42_wg_.*\"})",
           "format": "table",
           "instant": true,
           "refId": "Exported"
@@ -773,7 +1289,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "bird_protocol_prefix_filter_count{instance=~\"$instance\",proto=\"BGP\"}",
+          "expr": "max by (instance, name, ip_version) (bird_protocol_prefix_filter_count{instance=~\"$instance\",proto=\"BGP\",name=~\"dn42_wg_.*\"})",
           "format": "table",
           "instant": true,
           "refId": "Filtered"
@@ -783,13 +1299,13 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "bird_protocol_uptime{instance=~\"$instance\",proto=\"BGP\"}",
+          "expr": "max by (instance, name, ip_version) (bird_protocol_uptime{instance=~\"$instance\",proto=\"BGP\",name=~\"dn42_wg_.*\"})",
           "format": "table",
           "instant": true,
           "refId": "Uptime"
         }
       ],
-      "title": "BIRD BGP Sessions & Prefixes",
+      "title": "eBGP sessions",
       "transformations": [
         {
           "id": "merge",
@@ -832,60 +1348,21 @@
           }
         }
       ],
-      "type": "table"
+      "type": "table",
+      "description": "Every session with another network, one row per address family. Imported passed our filter, Filtered was rejected by it, Uptime is the time in the current state. Click a protocol to open its peer dashboard."
     },
     {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "victoriametrics"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "lineWidth": 1,
-            "showPoints": "never"
-          },
-          "unit": "short"
-        },
-        "overrides": []
-      },
+      "collapsed": false,
       "gridPos": {
-        "h": 10,
-        "w": 10,
-        "x": 14,
-        "y": 31
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 53
       },
-      "id": 12,
-      "options": {
-        "legend": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "sortBy": "Last *",
-          "sortDesc": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "expr": "bird_protocol_prefix_import_count{instance=~\"$instance\",proto=\"BGP\",name=~\"dn42_wg_.*\"}",
-          "legendFormat": "{{instance}} · {{name}} (v{{ip_version}})",
-          "refId": "A"
-        }
-      ],
-      "title": "eBGP Imported Prefixes",
-      "type": "timeseries"
+      "id": 27,
+      "panels": [],
+      "title": "Mesh",
+      "type": "row"
     },
     {
       "datasource": {
@@ -908,7 +1385,7 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 41
+        "y": 54
       },
       "id": 13,
       "options": {
@@ -944,46 +1421,112 @@
           "refId": "B"
         }
       ],
-      "title": "OSPF Adjacent Neighbors",
-      "type": "timeseries"
+      "title": "OSPF adjacent neighbors",
+      "type": "timeseries",
+      "description": "Full adjacencies per node and area, OSPFv2 and OSPFv3. A drop is a mesh link or a node gone."
     },
     {
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
       },
+      "description": "Sessions between our own nodes. Any row that is not UP means part of the mesh is not exchanging DN42 routes.",
       "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "lineWidth": 1,
-            "showPoints": "never"
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Uptime"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
           },
-          "unit": "pps"
-        },
-        "overrides": []
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Up"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "0": {
+                        "color": "red",
+                        "text": "DOWN"
+                      },
+                      "1": {
+                        "color": "green",
+                        "text": "UP"
+                      }
+                    },
+                    "type": "value"
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Node"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 140
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Protocol"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 41
+        "y": 54
       },
-      "id": 14,
+      "id": 26,
       "options": {
-        "legend": {
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": false,
+            "displayName": "Up"
+          }
+        ]
       },
       "targets": [
         {
@@ -991,267 +1534,52 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "rate(node_network_receive_drop_total{instance=~\"$instance\",device=~\"$device\"}[$__rate_interval]) + rate(node_network_transmit_drop_total{instance=~\"$instance\",device=~\"$device\"}[$__rate_interval])",
-          "legendFormat": "{{instance}} · {{device}} drops",
-          "refId": "A"
+          "expr": "max by (instance, name, state) (bird_protocol_up{instance=~\"$instance\",proto=\"BGP\",name=~\"dn42_ibgp_.*\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "Up"
         },
         {
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "rate(node_network_receive_errs_total{instance=~\"$instance\",device=~\"$device\"}[$__rate_interval]) + rate(node_network_transmit_errs_total{instance=~\"$instance\",device=~\"$device\"}[$__rate_interval])",
-          "legendFormat": "{{instance}} · {{device}} errs",
-          "refId": "B"
+          "expr": "max by (instance, name) (bird_protocol_uptime{instance=~\"$instance\",proto=\"BGP\",name=~\"dn42_ibgp_.*\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "Uptime"
         }
       ],
-      "title": "WG Interface Drops & Errors",
-      "type": "timeseries"
-    },
-    {
-      "collapsed": true,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 48
-      },
-      "id": 16,
-      "panels": [
+      "title": "iBGP sessions",
+      "type": "table",
+      "transformations": [
         {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "description": "Distinct prefixes on the global FlapAlerted list, from the latest successful sample among selected nodes. Open FlapAlerted for events and AS paths.",
-          "fieldConfig": {
-            "defaults": {
-              "decimals": 0,
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  { "color": "green", "value": null },
-                  { "color": "orange", "value": 1 }
-                ]
-              }
-            },
-            "overrides": []
-          },
-          "gridPos": {
-            "h": 7,
-            "w": 5,
-            "x": 0,
-            "y": 49
-          },
-          "id": 17,
-          "links": [
-            {
-              "targetBlank": true,
-              "title": "Open FlapAlerted",
-              "url": "https://flap-dn42.diffumist.me"
-            }
-          ],
-          "options": {
-            "colorMode": "value",
-            "graphMode": "none",
-            "orientation": "vertical",
-            "textMode": "value_and_name"
-          },
-          "targets": [
-            {
-              "expr": "max by (ip_version) (dn42_flap_active_prefixes and on (instance) topk(1, (node_textfile_mtime_seconds{file=\"/run/dn42-flap-metrics/flap.prom\",instance=~\"$instance\"} > time() - 90) and on (instance) (dn42_flap_sync_status > 0)))",
-              "instant": true,
-              "legendFormat": "{{ip_version}}",
-              "refId": "A"
-            }
-          ],
-          "title": "Active Flaps",
-          "type": "stat"
+          "id": "merge",
+          "options": {}
         },
         {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "description": "Peak active prefixes per interval by address family, not the number of new flap events. Gaps indicate no fresh sample.",
-          "fieldConfig": {
-            "defaults": {
-              "custom": {
-                "drawStyle": "line",
-                "fillOpacity": 10,
-                "lineInterpolation": "stepAfter",
-                "lineWidth": 2,
-                "showPoints": "never"
-              },
-              "decimals": 0,
-              "min": 0
-            },
-            "overrides": []
-          },
-          "gridPos": {
-            "h": 7,
-            "w": 12,
-            "x": 5,
-            "y": 49
-          },
-          "id": 18,
-          "interval": "30s",
+          "id": "organize",
           "options": {
-            "legend": {
-              "calcs": ["lastNotNull", "max"],
-              "displayMode": "table",
-              "placement": "bottom"
+            "excludeByName": {
+              "Time": true
             },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "desc"
-            }
-          },
-          "targets": [
-            {
-              "expr": "max_over_time((max by (ip_version) (dn42_flap_active_prefixes and on (instance) topk(1, (node_textfile_mtime_seconds{file=\"/run/dn42-flap-metrics/flap.prom\",instance=~\"$instance\"} > time() - 90) and on (instance) (dn42_flap_sync_status > 0))))[$__interval:30s])",
-              "legendFormat": "{{ip_version}}",
-              "refId": "A"
-            }
-          ],
-          "title": "Flap History",
-          "type": "timeseries"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "description": "Per node: FlapAlerted API, BGP feed, StayRTR session and installed BIRD ROA prefixes. A mismatch can occur during the 30s refresh. No data means the node has not reported a fresh sample in 90s.",
-          "fieldConfig": {
-            "defaults": {
-              "mappings": [
-                {
-                  "options": {
-                    "-1": { "color": "gray", "text": "NO DATA" },
-                    "0": { "color": "red", "text": "API ERROR" },
-                    "1": { "color": "red", "text": "BGP DOWN" },
-                    "2": { "color": "red", "text": "RTR DOWN" },
-                    "3": { "color": "orange", "text": "ROA MISMATCH" },
-                    "4": { "color": "green", "text": "SYNCED" }
-                  },
-                  "type": "value"
-                }
-              ]
+            "indexByName": {
+              "instance": 0,
+              "name": 1,
+              "Value #Up": 2,
+              "state": 3,
+              "Value #Uptime": 4
             },
-            "overrides": []
-          },
-          "gridPos": {
-            "h": 7,
-            "w": 7,
-            "x": 17,
-            "y": 49
-          },
-          "id": 21,
-          "options": {
-            "colorMode": "value",
-            "graphMode": "none",
-            "textMode": "value_and_name"
-          },
-          "targets": [
-            {
-              "expr": "max by (instance) (dn42_flap_sync_status{instance=~\"$instance\"} and on (instance) (node_textfile_mtime_seconds{file=\"/run/dn42-flap-metrics/flap.prom\"} > time() - 90)) or (-1 * max by (instance) (present_over_time(bird_protocol_up{proto=\"BGP\",name=\"flapalerted\",instance=~\"$instance\"}[7d])))",
-              "instant": true,
-              "legendFormat": "{{instance}}",
-              "refId": "A"
+            "renameByName": {
+              "instance": "Node",
+              "name": "Protocol",
+              "Value #Up": "Up",
+              "state": "State",
+              "Value #Uptime": "Uptime"
             }
-          ],
-          "title": "FlapAlerted Health",
-          "type": "stat"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "description": "Top 10 eBGP sessions by observed up/down transitions in the selected range. A disconnect and reconnect count as two changes. IPv4 and IPv6 channels share one session; changes between 30s samples may be missed.",
-          "fieldConfig": {
-            "defaults": {
-              "decimals": 0,
-              "min": 0
-            },
-            "overrides": []
-          },
-          "gridPos": {
-            "h": 9,
-            "w": 12,
-            "x": 0,
-            "y": 56
-          },
-          "id": 19,
-          "options": {
-            "displayMode": "gradient",
-            "orientation": "horizontal",
-            "showUnfilled": true
-          },
-          "targets": [
-            {
-              "expr": "topk(10, changes(max by (instance, name) (bird_protocol_up{instance=~\"$instance\",proto=\"BGP\",name=~\"dn42_wg_.*\"})[$__range:30s]))",
-              "instant": true,
-              "legendFormat": "{{instance}} · {{name}}",
-              "refId": "A"
-            }
-          ],
-          "title": "BGP Session Flaps",
-          "type": "bargauge"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "description": "Distinct IPv4 and IPv6 prefixes per node with at least one path marked COMM_FLAPPING in BIRD. Multiple marked paths count once; an unmarked alternative may still be usable.",
-          "fieldConfig": {
-            "defaults": {
-              "custom": {
-                "drawStyle": "line",
-                "fillOpacity": 10,
-                "lineInterpolation": "stepAfter",
-                "lineWidth": 1,
-                "showPoints": "never"
-              },
-              "decimals": 0,
-              "min": 0
-            },
-            "overrides": []
-          },
-          "gridPos": {
-            "h": 9,
-            "w": 12,
-            "x": 12,
-            "y": 56
-          },
-          "id": 20,
-          "interval": "30s",
-          "options": {
-            "legend": {
-              "calcs": ["lastNotNull", "max"],
-              "displayMode": "table",
-              "placement": "bottom"
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "desc"
-            }
-          },
-          "targets": [
-            {
-              "expr": "max_over_time((dn42_flap_suppressed_prefixes{instance=~\"$instance\"} and on (instance) (node_textfile_mtime_seconds{file=\"/run/dn42-flap-metrics/flap.prom\"} > time() - 90))[$__interval:30s])",
-              "legendFormat": "{{instance}}",
-              "refId": "A"
-            }
-          ],
-          "title": "Suppressed Prefixes",
-          "type": "timeseries"
+          }
         }
-      ],
-      "title": "Route Stability & Flap Damping",
-      "type": "row"
+      ]
     }
   ],
   "refresh": "30s",
@@ -1288,7 +1616,8 @@
         },
         "refresh": 2,
         "sort": 1,
-        "type": "query"
+        "type": "query",
+        "label": "Node"
       },
       {
         "allValue": "wg-.*",
@@ -1315,7 +1644,8 @@
         },
         "refresh": 2,
         "sort": 1,
-        "type": "query"
+        "type": "query",
+        "label": "Interface"
       }
     ]
   },
@@ -1327,5 +1657,5 @@
   "timezone": "browser",
   "title": "DN42 Traffic & Routing",
   "uid": "dn42-overview",
-  "version": 2
+  "version": 3
 }

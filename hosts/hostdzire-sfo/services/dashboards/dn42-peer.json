@@ -1,0 +1,695 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": false,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [
+    {
+      "title": "All peers",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/dn42-overview",
+      "keepTime": true
+    },
+    {
+      "title": "Route stability",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/dn42-flap",
+      "keepTime": true
+    }
+  ],
+  "panels": [
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "description": "Who is on the other end. Comes from the peer's file in this repo, so a temporary autopeer peer has none until its request is merged.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "temporary peer, not merged yet",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "name"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "refId": "A",
+          "expr": "dn42_wg_interface_info{instance=\"$instance\",bird_protocol=\"$peer\"}",
+          "legendFormat": "AS{{asn}} · {{peer}}",
+          "instant": true
+        }
+      ],
+      "title": "Peer",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "description": "Bird's BGP state, with the reason when it is not Established.",
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 7,
+        "x": 6,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "name"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "refId": "A",
+          "expr": "max by (state) (bird_protocol_up{instance=\"$instance\",name=\"$peer\"})",
+          "legendFormat": "{{state}}",
+          "instant": true
+        }
+      ],
+      "title": "Session now",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "description": "Time since the session last changed state, up or down.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 13,
+        "y": 0
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "refId": "A",
+          "expr": "max(bird_protocol_uptime{instance=\"$instance\",name=\"$peer\"})",
+          "instant": true
+        }
+      ],
+      "title": "In this state for",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "description": "How often the session went up or down in the selected range. A drop and its recovery count as two. Sampled every 30s, so a shorter drop can be missed.",
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 10
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 17,
+        "y": 0
+      },
+      "id": 4,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "refId": "A",
+          "expr": "changes(max(bird_protocol_up{instance=\"$instance\",name=\"$peer\"})[$__range:30s])",
+          "instant": true
+        }
+      ],
+      "title": "State changes",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "description": "Bytes through the tunnel in the selected range, both directions.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decbytes",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 0
+      },
+      "id": 5,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "refId": "A",
+          "expr": "sum(label_match(label_transform(label_replace(increase(node_network_receive_bytes_total{instance=\"$instance\",device=~\"wg-.*\"}[$__range]) + increase(node_network_transmit_bytes_total{instance=\"$instance\",device=~\"wg-.*\"}[$__range]), \"device\", \"dn42_$1\", \"device\", \"(.*)\"), \"device\", \"-\", \"_\"), \"device\", \"$peer\"))",
+          "instant": true
+        }
+      ],
+      "title": "Traffic",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "description": "One row per state the session was in. Green is Established; a red row names why it was down for that stretch.",
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "down"
+                },
+                "1": {
+                  "text": "up"
+                }
+              }
+            }
+          ],
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 24,
+        "x": 0,
+        "y": 4
+      },
+      "id": 6,
+      "options": {
+        "legend": {
+          "showLegend": false
+        },
+        "mergeValues": true,
+        "rowHeight": 0.8,
+        "showValue": "never",
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "refId": "A",
+          "expr": "max by (state) (bird_protocol_up{instance=\"$instance\",name=\"$peer\"})",
+          "legendFormat": "{{state}}"
+        }
+      ],
+      "title": "Session history",
+      "type": "state-timeline"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "description": "Accepted: passed our import filter. Filtered: rejected by it (ROA, our own prefixes). Preferred: accepted and the best path we have.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 10
+      },
+      "id": 7,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "refId": "A",
+          "expr": "bird_protocol_prefix_import_count{instance=\"$instance\",name=\"$peer\"}",
+          "legendFormat": "accepted · IPv{{ip_version}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "refId": "B",
+          "expr": "bird_protocol_prefix_filter_count{instance=\"$instance\",name=\"$peer\"}",
+          "legendFormat": "filtered · IPv{{ip_version}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "refId": "C",
+          "expr": "bird_protocol_prefix_preferred_count{instance=\"$instance\",name=\"$peer\"}",
+          "legendFormat": "preferred · IPv{{ip_version}}"
+        }
+      ],
+      "title": "Routes from peer",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "description": "Routes we announce to this peer.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 10
+      },
+      "id": 8,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "refId": "A",
+          "expr": "bird_protocol_prefix_export_count{instance=\"$instance\",name=\"$peer\"}",
+          "legendFormat": "IPv{{ip_version}}"
+        }
+      ],
+      "title": "Routes to peer",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "description": "Traffic on the peer's WireGuard interface, tunnel overhead included.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "unit": "bps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 18
+      },
+      "id": 9,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "refId": "A",
+          "expr": "label_match(label_transform(label_replace(rate(node_network_receive_bytes_total{instance=\"$instance\",device=~\"wg-.*\"}[$__rate_interval]) * 8, \"device\", \"dn42_$1\", \"device\", \"(.*)\"), \"device\", \"-\", \"_\"), \"device\", \"$peer\")",
+          "legendFormat": "from peer"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "refId": "B",
+          "expr": "label_match(label_transform(label_replace(rate(node_network_transmit_bytes_total{instance=\"$instance\",device=~\"wg-.*\"}[$__rate_interval]) * 8, \"device\", \"dn42_$1\", \"device\", \"(.*)\"), \"device\", \"-\", \"_\"), \"device\", \"$peer\")",
+          "legendFormat": "to peer"
+        }
+      ],
+      "title": "Bandwidth",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "description": "Packets the interface dropped or failed on, both directions. Normally flat at zero; drops while a peer is rate-limited are expected.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "unit": "pps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 18
+      },
+      "id": 10,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "refId": "A",
+          "expr": "label_match(label_transform(label_replace(rate(node_network_receive_drop_total{instance=\"$instance\",device=~\"wg-.*\"}[$__rate_interval]) + rate(node_network_transmit_drop_total{instance=\"$instance\",device=~\"wg-.*\"}[$__rate_interval]), \"device\", \"dn42_$1\", \"device\", \"(.*)\"), \"device\", \"-\", \"_\"), \"device\", \"$peer\")",
+          "legendFormat": "drops"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "refId": "B",
+          "expr": "label_match(label_transform(label_replace(rate(node_network_receive_errs_total{instance=\"$instance\",device=~\"wg-.*\"}[$__rate_interval]) + rate(node_network_transmit_errs_total{instance=\"$instance\",device=~\"wg-.*\"}[$__rate_interval]), \"device\", \"dn42_$1\", \"device\", \"(.*)\"), \"device\", \"-\", \"_\"), \"device\", \"$peer\")",
+          "legendFormat": "errors"
+        }
+      ],
+      "title": "Drops and errors",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "1m",
+  "schemaVersion": 39,
+  "tags": [
+    "dn42",
+    "wireguard",
+    "bird"
+  ],
+  "templating": {
+    "list": [
+      {
+        "datasource": {
+          "type": "prometheus",
+          "uid": "victoriametrics"
+        },
+        "definition": "label_values(bird_protocol_up{proto=\"BGP\",name=~\"dn42_wg_.*\"}, instance)",
+        "includeAll": false,
+        "label": "Node",
+        "multi": false,
+        "name": "instance",
+        "query": {
+          "qryType": 1,
+          "query": "label_values(bird_protocol_up{proto=\"BGP\",name=~\"dn42_wg_.*\"}, instance)"
+        },
+        "refresh": 2,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "datasource": {
+          "type": "prometheus",
+          "uid": "victoriametrics"
+        },
+        "definition": "label_values(bird_protocol_up{instance=\"$instance\",proto=\"BGP\",name=~\"dn42_wg_.*\"}, name)",
+        "includeAll": false,
+        "label": "Peer",
+        "multi": false,
+        "name": "peer",
+        "query": {
+          "qryType": 1,
+          "query": "label_values(bird_protocol_up{instance=\"$instance\",proto=\"BGP\",name=~\"dn42_wg_.*\"}, name)"
+        },
+        "refresh": 2,
+        "sort": 1,
+        "type": "query"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "DN42 Peer",
+  "uid": "dn42-peer",
+  "version": 1
+}

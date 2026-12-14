@@ -223,6 +223,12 @@ in
       "--collector.textfile.directory=/run/dn42-flap-metrics"
     ];
 
+    users.users.dn42-flap-metrics = lib.mkIf collectMetrics {
+      isSystemUser = true;
+      group = "dn42-flap-metrics";
+    };
+    users.groups.dn42-flap-metrics = lib.mkIf collectMetrics { };
+
     systemd.services.dn42-flap-metrics = lib.mkIf collectMetrics (
       helpers.systemd.mkService {
         description = "Collect DN42 FlapAlerted and BIRD damping metrics";
@@ -230,7 +236,10 @@ in
         serviceConfig = {
           Type = "oneshot";
           ExecStart = lib.getExe flapMetrics;
-          DynamicUser = true;
+          # A fixed user, not DynamicUser: that would put the runtime directory
+          # under /run/private (0700 root), where node_exporter cannot read it.
+          User = "dn42-flap-metrics";
+          Group = "dn42-flap-metrics";
           SupplementaryGroups = [ "bird" ];
           UMask = "0022";
           RuntimeDirectory = "dn42-flap-metrics";

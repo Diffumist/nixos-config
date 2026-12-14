@@ -1,0 +1,349 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": false,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "panels": [
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "description": "Distinct prefixes on the global FlapAlerted list, from the latest successful sample among selected nodes. Open FlapAlerted for events and AS paths.",
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 5,
+        "x": 0,
+        "y": 0
+      },
+      "id": 17,
+      "links": [
+        {
+          "targetBlank": true,
+          "title": "Open FlapAlerted",
+          "url": "https://flap-dn42.diffumist.me"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "orientation": "vertical",
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "expr": "max by (ip_version) (dn42_flap_active_prefixes and on (instance) topk(1, (node_textfile_mtime_seconds{file=\"/run/dn42-flap-metrics/flap.prom\",instance=~\"$instance\"} > time() - 90) and on (instance) (dn42_flap_sync_status > 0)))",
+          "instant": true,
+          "legendFormat": "{{ip_version}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Active Flaps",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "description": "Peak active prefixes per interval by address family, not the number of new flap events. Gaps indicate no fresh sample.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 2,
+            "showPoints": "never"
+          },
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 5,
+        "y": 0
+      },
+      "id": 18,
+      "interval": "30s",
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "expr": "max_over_time((max by (ip_version) (dn42_flap_active_prefixes and on (instance) topk(1, (node_textfile_mtime_seconds{file=\"/run/dn42-flap-metrics/flap.prom\",instance=~\"$instance\"} > time() - 90) and on (instance) (dn42_flap_sync_status > 0))))[$__interval:30s])",
+          "legendFormat": "{{ip_version}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Flap History",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "description": "Per node: FlapAlerted API, BGP feed, StayRTR session and installed BIRD ROA prefixes. A mismatch can occur during the 30s refresh. No data means the node has not reported a fresh sample in 90s.",
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "options": {
+                "-1": {
+                  "color": "gray",
+                  "text": "NO DATA"
+                },
+                "0": {
+                  "color": "red",
+                  "text": "API ERROR"
+                },
+                "1": {
+                  "color": "red",
+                  "text": "BGP DOWN"
+                },
+                "2": {
+                  "color": "red",
+                  "text": "RTR DOWN"
+                },
+                "3": {
+                  "color": "orange",
+                  "text": "ROA MISMATCH"
+                },
+                "4": {
+                  "color": "green",
+                  "text": "SYNCED"
+                }
+              },
+              "type": "value"
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 7,
+        "x": 17,
+        "y": 0
+      },
+      "id": 21,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "expr": "max by (instance) (dn42_flap_sync_status{instance=~\"$instance\"} and on (instance) (node_textfile_mtime_seconds{file=\"/run/dn42-flap-metrics/flap.prom\"} > time() - 90)) or (-1 * max by (instance) (present_over_time(bird_protocol_up{proto=\"BGP\",name=\"flapalerted\",instance=~\"$instance\"}[7d])))",
+          "instant": true,
+          "legendFormat": "{{instance}}",
+          "refId": "A"
+        }
+      ],
+      "title": "FlapAlerted Health",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "description": "Top 10 eBGP sessions by observed up/down transitions in the selected range. A disconnect and reconnect count as two changes. IPv4 and IPv6 channels share one session; changes between 30s samples may be missed.",
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 7
+      },
+      "id": 19,
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "showUnfilled": true
+      },
+      "targets": [
+        {
+          "expr": "topk(10, changes(max by (instance, name) (bird_protocol_up{instance=~\"$instance\",proto=\"BGP\",name=~\"dn42_wg_.*\"})[$__range:30s]))",
+          "instant": true,
+          "legendFormat": "{{instance}} · {{name}}",
+          "refId": "A"
+        }
+      ],
+      "title": "BGP Session Flaps",
+      "type": "bargauge"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "description": "Distinct IPv4 and IPv6 prefixes per node with at least one path marked COMM_FLAPPING in BIRD. Multiple marked paths count once; an unmarked alternative may still be usable.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 7
+      },
+      "id": 20,
+      "interval": "30s",
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "expr": "max_over_time((dn42_flap_suppressed_prefixes{instance=~\"$instance\"} and on (instance) (node_textfile_mtime_seconds{file=\"/run/dn42-flap-metrics/flap.prom\"} > time() - 90))[$__interval:30s])",
+          "legendFormat": "{{instance}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Suppressed Prefixes",
+      "type": "timeseries"
+    }
+  ],
+  "title": "DN42 Route Stability",
+  "uid": "dn42-flap",
+  "version": 1,
+  "tags": [
+    "dn42",
+    "bird",
+    "flap"
+  ],
+  "templating": {
+    "list": [
+      {
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "victoriametrics"
+        },
+        "definition": "label_values(node_network_receive_bytes_total{device=~\"wg-.*\"}, instance)",
+        "includeAll": true,
+        "multi": true,
+        "name": "instance",
+        "query": {
+          "qryType": 1,
+          "query": "label_values(node_network_receive_bytes_total{device=~\"wg-.*\"}, instance)"
+        },
+        "refresh": 2,
+        "sort": 1,
+        "type": "query",
+        "label": "Node"
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "All peers",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/dn42-overview",
+      "keepTime": true
+    },
+    {
+      "title": "One peer",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/dn42-peer",
+      "keepTime": true
+    }
+  ]
+}
