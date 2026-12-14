@@ -368,10 +368,14 @@ in
             ip6 saddr != { fd00::/8, fe80::/10 } drop
           }
           chain non-wg-antispoof {
-            ip saddr { 172.20.0.0/14, 172.31.0.0/16 } drop
-            ip daddr { 172.20.0.0/14, 172.31.0.0/16 } drop
-            ip6 saddr != fd42:203::/64 ip6 saddr fd00::/8 drop
-            ip6 daddr != fd42:203::/64 ip6 daddr fd00::/8 drop
+            ip saddr { 172.20.0.0/14, 172.31.0.0/16 } jump non-wg-drop
+            ip daddr { 172.20.0.0/14, 172.31.0.0/16 } jump non-wg-drop
+            ip6 saddr != fd42:203::/64 ip6 saddr fd00::/8 jump non-wg-drop
+            ip6 daddr != fd42:203::/64 ip6 daddr fd00::/8 jump non-wg-drop
+          }
+          chain non-wg-drop {
+            iifname "ranet-*" limit rate 5/minute burst 10 packets log prefix "ranet-tripwire kind=fwd: "
+            drop
           }
           chain input {
             type filter hook input priority filter; policy accept;

@@ -95,4 +95,22 @@ in
       UMask = "0077";
     };
   };
+
+  # Rootless Podman egress runs via host-side pasta/slirp4netns under runnerUid,
+  # hitting the host output hook instead of ranet's forward drop rules.
+  networking.nftables.tables.forgejo-runner = {
+    family = "inet";
+    content = ''
+      chain output {
+        type filter hook output priority filter; policy accept;
+        meta skuid != ${toString runnerUid} return
+        oifname "ranet-*" limit rate 5/minute burst 10 packets log prefix "ranet-tripwire kind=runner: "
+        oifname "ranet-*" drop
+        ip daddr { 10.203.0.0/24, 169.254.0.0/16 } limit rate 5/minute burst 10 packets log prefix "ranet-tripwire kind=runner: "
+        ip daddr { 10.203.0.0/24, 169.254.0.0/16 } drop
+        ip6 daddr { fd42:203::/64, fe80::/10 } limit rate 5/minute burst 10 packets log prefix "ranet-tripwire kind=runner: "
+        ip6 daddr { fd42:203::/64, fe80::/10 } drop
+      }
+    '';
+  };
 }

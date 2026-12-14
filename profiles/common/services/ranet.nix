@@ -18,6 +18,7 @@ let
   active = lib.filterAttrs (_: node: node.publicKey != null) cfg.nodes;
   enabled = active ? ${hostName};
   local = active.${hostName};
+  sshPorts = lib.optionals config.services.openssh.enable config.services.openssh.ports;
 
   # Unique IPv6 link-local derived from the node's unique management IPv4
   # (e.g. 10.203.0.2 -> fe80::10:203:0:2) so peers on an XFRM link never
@@ -391,9 +392,19 @@ in
 
       networking.firewall = {
         allowedUDPPorts = [ port ];
-        extraInputRules = ''
-          iifname "${linkPrefix}*" udp dport ${toString babelPort} accept
-        '';
+        extraInputRules = lib.mkMerge [
+          ''
+            iifname "${linkPrefix}*" udp dport ${toString babelPort} accept
+          ''
+          # Runs after every service allow rule in nixos-fw's input-allow chain,
+          # so any matching packet here is an unauthorized ranet connection about to be dropped.
+          (lib.mkAfter ''
+            iifname "${linkPrefix}*" tcp flags & (fin|syn|rst|ack) == syn ip daddr != 224.0.0.0/4 ct state new limit rate 10/minute burst 20 packets log prefix "ranet-tripwire kind=probe: "
+            iifname "${linkPrefix}*" tcp flags & (fin|syn|rst|ack) == syn ip6 daddr != ff00::/8 ct state new limit rate 10/minute burst 20 packets log prefix "ranet-tripwire kind=probe: "
+            iifname "${linkPrefix}*" meta l4proto udp ip daddr != 224.0.0.0/4 ct state new limit rate 10/minute burst 20 packets log prefix "ranet-tripwire kind=probe: "
+            iifname "${linkPrefix}*" meta l4proto udp ip6 daddr != ff00::/8 ct state new limit rate 10/minute burst 20 packets log prefix "ranet-tripwire kind=probe: "
+          '')
+        ];
       };
       my.networking.usedUDPPorts = {
         ranet = port;
@@ -410,15 +421,27 @@ in
       # while still blocking forwarding to/from public, DN42, or containers.
       networking.nftables.tables.ranet = {
         family = "inet";
-        content = ''
-          chain forward {
-            type filter hook forward priority filter; policy accept;
-            iifname "${linkPrefix}*" oifname "${linkPrefix}*" ip saddr 10.203.0.0/24 ip daddr 10.203.0.0/24 accept
-            iifname "${linkPrefix}*" oifname "${linkPrefix}*" ip6 saddr fd42:203::/64 ip6 daddr fd42:203::/64 accept
-            iifname "${linkPrefix}*" drop
-            oifname "${linkPrefix}*" drop
-          }
-        '';
+        content =
+          lib.optionalString (sshPorts != [ ]) ''
+            chain input {
+              type filter hook input priority filter; policy accept;
+              iifname "${linkPrefix}*" tcp dport { ${
+                lib.concatMapStringsSep ", " toString sshPorts
+              } } tcp flags & (fin|syn|rst|ack) == syn ct state new limit rate 5/minute burst 5 packets log prefix "ranet-tripwire kind=ssh: "
+            }
+          ''
+          + ''
+            chain forward {
+              # Log ranet boundary violations before dn42-forward drops them.
+              type filter hook forward priority filter - 1; policy accept;
+              iifname "${linkPrefix}*" oifname "${linkPrefix}*" ip saddr 10.203.0.0/24 ip daddr 10.203.0.0/24 accept
+              iifname "${linkPrefix}*" oifname "${linkPrefix}*" ip6 saddr fd42:203::/64 ip6 daddr fd42:203::/64 accept
+              iifname "${linkPrefix}*" limit rate 5/minute burst 10 packets log prefix "ranet-tripwire kind=fwd: "
+              iifname "${linkPrefix}*" drop
+              oifname "${linkPrefix}*" limit rate 5/minute burst 10 packets log prefix "ranet-tripwire kind=fwd: "
+              oifname "${linkPrefix}*" drop
+            }
+          '';
       };
 
       # Holds the management addresses so services can bind them before any

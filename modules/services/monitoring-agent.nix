@@ -72,7 +72,7 @@ in
       loki.source.journal "system" {
         labels        = { instance = "${config.networking.hostName}" }
         relabel_rules = loki.relabel.journal.rules
-        forward_to    = [loki.write.fleet.receiver]
+        forward_to    = [loki.process.tripwire.receiver]
       }
 
       loki.relabel "journal" {
@@ -89,6 +89,48 @@ in
         rule {
           source_labels = ["__journal_priority_keyword"]
           target_label  = "level"
+        }
+        rule {
+          source_labels = ["__journal__transport"]
+          target_label  = "transport"
+        }
+      }
+
+      loki.process "tripwire" {
+        forward_to = [loki.write.fleet.receiver]
+
+        stage.match {
+          selector = "{transport=\"kernel\"} |= \"ranet-tripwire kind=\""
+
+          stage.regex {
+            expression = "^ranet-tripwire kind=(?P<kind>[a-z]+):.* SRC=(?P<src>\\S+)"
+          }
+
+          stage.regex {
+            expression = "^ranet-tripwire kind=probe: .* DPT=(?P<dport>[0-9]+)"
+          }
+
+          stage.labels {
+            values = {
+              kind  = "",
+              src   = "",
+              dport = "",
+            }
+          }
+
+          stage.metrics {
+            metric.counter {
+              name              = "ranet_tripwire_events_total"
+              description       = "Count of ranet nftables tripwire events"
+              source            = "kind"
+              action            = "inc"
+              max_idle_duration = "15m"
+            }
+          }
+        }
+
+        stage.label_drop {
+          values = ["transport", "kind", "src", "dport"]
         }
       }
 
@@ -132,6 +174,28 @@ in
                 labels = cfg.extraLabels // {
                   instance = config.networking.hostName;
                 };
+              }
+            ];
+          }
+          {
+            job_name = "integrations/ranet_tripwire";
+            static_configs = [
+              {
+                targets = [ "127.0.0.1:${toString alloyPort}" ];
+                labels = cfg.extraLabels // {
+                  instance = config.networking.hostName;
+                };
+              }
+            ];
+            metric_relabel_configs = [
+              {
+                source_labels = [ "__name__" ];
+                regex = "loki_process_custom_ranet_tripwire_events_total";
+                action = "keep";
+              }
+              {
+                regex = "exported_instance|level|unit|component_id|component_path|transport";
+                action = "labeldrop";
               }
             ];
           }

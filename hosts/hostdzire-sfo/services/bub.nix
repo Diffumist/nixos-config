@@ -7,6 +7,7 @@
 let
   imageName = "localhost/bub-custom";
   imageTag = "latest";
+  monitoringDir = "/run/bub-monitoring";
   apiBase = "https://ai.503418.xyz/v1";
   ntfyEndpoint = "https://ntfy.diffumist.me";
   ntfyTopics = [
@@ -108,6 +109,7 @@ let
     environment = {
       TZ = config.time.timeZone;
       BUB_HOME = "/data";
+      BUB_MONITORING_SOCKET = "${monitoringDir}/api.sock";
       BUB_ENABLED_CHANNELS =
         if cfg.ntfy then "telegram,schedule,bridge,ntfy" else "telegram,schedule,bridge";
       BUB_MODEL = cfg.model;
@@ -143,6 +145,7 @@ let
       "/var/lib/${name}/home:/root"
       "/var/lib/${name}/agents:/root/.agents"
       "/var/lib/bub-bridge:/bridge"
+      "${monitoringDir}:${monitoringDir}:ro"
     ];
   };
 in
@@ -199,6 +202,7 @@ in
 
   systemd.tmpfiles.rules = [
     "d /var/lib/bub-bridge 0750 root root -"
+    "d ${monitoringDir} 0700 caddy caddy -"
   ]
   ++ lib.concatLists (
     lib.mapAttrsToList (name: _cfg: [
@@ -212,7 +216,28 @@ in
 
   virtualisation.oci-containers.containers = lib.mapAttrs mkContainer instances;
 
+  services.caddy.virtualHosts."http://localhost".extraConfig = ''
+    bind unix/${monitoringDir}/api.sock
+    route {
+      @metrics {
+        method GET POST
+        path /api/v1/query /api/v1/query_range
+      }
+      reverse_proxy @metrics ${config.services.victoriametrics.listenAddress}
+
+      @logs {
+        method GET POST
+        path /loki/api/v1/query /loki/api/v1/query_range
+      }
+      reverse_proxy @logs https://logs.diffumist.dev
+
+      respond 404
+    }
+  '';
+
   systemd.services = {
+    caddy.serviceConfig.BindPaths = [ monitoringDir ];
+
     bub-image-build = {
       description = "Build custom Bub container image";
       after = [ "network-online.target" ];

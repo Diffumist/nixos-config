@@ -1,4 +1,34 @@
 { config, ... }:
+let
+  mkTripwireReceiver =
+    {
+      name,
+      severity,
+      label,
+      priority,
+    }:
+    {
+      inherit name;
+      webhook_configs = [
+        {
+          url = "https://ntfy.diffumist.me";
+          send_resolved = false;
+          http_config.authorization.credentials = "$NTFY_IN_PUB_TOKEN";
+          payload = {
+            topic = "in-net";
+            inherit priority;
+            tags = [
+              "alertmanager"
+              "ranet-tripwire"
+              severity
+            ];
+            title = "ranet 绊线 [${label}] · {{ .GroupLabels.instance }}";
+            message = "{{ .GroupLabels.alertname }} · {{ .CommonAnnotations.summary }}（详情查 Loki：ranet-tripwire）";
+          };
+        }
+      ];
+    };
+in
 {
   my.systemd.harden = [
     "alertmanager"
@@ -35,6 +65,62 @@
             '';
             for = "10m";
             annotations.summary = ''CPU steal {{ printf "%.1f" $value }}%'';
+          }
+        ];
+      }
+      {
+        name = "ranet-tripwire";
+        interval = "30s";
+        rules = [
+          {
+            alert = "RanetLateralSSH";
+            expr = ''
+              sum by (instance, src) (
+                increase(loki_process_custom_ranet_tripwire_events_total{kind="ssh"}[5m])
+              ) >= 1
+            '';
+            labels.severity = "critical";
+            annotations.summary = ''经 ranet 隧道发起 SSH 连接：来源 {{ $labels.src }}（5m 内 {{ printf "%.0f" $value }} 次）'';
+          }
+          {
+            alert = "RanetForwardViolation";
+            expr = ''
+              sum by (instance, src) (
+                increase(loki_process_custom_ranet_tripwire_events_total{kind="fwd"}[5m])
+              ) >= 1
+            '';
+            labels.severity = "critical";
+            annotations.summary = ''跨 ranet 边界转发被拦截：来源 {{ $labels.src }}（5m 内 {{ printf "%.0f" $value }} 次）'';
+          }
+          {
+            alert = "RanetRunnerEgressViolation";
+            expr = ''
+              sum by (instance, src) (
+                increase(loki_process_custom_ranet_tripwire_events_total{kind="runner"}[5m])
+              ) >= 1
+            '';
+            labels.severity = "critical";
+            annotations.summary = ''forgejo-runner 越界访问 ranet/metadata 被拦截：来源 {{ $labels.src }}（5m 内 {{ printf "%.0f" $value }} 次）'';
+          }
+          {
+            alert = "RanetPortScan";
+            expr = ''
+              count by (instance, src) (
+                increase(loki_process_custom_ranet_tripwire_events_total{kind="probe",dport!=""}[5m]) > 0
+              ) >= 5
+            '';
+            labels.severity = "high";
+            annotations.summary = "ranet 端口扫描：来源 {{ $labels.src }}（5 分钟内探测了 {{ $value }} 个不同端口）";
+          }
+          {
+            alert = "RanetUnauthorizedProbe";
+            expr = ''
+              count by (instance, src) (
+                increase(loki_process_custom_ranet_tripwire_events_total{kind="probe",dport!=""}[5m]) > 0
+              ) >= 2
+            '';
+            labels.severity = "low";
+            annotations.summary = "ranet 未授权端口探测：来源 {{ $labels.src }}（5 分钟内探测了 {{ $value }} 个不同端口）";
           }
         ];
       }
@@ -77,8 +163,40 @@
             ];
             repeat_interval = "24h";
           }
+          {
+            matchers = [ ''alertname=~"Ranet.*"'' ];
+            receiver = "ntfy-net-tripwire-low";
+            group_by = [
+              "instance"
+              "src"
+              "alertname"
+            ];
+            group_wait = "15s";
+            group_interval = "5m";
+            repeat_interval = "1h";
+            routes = [
+              {
+                matchers = [ ''severity="critical"'' ];
+                receiver = "ntfy-net-tripwire-critical";
+              }
+              {
+                matchers = [ ''severity="high"'' ];
+                receiver = "ntfy-net-tripwire-high";
+              }
+            ];
+          }
         ];
       };
+      inhibit_rules = [
+        {
+          source_matchers = [ ''alertname="RanetPortScan"'' ];
+          target_matchers = [ ''alertname="RanetUnauthorizedProbe"'' ];
+          equal = [
+            "instance"
+            "src"
+          ];
+        }
+      ];
       receivers = [
         {
           name = "ntfy-svc";
@@ -118,6 +236,24 @@
             }
           ];
         }
+        (mkTripwireReceiver {
+          name = "ntfy-net-tripwire-critical";
+          severity = "critical";
+          label = "紧急";
+          priority = 5;
+        })
+        (mkTripwireReceiver {
+          name = "ntfy-net-tripwire-high";
+          severity = "high";
+          label = "高危";
+          priority = 4;
+        })
+        (mkTripwireReceiver {
+          name = "ntfy-net-tripwire-low";
+          severity = "low";
+          label = "低";
+          priority = 2;
+        })
       ];
     };
   };
