@@ -101,22 +101,6 @@ in
 
   my.systemd.harden = [ "autopeer-web" ];
 
-  # Route .dn42 queries through DN42 anycast DNS so Caddy can reach acme.burble.dn42.
-  services.resolved.enable = true;
-  systemd.network.networks."10-dn42-dummy" = {
-    dns = [
-      "172.20.0.53"
-      "fd42:d42:d42:54::1"
-      "172.23.0.53"
-      "fd42:d42:d42:53::1"
-    ];
-    domains = [ "~dn42" ];
-    networkConfig = {
-      DNSDefaultRoute = false;
-      DNSSEC = false;
-    };
-  };
-
   my.services.caddy = {
     enable = true;
     virtualHosts = {

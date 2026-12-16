@@ -2,7 +2,7 @@ name: Update flake and Attic cache
 
 on:
   schedule:
-    - cron: "0 18 * * *"
+    - cron: "0 8 * * *"
       timezone: Asia/Shanghai
   workflow_dispatch:
 

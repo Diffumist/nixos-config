@@ -29,7 +29,7 @@
 }:
 
 let
-  version = "0.1.26";
+  version = "0.1.27";
 
   runtimeLibs = [
     alsa-lib
@@ -59,7 +59,7 @@ stdenv.mkDerivation {
 
   src = fetchurl {
     url = "https://github.com/egoist/mygo-music/releases/download/v${version}/mygo-music-${version}-linux-amd64.tar.gz";
-    hash = "sha256-iy7D/U7xhP9vt/RhTdSPGQcap7j3U5LKiD87QpKl2kA=";
+    hash = "sha256-QIt7jaCBLZ3rFHHhbFapbGjytKaGgVCJF50ICjA5LI0=";
   };
 
   sourceRoot = ".";

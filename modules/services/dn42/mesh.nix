@@ -556,7 +556,23 @@ in
 
       systemd.network.netdevs = lib.listToAttrs (map mkNetdev localLinks);
       systemd.network.networks = (lib.listToAttrs (map mkNetwork localLinks)) // {
-        "10-dn42-dummy".routingPolicyRules = dn42RoutingPolicyRules;
+        "10-dn42-dummy" = {
+          routingPolicyRules = dn42RoutingPolicyRules;
+          # Being routed into DN42 does not make its names resolve: .dn42
+          # exists only on DN42's own recursive resolvers, so those names go
+          # there and every other name stays with the host's resolvers.
+          dns = [
+            "172.20.0.53"
+            "fd42:d42:d42:54::1"
+            "172.23.0.53"
+            "fd42:d42:d42:53::1"
+          ];
+          domains = [ "~dn42" ];
+          networkConfig = {
+            DNSDefaultRoute = false;
+            DNSSEC = false;
+          };
+        };
       };
 
     }

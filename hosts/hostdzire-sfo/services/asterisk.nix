@@ -1,4 +1,9 @@
-{ lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   sipDomain = "sip.diffumist.dn42";
   dn42Ipv4 = "172.22.64.66";
@@ -6,10 +11,7 @@ let
   sipPort = 5060;
   rtpStartPort = 10000;
   rtpEndPort = 10100;
-  tel42Resolvers = [
-    "172.21.80.224"
-    "fdfa:6ded:ae4::1"
-  ];
+  ownPool = config.my.services.dn42.mesh.ipv4Pool;
   fallbackResolvers = [
     "1.0.0.1"
     "8.8.4.4"
@@ -18,10 +20,30 @@ let
   ];
 in
 {
-  networking.nameservers = lib.mkBefore (tel42Resolvers ++ fallbackResolvers);
+  secretspec = {
+    enable = true;
+    providers.sops-asterisk = "sops:../nixos-secrets/hosts/hostdzire-sfo/services/asterisk.yaml";
+    secrets."asterisk/phone_password" = {
+      description = "Asterisk phone extension password";
+      providers = [ "sops-asterisk" ];
+    };
+    templates."asterisk-phone-auth.conf" = {
+      owner = "asterisk";
+      restartUnits = [ "asterisk.service" ];
+      content = ''
+        [phone]
+        type=auth
+        username=phone
+        password=${config.secretspec.placeholder."asterisk/phone_password"}
+      '';
+    };
+  };
+
+  networking.nameservers = lib.mkBefore fallbackResolvers;
 
   networking.firewall.extraInputRules = ''
     iifname "wg-*" ip saddr 172.20.0.0/14 udp dport ${toString sipPort} accept
+    iifname "wg-*" ip saddr ${ownPool} tcp dport ${toString sipPort} accept
     iifname "wg-*" ip saddr 172.20.0.0/14 udp dport ${toString rtpStartPort}-${toString rtpEndPort} accept
     iifname "wg-*" ip6 saddr fd00::/8 udp dport ${toString sipPort} accept
     iifname "wg-*" ip6 saddr fd00::/8 udp dport ${toString rtpStartPort}-${toString rtpEndPort} accept
@@ -29,6 +51,7 @@ in
 
   my.services.dn42.mesh.extraInputRules = ''
     udp dport ${toString sipPort} accept
+    ip saddr ${ownPool} tcp dport ${toString sipPort} accept
     udp dport ${toString rtpStartPort}-${toString rtpEndPort} accept
   '';
 
@@ -36,8 +59,10 @@ in
     default:
       domain: "tel.dn42"
       nameservers:
-        - "172.21.80.224"
-        - "fdfa:6ded:ae4::1"
+        - "172.20.0.53"
+        - "172.23.0.53"
+        - "fd42:d42:d42:54::1"
+        - "fd42:d42:d42:53::1"
       dnssec: true
   '';
 
@@ -66,6 +91,11 @@ in
         protocol=udp
         bind=${dn42Ipv6}
 
+        [transport-tcp-v4]
+        type=transport
+        protocol=tcp
+        bind=${dn42Ipv4}
+
         [anonymous]
         type=endpoint
         context=from-tel42
@@ -73,6 +103,32 @@ in
         allow=ulaw,alaw,g722
         direct_media=no
         allow_subscribe=no
+
+        ; The phone reaches us through a proxy that exits on one of our own
+        ; DN42 nodes, so its packets arrive from our address pool only.
+        [phone]
+        type=endpoint
+        context=from-phone
+        callerid=diffumist <+042406420642>
+        disallow=all
+        allow=ulaw,alaw,g722
+        auth=phone
+        aors=phone
+        direct_media=no
+        rtp_symmetric=yes
+        force_rport=yes
+        rewrite_contact=yes
+        deny=0.0.0.0/0.0.0.0
+        deny=::/0
+        permit=${ownPool}
+
+        [phone]
+        type=aor
+        max_contacts=1
+        remove_existing=yes
+        qualify_frequency=30
+
+        #include ${config.secretspec.templates."asterisk-phone-auth.conf".path}
       '';
 
       "extensions.conf" = ''
@@ -97,6 +153,7 @@ in
 
         exten => trusted,1,NoOp(Verified Telephony42 caller ''${CALLERID_NUM})
           same => n,ExecIf($["''${ENUM_CID_NAME}" != ""]?Set(CALLERID(name)=''${ENUM_CID_NAME}))
+          same => n,Dial(PJSIP/phone,25)
           same => n,Goto(inbox,600,1)
 
         exten => reject,1,NoOp(Rejected caller because ''${ENUM_VERIFY_RESULT})
@@ -117,13 +174,17 @@ in
           same => n,Playback(demo-echodone)
           same => n,Hangup()
 
+        [from-phone]
+        include => outbound-tel42
+        exten => 600,1,Goto(lab,600,1)
+
         [outbound-tel42]
         exten => _042X!,1,Goto(outbound-tel42,+''${EXTEN},1)
         exten => _+042X!,1,NoOp(Resolving Telephony42 destination ''${EXTEN})
-          same => n,Set(TEL42_TARGET=''${ENUMLOOKUP(''${EXTEN},pjsip,,1,tel.dn42)})
+          same => n,Set(TEL42_TARGET=''${ENUMLOOKUP(''${EXTEN},sip,,1,tel.dn42)})
           same => n,GotoIf($["''${TEL42_TARGET}" != ""]?dial)
           same => n,Hangup(3)
-          same => n(dial),Dial(PJSIP/''${TEL42_TARGET},60)
+          same => n(dial),Dial(PJSIP/anonymous/sip:''${TEL42_TARGET},60)
           same => n,Hangup()
       '';
 
@@ -179,6 +240,7 @@ in
     };
   };
 
+  my.networking.usedTCPPorts.asterisk-sip = sipPort;
   my.networking.usedUDPPorts = {
     asterisk-sip = sipPort;
   }

@@ -9,16 +9,16 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "weavon";
-  version = "0.3.0";
+  version = "0.3.1";
 
   src = fetchFromGitHub {
     owner = "weavon";
     repo = "weavon";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-u85HLj2OW/8UQ6SCLf61hRyjKT+DjydY9QOpjscFoHM=";
+    hash = "sha256-ewP8bJMkeHtR9SvGiU9QKZhrlG3qXNgPLr67Bbrclbg=";
   };
 
-  cargoHash = "sha256-5o5wz2CvsUJfD9YpZr/SMnOguC1pWZLurVfABo9nTEk=";
+  cargoHash = "sha256-bN9hqzqZ2B6GrTUAe1hleY52cZIOqv6JtAU8wveXlNE=";
 
   nativeBuildInputs = lib.optionals stdenv.hostPlatform.isLinux [ lld ];
 

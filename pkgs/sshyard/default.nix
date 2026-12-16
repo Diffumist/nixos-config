@@ -25,7 +25,7 @@
 }:
 
 let
-  version = "1.12.0";
+  version = "1.13.0";
 
   runtimeLibs = [
     atk
@@ -53,7 +53,7 @@ stdenv.mkDerivation {
 
   src = fetchurl {
     url = "https://github.com/Licoy/sshyard/releases/download/v${version}/sshyard-${version}-linux-amd64.tar.gz";
-    hash = "sha256-I8WT+JYmbjReGt63ePqviGFH3217jUDUPRG0iVkfpfg=";
+    hash = "sha256-Hv/2ULTSc4ql9edFA4tV+MUDD91Ck13Jh45O9b+dNEU=";
   };
 
   sourceRoot = ".";

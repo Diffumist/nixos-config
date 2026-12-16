@@ -9,12 +9,12 @@
 }:
 
 let
-  version = "0.12.0";
+  version = "0.12.1";
   src = fetchFromGitHub {
     owner = "yexca";
     repo = "kikoto";
     tag = "v${version}";
-    hash = "sha256-k+/RFYP6w+ztssA0EFFRTBStgFvIrtw+jiFOD6sdqDw=";
+    hash = "sha256-ghIrszGSHJS/e4LPPHpvbqb0IigUZb0RarVqJ0NYyd8=";
   };
 
   frontend = buildNpmPackage {
@@ -23,7 +23,7 @@ let
     sourceRoot = "${src.name}/frontend";
     nodejs = nodejs_24;
     npmDepsFetcherVersion = 2;
-    npmDepsHash = "sha256-0iuCR/nF4R014ZWPvG1VUi8zTvjyUmEAAGD5yamUX8Y=";
+    npmDepsHash = "sha256-cKxoG7BYdULz7GbKXvL5qbryBLN4OlN8wYS2axsLEAI=";
     env.npm_config_engine_strict = "false";
 
     installPhase = ''
@@ -38,7 +38,7 @@ buildGo126Module {
   inherit version src;
   modRoot = "backend";
   subPackages = [ "cmd/kikoto" ];
-  vendorHash = "sha256-WQ8B2LvOcsl4l6XeFZ8EbZb/BgEzmH4W2R9SVTtLOuY=";
+  vendorHash = "sha256-qbDmhrsYj1y+jeTrkuonNgxsYeNKLAdhzQPPGJGWMvg=";
   env.CGO_ENABLED = 0;
   ldflags = [
     "-s"

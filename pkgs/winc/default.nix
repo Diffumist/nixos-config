@@ -21,11 +21,11 @@
 
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "winc";
-  version = "0.2.991";
+  version = "0.3.601";
 
   src = fetchurl {
     url = "https://github.com/DEEIX-AI/Winc/releases/download/v${finalAttrs.version}/winc-${finalAttrs.version}-1-x86_64.pkg.tar.zst";
-    hash = "sha256-n5xIiKviy6Xr6nnDu/u76GwUjlZseFM8f0Nd6X3PxsQ=";
+    hash = "sha256-euyR2OYu3wbgWH3tVlCbiOoseVMCVffqPLvnnwDlcfw=";
   };
 
   sourceRoot = ".";
