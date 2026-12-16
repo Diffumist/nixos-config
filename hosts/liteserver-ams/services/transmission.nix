@@ -57,14 +57,8 @@ in
   my.services.caddy = {
     enable = true;
     virtualHosts.${domain} = {
-      useCloudflareOriginCert = true;
-      cloudflareOnly = true;
-      reaction = {
-        enable = true;
-        name = "transmission-caddy";
-        statuses = [ 401 ];
-        retry = 15;
-      };
+      useCloudflareACME = true;
+      ranetOnly = true;
     };
   };
   services.caddy.virtualHosts.${domain}.extraConfig = ''

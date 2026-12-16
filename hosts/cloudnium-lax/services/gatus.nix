@@ -104,9 +104,7 @@ in
         {
           name = "Grafana";
           group = "Monitoring";
-          url = "https://grafana.diffumist.dev";
-          statusConditions = [ "[STATUS] == 302" ];
-          ignoreRedirect = true;
+          url = "https://grafana.diffumist.dev/api/health";
         }
         {
           name = "Loki";
@@ -190,8 +188,7 @@ in
         {
           name = "Dufs";
           group = "Infrastructure";
-          url = "https://file.diffumist.io";
-          statusConditions = [ "[STATUS] == 401" ];
+          url = "https://file.diffumist.io/__dufs__/health";
         }
         {
           name = "Attic";
@@ -269,14 +266,14 @@ in
   networking.hosts = {
     "127.0.0.1" = [ "logs.diffumist.dev" ];
     "::1" = [ "logs.diffumist.dev" ];
-    ${ranetNodes.liteserver-ams.ipv4} = [ "bt.503418.xyz" ];
-    ${ranetNodes.liteserver-ams.ipv6} = [ "bt.503418.xyz" ];
     ${ranetNodes.hostdzire-sfo.ipv4} = [ "search.503418.xyz" ];
     ${ranetNodes.hostdzire-sfo.ipv6} = [ "search.503418.xyz" ];
     ${ranetNodes.netcup-mnz.ipv4} = [ "attic.diffumist.me" ];
     ${ranetNodes.netcup-mnz.ipv6} = [ "attic.diffumist.me" ];
     ${ranetNodes.netcup-nue.ipv4} = [ "ntfy.diffumist.me" ];
     ${ranetNodes.netcup-nue.ipv6} = [ "ntfy.diffumist.me" ];
+    ${ranetNodes.noboard-tyo.ipv4} = [ "file.diffumist.io" ];
+    ${ranetNodes.noboard-tyo.ipv6} = [ "file.diffumist.io" ];
   };
 
   my.services.postgresql.ensureLocalDatabases = [ "gatus" ];

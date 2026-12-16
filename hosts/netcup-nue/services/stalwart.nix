@@ -115,8 +115,8 @@ in
         useCloudflareACME = true;
       };
       ${adminDomain} = {
-        useCloudflareOriginCert = true;
-        cloudflareOnly = true;
+        useCloudflareACME = true;
+        ranetOnly = true;
         oauth2ForwardAuth = "oauth.mux.im";
       };
       ${webmailDomain} = {
@@ -126,10 +126,7 @@ in
     };
   };
 
-  my.services.go-away.backends = {
-    ${adminDomain}.target = "http://127.0.0.1:${toString httpPort}";
-    ${webmailDomain}.target = "http://127.0.0.1:${toString bulwarkPort}";
-  };
+  my.services.go-away.backends.${webmailDomain}.target = "http://127.0.0.1:${toString bulwarkPort}";
 
   services.caddy.virtualHosts = {
     ${mailDomain}.extraConfig = ''
@@ -174,7 +171,9 @@ in
         respond 404
       }
     '';
-    ${adminDomain}.extraConfig = config.my.services.go-away.caddyProxy;
+    ${adminDomain}.extraConfig = ''
+      reverse_proxy 127.0.0.1:${toString httpPort}
+    '';
     # Next.js 16 standalone in Bulwark rewrites i18n routes to https://localhost:3000
     # and fails with EPROTO when X-Forwarded-Proto is https.
     ${webmailDomain}.extraConfig = ''

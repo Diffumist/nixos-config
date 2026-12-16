@@ -8,6 +8,9 @@
     machine-learning.enable = false;
     settings = {
       machineLearning.enabled = false;
+      ffmpeg.transcode = "disabled";
+      reverseGeocoding.enabled = false;
+      image.thumbnail.format = "jpeg";
       server.externalDomain = "https://immich.diffumist.me";
     };
   };

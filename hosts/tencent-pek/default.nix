@@ -4,6 +4,8 @@
     ./services/tailscale.nix
   ];
 
+  nix.settings.substituters = [ "https://mirror.sjtu.edu.cn/nix-channels/store" ];
+
   my.hardware.ephemeralBtrfs = {
     device = "/dev/vda";
   };

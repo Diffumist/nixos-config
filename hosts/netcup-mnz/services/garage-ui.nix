@@ -118,13 +118,13 @@ in
   my.services.caddy = {
     enable = true;
     virtualHosts.${domain} = {
-      useCloudflareOriginCert = true;
-      cloudflareOnly = true;
+      acmeWildcardZone = "418.cat";
+      ranetOnly = true;
     };
   };
-  # Browser-only UI (no CLI/webhook clients), so everything goes through go-away.
-  my.services.go-away.backends.${domain}.target = "http://127.0.0.1:${toString port}";
-  services.caddy.virtualHosts.${domain}.extraConfig = config.my.services.go-away.caddyProxy;
+  services.caddy.virtualHosts.${domain}.extraConfig = ''
+    reverse_proxy 127.0.0.1:${toString port}
+  '';
 
   my.networking.usedTCPPorts.garage-ui = port;
 }

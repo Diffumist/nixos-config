@@ -456,6 +456,20 @@ in
           "${local.ipv4}/32"
           "${local.ipv6}/128"
         ];
+        # Until Babel installs a host route, the default route would carry
+        # management traffic out the public interface with a public source
+        # address; sockets opened then keep that source and trip the forward
+        # tripwire on transit nodes once the mesh converges.
+        routes = [
+          {
+            Destination = "10.203.0.0/24";
+            Type = "unreachable";
+          }
+          {
+            Destination = "fd42:203::/64";
+            Type = "unreachable";
+          }
+        ];
         linkConfig.RequiredForOnline = "no";
       };
 

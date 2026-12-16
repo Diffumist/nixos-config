@@ -109,6 +109,9 @@ pkgs.testers.runNixOSTest {
     a.fail("swanctl --stats | grep -wE 'farp|dhcp|forecast|stroke'")
     a.succeed("nft list table inet ranet | grep 'ranet-\\*'")
     a.fail("ip route get 10.203.0.4 | grep ranet-")
+    # Management destinations without a Babel route must not follow the default route.
+    a.succeed("ip route show type unreachable | grep 10.203.0.0/24")
+    a.succeed("ip -6 route show type unreachable | grep fd42:203::/64")
 
     # Restarting networkd must not bounce strongSwan, bird-ranet, or live tunnels.
     a.succeed("systemctl is-active ranet-ready.service")
