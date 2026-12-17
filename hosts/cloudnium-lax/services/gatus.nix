@@ -186,9 +186,14 @@ in
           url = "https://zones.diffumist.me/";
         }
         {
-          name = "Dufs";
+          name = "Dufs (Tokyo)";
           group = "Infrastructure";
           url = "https://file.diffumist.io/__dufs__/health";
+        }
+        {
+          name = "Dufs (Hong Kong)";
+          group = "Infrastructure";
+          url = "https://file.503418.xyz/__dufs__/health";
         }
         {
           name = "Attic";
@@ -273,6 +278,8 @@ in
     ${ranetNodes.netcup-nue.ipv6} = [ "ntfy.diffumist.me" ];
     ${ranetNodes.noboard-tyo.ipv4} = [ "file.diffumist.io" ];
     ${ranetNodes.noboard-tyo.ipv6} = [ "file.diffumist.io" ];
+    ${ranetNodes.vpstown-hkg.ipv4} = [ "file.503418.xyz" ];
+    ${ranetNodes.vpstown-hkg.ipv6} = [ "file.503418.xyz" ];
   };
 
   my.services.postgresql.ensureLocalDatabases = [ "gatus" ];

@@ -35,19 +35,8 @@
   my.services.caddy = {
     enable = true;
     virtualHosts."immich.diffumist.me" = {
-      useCloudflareOriginCert = true;
-      cloudflareOnly = true;
-      reaction = {
-        enable = true;
-        name = "immich-caddy";
-        methods = [ "POST" ];
-        uriRegex = "/api/auth/login";
-        statuses = [
-          401
-          403
-        ];
-        retry = 5;
-      };
+      useCloudflareACME = true;
+      ranetOnly = true;
     };
   };
   services.caddy.virtualHosts."immich.diffumist.me".extraConfig = ''
