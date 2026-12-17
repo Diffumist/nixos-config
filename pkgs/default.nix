@@ -11,6 +11,7 @@ let
     "alma"
     "apple-emoji-font"
     "cloudflare-ip-ranges"
+    "concord"
     "flyline"
     "kikoto"
     "komari-monitor"
