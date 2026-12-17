@@ -21,6 +21,7 @@ let
     "ranet"
     "ssh-mcp"
     "sshyard"
+    "tailremote"
     "tel42verifier"
     "termgram"
     "weavon"
