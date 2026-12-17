@@ -255,8 +255,7 @@ in
         {
           name = "Autopeer";
           group = "DN42";
-          # `/` fans out to every node agent with a 3s timeout; robots.txt is static.
-          url = "https://peering.diffumist.me/robots.txt";
+          url = "https://peering.diffumist.me";
         }
       ];
     };
@@ -304,8 +303,9 @@ in
       cloudflareOnly = true;
     };
   };
-  my.services.go-away.backends.${domain}.target = "http://127.0.0.1:${toString port}";
-  services.caddy.virtualHosts.${domain}.extraConfig = config.my.services.go-away.caddyProxy;
+  services.caddy.virtualHosts.${domain}.extraConfig = ''
+    reverse_proxy 127.0.0.1:${toString port}
+  '';
 
   services.vmagent.prometheusConfig.scrape_configs = [
     {

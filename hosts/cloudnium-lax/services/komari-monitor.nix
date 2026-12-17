@@ -78,19 +78,11 @@ in
       };
     };
   };
-  my.services.go-away.backends."sla.qzz.io".target = "http://127.0.0.1:${toString port}";
-
   services.caddy.virtualHosts."sla.qzz.io".extraConfig = ''
     request_body {
       max_size 128MB
     }
-    @komariAgent path /api/clients/*
-    handle @komariAgent {
-      reverse_proxy 127.0.0.1:${toString port}
-    }
-    handle {
-      ${config.my.services.go-away.caddyProxy}
-    }
+    reverse_proxy 127.0.0.1:${toString port}
   '';
 
   my.networking.usedTCPPorts.komari-monitor = port;

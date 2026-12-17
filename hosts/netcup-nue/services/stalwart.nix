@@ -126,8 +126,6 @@ in
     };
   };
 
-  my.services.go-away.backends.${webmailDomain}.target = "http://127.0.0.1:${toString bulwarkPort}";
-
   services.caddy.virtualHosts = {
     ${mailDomain}.extraConfig = ''
       @public {
@@ -177,8 +175,7 @@ in
     # Next.js 16 standalone in Bulwark rewrites i18n routes to https://localhost:3000
     # and fails with EPROTO when X-Forwarded-Proto is https.
     ${webmailDomain}.extraConfig = ''
-      reverse_proxy 127.0.0.1:${toString config.my.services.go-away.port} {
-        header_up X-Real-Ip {client_ip}
+      reverse_proxy 127.0.0.1:${toString bulwarkPort} {
         header_up X-Forwarded-Proto http
       }
     '';
