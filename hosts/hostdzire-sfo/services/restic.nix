@@ -38,6 +38,7 @@ in
 
     paths = [
       "/var/lib/pocket-id/data/uploads"
+      "/var/lib/reactive-resume"
       "/var/lib/vaultwarden"
     ];
     exclude = [

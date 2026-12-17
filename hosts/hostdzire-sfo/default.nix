@@ -8,6 +8,7 @@
     ./services/pocketid.nix
     ./services/oauth2.nix
     ./services/powerdns.nix
+    ./services/reactive-resume.nix
     ./services/restic.nix
     ./services/searxng.nix
     ./services/vaultwarden.nix
