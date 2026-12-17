@@ -1,7 +1,6 @@
 {
   imports = [
     ./boot.nix
-    ./services/dufs.nix
     ./services/knot.nix
     ./services/flap-damping.nix
     ./services/phantun.nix
@@ -21,6 +20,12 @@
     enable = true;
     domain = "overload-reshoot-aids-silencer.503418.xyz";
     port = 8443;
+  };
+
+  my.services.dufs = {
+    enable = true;
+    domain = "file.diffumist.io";
+    acmeWildcardZone = "diffumist.io";
   };
 
   my.services.dn42.peerThrottle = {

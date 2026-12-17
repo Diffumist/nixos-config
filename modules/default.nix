@@ -5,6 +5,7 @@
     ./services/go-away.nix
     ./services/caddy.nix
     ./services/dst-server.nix
+    ./services/dufs.nix
     ./services/garage.nix
     ./services/komari.nix
     ./services/mihomo-server.nix

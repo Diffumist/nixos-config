@@ -17,4 +17,9 @@
       ];
     };
   };
+
+  my.services.dufs = {
+    enable = true;
+    domain = "file.503418.xyz";
+  };
 }

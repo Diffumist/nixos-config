@@ -135,6 +135,7 @@ Current important options:
 - `my.services.go-away`: single-instance loopback go-away proxy supporting multiple domain backends; put its read-only `caddyProxy` in each protected vhost, and route non-browser paths straight to the backend
 - `my.services.caddy`
 - `my.services.dn42`
+- `my.services.dufs`
 - `my.services.dn42.peers`
 - `my.services.postgresql`
 - `my.services.prometheus-node`
