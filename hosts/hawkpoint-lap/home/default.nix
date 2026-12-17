@@ -129,7 +129,7 @@
       '';
     })
     # GUI
-    # qq
+    qq
     pail
     alma
     winc
@@ -147,6 +147,8 @@
     clapper
     fractal
     rimsort
+    cargo-ftp
+    rclone-ui
     localsend
     fragments
     mygo-music

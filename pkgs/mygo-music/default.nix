@@ -1,6 +1,5 @@
 {
   alsa-lib,
-  atk,
   cairo,
   fetchurl,
   ffmpeg,
@@ -8,13 +7,11 @@
   gdk-pixbuf,
   glib,
   glib-networking,
-  gtk-layer-shell,
-  gtk3,
+  gst_all_1,
+  gtk4,
+  gtk4-layer-shell,
   harfbuzz,
   lib,
-  libayatana-appindicator,
-  libdbusmenu-gtk3,
-  libepoxy,
   libpulseaudio,
   libsecret,
   libsoup_3,
@@ -22,9 +19,9 @@
   makeWrapper,
   pango,
   stdenv,
-  wayland,
-  webkitgtk_4_1,
-  wrapGAppsHook3,
+  vulkan-loader,
+  webkitgtk_6_0,
+  wrapGAppsHook4,
   yt-dlp,
 }:
 
@@ -33,24 +30,22 @@ let
 
   runtimeLibs = [
     alsa-lib
-    atk
     cairo
     fontconfig
     gdk-pixbuf
     glib
-    gtk-layer-shell
-    gtk3
+    gst_all_1.gst-plugins-base
+    gst_all_1.gstreamer
+    gtk4
+    gtk4-layer-shell
     harfbuzz
-    libayatana-appindicator
-    libdbusmenu-gtk3
-    libepoxy
     libpulseaudio
     libsecret
     libsoup_3
     libx11
     pango
-    wayland
-    webkitgtk_4_1
+    vulkan-loader
+    webkitgtk_6_0
   ];
 in
 stdenv.mkDerivation {
@@ -66,13 +61,18 @@ stdenv.mkDerivation {
 
   nativeBuildInputs = [
     makeWrapper
-    wrapGAppsHook3
+    wrapGAppsHook4
   ];
 
+  # The GStreamer plugins are here for the wrapper's GST_PLUGIN_SYSTEM_PATH_1_0.
   buildInputs = [
     glib-networking
-    gtk3
-    webkitgtk_4_1
+    gst_all_1.gst-libav
+    gst_all_1.gst-plugins-bad
+    gst_all_1.gst-plugins-base
+    gst_all_1.gst-plugins-good
+    gtk4
+    webkitgtk_6_0
   ];
 
   dontConfigure = true;

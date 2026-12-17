@@ -10,6 +10,7 @@ let
     "acp-ant"
     "alma"
     "apple-emoji-font"
+    "cargo-ftp"
     "cloudflare-ip-ranges"
     "concord"
     "flyline"

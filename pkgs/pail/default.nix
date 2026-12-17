@@ -6,14 +6,16 @@
   fontconfig,
   gdk-pixbuf,
   glib,
-  gtk3,
+  gtk4,
+  gtk4-layer-shell,
   harfbuzz,
   lib,
-  libayatana-appindicator,
-  libepoxy,
+  libsecret,
+  libx11,
   pango,
   stdenvNoCC,
-  wrapGAppsHook3,
+  vulkan-loader,
+  wrapGAppsHook4,
 }:
 
 stdenvNoCC.mkDerivation (finalAttrs: {
@@ -38,9 +40,9 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
   nativeBuildInputs = [
     autoPatchelfHook
-    wrapGAppsHook3
+    wrapGAppsHook4
   ];
-  buildInputs = [ gtk3 ];
+  buildInputs = [ gtk4 ];
 
   dontBuild = true;
   dontStrip = true;
@@ -67,11 +69,13 @@ stdenvNoCC.mkDerivation (finalAttrs: {
         fontconfig
         gdk-pixbuf
         glib
-        gtk3
+        gtk4
+        gtk4-layer-shell
         harfbuzz
-        libayatana-appindicator
-        libepoxy
+        libsecret
+        libx11
         pango
+        vulkan-loader
       ]
     })
   '';
