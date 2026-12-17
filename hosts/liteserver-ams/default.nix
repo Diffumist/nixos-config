@@ -1,4 +1,4 @@
-{
+{ pkgs, ... }: {
   imports = [
     ./services/gonic.nix
     ./services/http418-cat.nix
@@ -7,7 +7,7 @@
     ./services/openlist.nix
     ./services/transmission.nix
   ];
-
+  environment.systemPackages = with pkgs; [ tgl ];
   my.hardware.ephemeralBtrfs = {
     device = "/dev/vda";
   };
