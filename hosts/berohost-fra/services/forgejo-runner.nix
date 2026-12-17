@@ -9,13 +9,25 @@ let
   runnerUid = 950;
   runnerHome = "/var/lib/forgejo-runner-rootless";
   runnerPodmanSocket = "/run/user/${toString runnerUid}/podman/podman.sock";
+  # Jobs share the host store through the daemon instead of filling a store of their own:
+  # the store is read-only to them, and the daemon treats them as an untrusted user.
+  hostVolumes = [
+    "/nix/store"
+    "/nix/var/nix/daemon-socket"
+  ];
+  # Host binaries placed on the image's PATH; they run off the mounted store.
+  hostTools = [
+    "${config.nix.package}/bin/nix"
+    "${pkgs.attic-client}/bin/attic"
+    "${pkgs.jq}/bin/jq"
+  ];
   runnerConfig = (pkgs.formats.yaml { }).generate "forgejo-runner.yaml" {
     log.level = "info";
     runner = {
       capacity = 1;
       labels = [
         "node:docker://docker.io/library/node:24-bookworm"
-        "nix:docker://docker.io/nixos/nix:2.34.8"
+        "nix:docker://docker.io/library/node:24-bookworm"
       ];
       timeout = "3h";
       shutdown_timeout = "3h";
@@ -25,7 +37,12 @@ let
       docker_host = "-";
       force_pull = true;
       privileged = false;
-      valid_volumes = [ ];
+      valid_volumes = hostVolumes ++ hostTools;
+      options = toString (
+        [ "-e NIX_REMOTE=daemon" ]
+        ++ map (path: "-v ${path}:${path}:ro") hostVolumes
+        ++ map (tool: "-v ${tool}:/usr/local/bin/${baseNameOf tool}:ro") hostTools
+      );
     };
     server.connections.forgejo = {
       url = "https://${domain}/";
@@ -43,6 +60,14 @@ in
       providers = [ "sops-forgejo-runner" ];
       restartUnits = [ runnerService ];
     };
+  };
+
+  # Jobs are untrusted to the daemon, which ignores the substituters a flake asks for.
+  nix.settings = {
+    extra-substituters = [ "https://noctalia.cachix.org" ];
+    extra-trusted-public-keys = [
+      "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
+    ];
   };
 
   # Dedicated unprivileged user for rootless Podman so forgejo-runner never touches host rootful podman.sock.
@@ -106,6 +131,8 @@ in
       chain output {
         type filter hook output priority filter; policy accept;
         meta skuid ${toString runnerUid} jump runner_output
+        # Builds a job asks the daemon for run under its auto-allocated uids (start-id + id-count).
+        meta skuid 872415232-880803839 jump runner_output
       }
       chain runner_output {
         oifname "ranet-*" limit rate 5/minute burst 10 packets log prefix "ranet-tripwire kind=runner: "

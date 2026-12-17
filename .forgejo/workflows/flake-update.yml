@@ -25,15 +25,9 @@ jobs:
     defaults:
       run:
         shell: bash
+    outputs:
+      hosts: ${{ steps.handoff.outputs.hosts }}
     steps:
-      - name: Install action runtime and cache clients
-        run: |
-          set -euo pipefail
-          # Why: the nixos/nix runner image already provides curl in its default profile.
-          nix profile add nixpkgs#nodejs_24 nixpkgs#attic-client
-          # Why: JavaScript actions need the profile's Node runtime in later steps.
-          echo "$HOME/.nix-profile/bin" >> "$FORGEJO_PATH"
-
       - name: Checkout repository
         uses: https://data.forgejo.org/actions/checkout@v6.0.2
         with:
@@ -47,6 +41,49 @@ jobs:
           if ! nix develop -c nix-update-hashes; then
             echo "::warning::Some package hash updates failed; continuing with remaining updates."
           fi
+
+      - name: Hand the update to the build jobs
+        id: handoff
+        run: |
+          set -euo pipefail
+          # Why: every host builds in its own job and checkout, so the update travels as a patch.
+          git diff --binary HEAD > flake-update.patch
+          echo "hosts=$(nix eval --json .#lib.ciHostNames)" >> "$FORGEJO_OUTPUT"
+
+      - name: Upload the update
+        uses: https://data.forgejo.org/forgejo/upload-artifact@v4
+        with:
+          name: flake-update
+          path: flake-update.patch
+          retention-days: 1
+
+  build:
+    name: ${{ matrix.host }}
+    needs: update
+    runs-on: nix
+    timeout-minutes: 180
+    strategy:
+      # Why: one broken host must not keep the others out of the cache.
+      fail-fast: false
+      matrix:
+        host: ${{ fromJSON(needs.update.outputs.hosts) }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: https://data.forgejo.org/actions/checkout@v6.0.2
+        with:
+          fetch-depth: 0
+
+      - name: Download the update
+        uses: https://data.forgejo.org/forgejo/download-artifact@v4
+        with:
+          name: flake-update
+
+      - name: Apply the update
+        # An empty patch is a day on which nothing moved.
+        run: git apply --allow-empty flake-update.patch
 
       - name: Configure Attic
         env:
@@ -64,52 +101,46 @@ jobs:
             "$ATTIC_TOKEN"
           # Why: cache creation is an explicit one-time administrative action.
           attic cache info "$ATTIC_SERVER:$ATTIC_CACHE"
-          attic use "$ATTIC_SERVER:$ATTIC_CACHE"
 
-      - name: Build and push CI systems
+      - name: Build and push
+        env:
+          HOST: ${{ matrix.host }}
         run: |
           set -euo pipefail
 
-          nix eval --raw .#lib.ciHostNames \
-            --apply 'names: builtins.concatStringsSep "\n" (names ++ [ "" ])' \
-            | while IFS= read -r host; do
-                [[ -n "$host" ]] || continue
-                system_path="$(
-                  nix eval --raw \
-                    ".#nixosConfigurations.${host}.config.system.build.toplevel"
-                )"
-                store_name="${system_path##*/}"
-                store_hash="${store_name%%-*}"
+          system_path="$(
+            nix eval --raw \
+              ".#nixosConfigurations.$HOST.config.system.build.toplevel"
+          )"
+          store_name="${system_path##*/}"
 
-                # Why: this workflow recursively uploaded any cached system output.
-                if curl --fail --silent --head --output /dev/null \
-                  "$ATTIC_ENDPOINT/$ATTIC_CACHE/$store_hash.narinfo"; then
-                  echo "Cached $host ($system_path); skipping build"
-                  continue
-                fi
+          # Why: this workflow recursively uploaded any cached system output.
+          if curl --fail --silent --head --output /dev/null \
+            "$ATTIC_ENDPOINT/$ATTIC_CACHE/${store_name%%-*}.narinfo"; then
+            echo "Cached $HOST ($system_path); skipping build"
+            exit 0
+          fi
 
-                paths_file="$RUNNER_TEMP/nix-cache-$host"
-                build_log="$RUNNER_TEMP/nix-build-$host.log"
-                push_log="$RUNNER_TEMP/attic-push-$host.log"
+          build_log="$RUNNER_TEMP/nix-build.log"
+          push_log="$RUNNER_TEMP/attic-push.log"
 
-                echo "Build $host"
-                # Why: successful builds should not flood the Forgejo log.
-                if ! nix build --no-link --print-out-paths -L \
-                  ".#nixosConfigurations.${host}.config.system.build.toplevel" \
-                  > "$paths_file" 2> "$build_log"; then
-                  echo "::error::Build $host failed; showing the last 120 lines."
-                  tail -n 120 "$build_log"
-                  exit 1
-                fi
-                echo "Built $host ($(wc -l < "$paths_file") output path(s))"
+          echo "Build $HOST"
+          # Why: successful builds should not flood the Forgejo log.
+          if ! nix build --no-link --print-out-paths -L \
+            ".#nixosConfigurations.$HOST.config.system.build.toplevel" \
+            > "$RUNNER_TEMP/nix-cache" 2> "$build_log"; then
+            echo "::error::Build $HOST failed; showing the last 120 lines."
+            tail -n 120 "$build_log"
+            exit 1
+          fi
+          echo "Built $HOST ($(wc -l < "$RUNNER_TEMP/nix-cache") output path(s))"
 
-                echo "Push $host to Attic"
-                if ! attic push --stdin \
-                  "$ATTIC_SERVER:$ATTIC_CACHE" \
-                  < "$paths_file" > "$push_log" 2>&1; then
-                  echo "::error::Attic push for $host failed; showing the last 120 lines."
-                  tail -n 120 "$push_log"
-                  exit 1
-                fi
-                echo "Cached $host"
-              done
+          echo "Push $HOST to Attic"
+          if ! attic push --stdin \
+            "$ATTIC_SERVER:$ATTIC_CACHE" \
+            < "$RUNNER_TEMP/nix-cache" > "$push_log" 2>&1; then
+            echo "::error::Attic push for $HOST failed; showing the last 120 lines."
+            tail -n 120 "$push_log"
+            exit 1
+          fi
+          echo "Cached $HOST"
