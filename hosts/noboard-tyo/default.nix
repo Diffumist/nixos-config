@@ -5,6 +5,7 @@
     ./services/flap-damping.nix
     ./services/phantun.nix
     ./services/ranet-n1.nix
+    ./services/twitter-likes.nix
   ];
   my.networking.static = {
     enable = true;
