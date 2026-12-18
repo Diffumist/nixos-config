@@ -1,6 +1,7 @@
 {
   imports = [
     ./services/forgejo-runner.nix
+    ./services/monworker.nix
   ];
 
   my.hardware.ephemeralBtrfs = {

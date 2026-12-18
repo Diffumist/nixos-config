@@ -18,6 +18,8 @@ let
     "komari-monitor"
     "magpie"
     "mayoi"
+    "monbooru"
+    "monworker"
     "mygo-music"
     "pail"
     "ranet"
