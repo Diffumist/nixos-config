@@ -55,6 +55,12 @@
         xcursor-theme = config.home.pointerCursor.name;
         xcursor-size = config.home.pointerCursor.size;
       };
+      layer-rule = [
+        {
+          match._props.namespace = "^noctalia-backdrop";
+          place-within-backdrop = true;
+        }
+      ];
       input = {
         keyboard = {
           xkb.layout = "us";
@@ -209,6 +215,11 @@
           action = "command";
           command = "${config.wayland.windowManager.niri.package}/bin/niri msg action toggle-overview";
         };
+      };
+      backdrop = {
+        enabled = true;
+        blur_intensity = 0.8;
+        tint_intensity = 0.5;
       };
       shell = {
         font_family = "Sarasa Gothic SC";
