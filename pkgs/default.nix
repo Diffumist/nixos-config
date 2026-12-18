@@ -23,6 +23,7 @@ let
     "mygo-music"
     "pail"
     "ranet"
+    "repicturer"
     "ssh-mcp"
     "sshyard"
     "tailremote"

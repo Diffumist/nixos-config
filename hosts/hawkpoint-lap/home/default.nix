@@ -151,6 +151,7 @@
     rclone-ui
     localsend
     fragments
+    repicturer
     mygo-music
     apostrophe
     typesetter
