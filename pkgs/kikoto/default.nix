@@ -9,12 +9,12 @@
 }:
 
 let
-  version = "0.12.1";
+  version = "0.13.0";
   src = fetchFromGitHub {
     owner = "yexca";
     repo = "kikoto";
     tag = "v${version}";
-    hash = "sha256-ghIrszGSHJS/e4LPPHpvbqb0IigUZb0RarVqJ0NYyd8=";
+    hash = "sha256-lK+M2q9WjRX2Ckdoc44v96AxQ224DO/U51cGQ4ePlgM=";
   };
 
   frontend = buildNpmPackage {
@@ -23,7 +23,7 @@ let
     sourceRoot = "${src.name}/frontend";
     nodejs = nodejs_24;
     npmDepsFetcherVersion = 2;
-    npmDepsHash = "sha256-cKxoG7BYdULz7GbKXvL5qbryBLN4OlN8wYS2axsLEAI=";
+    npmDepsHash = "sha256-Ux5o+e1kcEs2jB4chS1Fr2TIaKWMpKkYAvEF0gT82oc=";
     env.npm_config_engine_strict = "false";
 
     installPhase = ''
