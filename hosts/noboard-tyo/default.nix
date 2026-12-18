@@ -6,6 +6,7 @@
     ./services/phantun.nix
     ./services/ranet-n1.nix
     ./services/twitter-likes.nix
+    ./services/pixiv-bookmarks.nix
   ];
   my.networking.static = {
     enable = true;

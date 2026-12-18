@@ -6,10 +6,10 @@
 
 let
   pname = "alma";
-  version = "0.4.2802";
+  version = "0.4.2803";
   src = fetchurl {
     url = "https://github.com/yetone/alma-releases/releases/download/v${version}/alma-${version}-linux-x86_64.AppImage";
-    hash = "sha256-SKD1ohgxzpXo4Qk3pQhfg0lJsui6jswLI99QWG6g+d8=";
+    hash = "sha256-+j5ENpq+MuDKgVNTDp3kKT19XOm1CDhcIudX7buTzSU=";
   };
   extracted = appimageTools.extract { inherit pname version src; };
 in
