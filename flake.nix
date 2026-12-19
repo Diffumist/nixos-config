@@ -19,18 +19,9 @@
     flake-parts.url = "github:hercules-ci/flake-parts";
     nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
     preservation.url = "github:nix-community/preservation/main";
-    git-hooks-nix = {
-      url = "github:cachix/git-hooks.nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    home-manager = {
-      url = "github:nix-community/home-manager";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    disko = {
-      url = "github:nix-community/disko/latest";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    git-hooks-nix.url = "github:cachix/git-hooks.nix";
+    home-manager.url = "github:nix-community/home-manager";
+    disko.url = "github:nix-community/disko/latest";
     colmena = {
       url = "github:nix-community/colmena";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -42,33 +33,12 @@
     iets.url = "github:numtide/iets";
     jail-nix.url = "sourcehut:~alexdavid/jail.nix";
     nur-xddxdd.url = "github:xddxdd/nur-packages";
-    nix-alien.url = "github:thiagokokada/nix-alien";
-    rimsort.url = "github:RimSort/RimSort";
     bootvine.url = "git+https://codeberg.org/wvhulle/bootvine";
-    # nix-vscode-extensions = {
-    #   url = "github:nix-community/nix-vscode-extensions";
-    #   inputs.nixpkgs.follows = "nixpkgs";
-    # };
-    nix-index-database = {
-      url = "github:nix-community/nix-index-database";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    gaze = {
-      url = "github:GunduLabs/gaze";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    nix-dn42 = {
-      url = "git+https://git.418.cat/DiftFork/nix-dn42.git?ref=sing-tun";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    autopeer = {
-      url = "git+https://git.418.cat/DiftLab/e-peering.git";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    secretspec-nix = {
-      url = "git+https://git.418.cat/DiftLab/secretspec-nix.git";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    gaze.url = "github:GunduLabs/gaze";
+    nix-index-database.url = "github:nix-community/nix-index-database";
+    nix-dn42.url = "git+https://git.418.cat/DiftFork/nix-dn42.git?ref=sing-tun";
+    autopeer.url = "git+https://git.418.cat/DiftLab/e-peering.git";
+    secretspec-nix.url = "git+https://git.418.cat/DiftLab/secretspec-nix.git";
     dn42-registry = {
       url = "git+https://git.418.cat/DiftFork/registry.git";
       flake = false;
@@ -98,7 +68,7 @@
             overlays = [ self.overlays.default ];
           };
           localPackages = import ./pkgs { lib = nixpkgs.lib; };
-          localPackageSet = nixpkgs.lib.genAttrs localPackages.packageNames (name: pkgs.${name});
+          localPackageSet = nixpkgs.lib.getAttrs localPackages.packageNames pkgs;
           availableLocalPackages = nixpkgs.lib.filterAttrs (
             _: package: nixpkgs.lib.meta.availableOn pkgs.stdenv.hostPlatform package
           ) localPackageSet;
@@ -158,7 +128,7 @@
                 secretspec
                 bashInteractive
                 updatePackageHashes
-                inputs.secretspec-nix.packages.${system}.secretspec-push
+                (pkgs.callPackage "${inputs.secretspec-nix}/nix/secretspec-push.nix" { })
                 inputs.colmena.packages.${system}.colmena
               ]
               ++ config.pre-commit.settings.enabledPackages;
@@ -173,7 +143,7 @@
           hostOutputs = import ./hosts { inherit inputs self; };
         in
         {
-          overlays.default = import ./overlay inputs;
+          overlays.default = import ./overlay;
           inherit (hostOutputs) colmena nixosConfigurations;
           colmenaHive = inputs.colmena.lib.makeHive hostOutputs.colmena;
           lib.ciHostNames = hostOutputs.ciHostNames;

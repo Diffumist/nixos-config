@@ -70,8 +70,8 @@
     # CLI
     fff
     mosh
+    weavon
     sing-box
-    nix-alien
     steam-run
     mitmproxy
     microfetch
@@ -131,7 +131,6 @@
     # GUI
     qq
     pail
-    alma
     winc
     pods
     tuba

@@ -19,7 +19,6 @@ let
     )
     ++ lib.optionals (hasRole "desktop" host) [
       inputs.nur-xddxdd.overlays.default
-      inputs.nix-alien.overlays.default
       inputs.nix-cachyos-kernel.overlays.pinned
       # inputs.nix-vscode-extensions.overlays.default
     ]
@@ -333,7 +332,7 @@ let
   };
 
   mkHostModules =
-    name: host:
+    host:
     [
       "${self}/modules/system/hostname.nix"
       "${self}/modules/system/used-ports.nix"
@@ -367,18 +366,15 @@ let
 
   mkHost =
     name: host:
-    let
-      pkgs = mkPkgs host;
-    in
     lib.nixosSystem {
-      inherit pkgs;
-      system = host.system;
-      modules = mkHostModules name host;
+      pkgs = mkPkgs host;
+      inherit (host) system;
+      modules = mkHostModules host;
       specialArgs = specialArgsFor name host;
     };
 
   mkColmenaNode = name: host: {
-    imports = mkHostModules name host ++ [
+    imports = mkHostModules host ++ [
       (
         { config, ... }:
         lib.mkIf (config.secretspec.enable or false && config.secretspec.secrets != { }) {
@@ -423,7 +419,7 @@ let
           system = defaultSystem;
           roles = [ ];
         };
-        nodeNixpkgs = lib.mapAttrs (_: host: mkPkgs host) selectedHosts;
+        nodeNixpkgs = lib.mapAttrs (_: mkPkgs) selectedHosts;
         specialArgs = {
           inherit inputs self;
         };

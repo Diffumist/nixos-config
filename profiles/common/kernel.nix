@@ -56,6 +56,7 @@
     "fs.protected_regular" = 2;
     # --- Memory Management (VM) ---
     "vm.swappiness" = 10;
+    "vm.page-cluster" = 0;
     "vm.mmap_rnd_bits" = 32;
     "vm.mmap_rnd_compat_bits" = 16;
     "vm.unprivileged_userfaultfd" = 0;

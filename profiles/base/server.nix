@@ -66,7 +66,7 @@
       enable = true;
       shellInit = ''
         if [[ $- == *i* && -z $SSH_MCP ]]; then
-          enable -f ${pkgs.flyline}/lib/bash/libflyline.so flyline
+          enable -f ${pkgs.flyline}/lib/libflyline.so flyline
         fi
       '';
     };

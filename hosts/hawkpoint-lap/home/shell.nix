@@ -35,11 +35,12 @@
     bash = {
       enable = false;
       initExtra = ''
-        enable -f ${pkgs.flyline}/lib/bash/libflyline.so flyline
+        enable -f ${pkgs.flyline}/lib/libflyline.so flyline
       '';
     };
     fish = {
       enable = true;
+      shellAbbrs.nix-alien = "nix run github:thiagokokada/nix-alien --";
       shellInit = ''
         set -g fish_greeting
         complete -c sops-flake -f -a '(__sops_flake_hosts)'

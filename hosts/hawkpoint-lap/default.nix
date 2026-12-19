@@ -196,7 +196,7 @@ in
     duf
     xsz
     dua
-    # lstr
+    lstr
     tokei
     rclone
     binutils
@@ -204,6 +204,7 @@ in
     pciutils
     dnscontrol
     libarchive
+    wl-clipboard
     # GUI
     loupe
     glib

@@ -41,6 +41,13 @@ rustPlatform.buildRustPackage (finalAttrs: {
     "--bins"
   ];
 
+  # These tests check every ancestor of a temporary program, including /
+  # which can appear owned by nobody in the Linux Nix sandbox.
+  checkFlags = lib.optionals stdenv.hostPlatform.isLinux [
+    "--skip=native::trust::tests::the_guard_checks_the_bytes_that_the_caller_runs_and_not_the_file"
+    "--skip=native::trust::tests::the_rule_check_of_a_program_comes_before_its_hash"
+  ];
+
   meta = {
     description = "Drop-in Pandoc 3.13 replacement in safe Rust";
     homepage = "https://weavon.org";

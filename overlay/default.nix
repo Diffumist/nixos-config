@@ -1,4 +1,4 @@
-inputs: final: prev:
+final: prev:
 let
   inherit (prev) lib;
   localPackages = import ../pkgs { inherit lib; };
@@ -6,19 +6,6 @@ let
 in
 importedPkgs
 // {
-  devin-cli = prev.devin-cli.overrideAttrs (
-    finalAttrs: oldAttrs: {
-      version = "3000.14.30821";
-      src = final.fetchurl {
-        url = lib.replaceStrings [ oldAttrs.version ] [ finalAttrs.version ] oldAttrs.src.url;
-        hash =
-          {
-            x86_64-linux = "sha256-TcQ+PkOIus5g/iqoAQy7OZQC5ySJLXF1hFsc3vAOfds=";
-          }
-          .${final.stdenv.hostPlatform.system};
-      };
-    }
-  );
   nix-update = prev.nix-update.overrideAttrs (oldAttrs: {
     patches =
       (oldAttrs.patches or [ ])
@@ -74,5 +61,4 @@ importedPkgs
     '';
     inherit (prev.adwsteamgtk) meta;
   };
-  rimsort = inputs.rimsort.packages.${prev.stdenv.hostPlatform.system}.rimsort;
 }

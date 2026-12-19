@@ -1,19 +1,13 @@
-{
-  lib,
-  pkgsDir ? ./.,
-}:
+{ lib }:
 
 let
-  packageDirs = lib.filterAttrs (_: ty: ty == "directory") (builtins.readDir pkgsDir);
+  packageDirs = lib.filterAttrs (_: ty: ty == "directory") (builtins.readDir ./.);
   packageNames = lib.attrNames packageDirs;
   updateablePackageNames = [
-    "acp-ant"
-    "alma"
     "apple-emoji-font"
     "cargo-ftp"
     "cloudflare-ip-ranges"
     "concord"
-    "flyline"
     "kikoto"
     "komari-monitor"
     "magpie"
@@ -37,5 +31,5 @@ let
 in
 {
   inherit packageNames updateablePackageNames;
-  fromPkgs = pkgs: lib.genAttrs packageNames (name: pkgs.callPackage (pkgsDir + "/${name}") { });
+  fromPkgs = pkgs: lib.genAttrs packageNames (name: pkgs.callPackage ./${name} { });
 }

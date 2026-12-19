@@ -188,15 +188,12 @@ in
     github-mcp-server
     llm-agents.agent-browser
     # agent TUI / CLI
-    devin-cli
     google-colab-cli
     llm-agents.pi
     llm-agents.rtk
     llm-agents.codex
     llm-agents.herdr
-    llm-agents.crush
     llm-agents.opencode2
-    llm-agents.herdr-app
     llm-agents.codex-auth
     llm-agents.paseo-desktop
   ];
