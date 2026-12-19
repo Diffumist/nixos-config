@@ -39,6 +39,15 @@ importedPkgs
         --replace-fail "Exec=wemeet" "Exec=wemeet-xwayland"
     '';
   });
+  # Decouple SPICE/GTK GL presentation from virtio-gpu renderer blocking (Venera).
+  qemu_kvm = prev.qemu_kvm.overrideAttrs (oldAttrs: {
+    patches = (oldAttrs.patches or [ ]) ++ [
+      (prev.fetchpatch2 {
+        url = "https://github.com/arehnman/yttrium-qemu/commit/cf3bba5c26df3ad912c29b71dd0bf5d3f6d6b652.patch";
+        hash = "sha256-WyQgiTz6YRSZWA7naAI54A6xQG0CH3I/8ac/hdztmhk=";
+      })
+    ];
+  });
   android-tools = final.symlinkJoin {
     name = "android-tools-${prev.android-tools.version}";
     paths = [ prev.android-tools ];

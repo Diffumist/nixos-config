@@ -90,6 +90,20 @@ in
   };
 
   virtualisation = {
+    libvirtd = {
+      enable = true;
+      qemu = {
+        package = pkgs.qemu_kvm;
+        swtpm.enable = true;
+        vhostUserPackages = [ pkgs.virtiofsd ];
+        # Venera's virtio-gpu Venus spawns a virglrenderer render server that calls setpgid;
+        # libvirt's default seccomp sandbox kills it and leaves the guest black.
+        verbatimConfig = ''
+          namespaces = []
+          seccomp_sandbox = 0
+        '';
+      };
+    };
     podman = {
       enable = true;
       dockerCompat = true;
@@ -143,6 +157,8 @@ in
     extraGroups = [
       "wheel"
       "podman"
+      "kvm"
+      "libvirtd"
       "greeter"
       "storage"
       "networkmanager"
@@ -224,6 +240,7 @@ in
   ];
 
   programs = {
+    virt-manager.enable = true;
     nix-ld.enable = true;
     nexttrace.enable = true;
     fish = {
@@ -301,12 +318,14 @@ in
     ExecStart = lib.mkForce "${lib.getExe pkgs.mihomo-ebpf} -d /var/lib/mihomo -f \${CREDENTIALS_DIRECTORY}/config.yaml -ext-ui ${pkgs.metacubexd}";
     AmbientCapabilities = lib.mkAfter [
       "CAP_BPF"
+      "CAP_DAC_OVERRIDE"
       "CAP_NET_ADMIN"
       "CAP_NET_RAW"
       "CAP_SYS_ADMIN"
     ];
     CapabilityBoundingSet = lib.mkAfter [
       "CAP_BPF"
+      "CAP_DAC_OVERRIDE"
       "CAP_NET_ADMIN"
       "CAP_NET_RAW"
       "CAP_SYS_ADMIN"
@@ -314,6 +333,7 @@ in
     LimitMEMLOCK = "infinity";
     PrivateMounts = lib.mkForce false;
     PrivateUsers = lib.mkForce false;
+    ProcSubset = lib.mkForce "all";
     ProtectControlGroups = lib.mkForce false;
     ProtectKernelTunables = lib.mkForce false;
     RestrictAddressFamilies = lib.mkForce "AF_UNIX AF_INET AF_INET6 AF_NETLINK AF_PACKET";
