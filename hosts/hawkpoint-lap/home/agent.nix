@@ -82,6 +82,14 @@ let
     // lib.optionalAttrs (name == "ssh") {
       env_vars = [ "SSH_AUTH_SOCK" ];
     }
+    // lib.optionalAttrs (name == "wayland-mcp") {
+      env_vars = [
+        "WAYLAND_DISPLAY"
+        "XDG_RUNTIME_DIR"
+        "NIRI_SOCKET"
+        "DBUS_SESSION_BUS_ADDRESS"
+      ];
+    }
   ) config.programs.mcp.servers;
 
   codexMcpSettings = tomlFormat.generate "codex-mcp.toml" {
@@ -103,6 +111,9 @@ in
       };
       context7 = {
         command = lib.getExe pkgs.context7-mcp;
+      };
+      wayland-mcp = {
+        command = lib.getExe pkgs.wayland-mcp;
       };
     };
   };
@@ -126,6 +137,11 @@ in
     mcpServers.ssh.args = [ ];
     context.AGENTS = baseAgentRulesPath;
   };
+
+  dconf.settings."org/gnome/desktop/interface".toolkit-accessibility = true;
+
+  home.file.".agents/skills/niri".source = ./agents/skills/niri;
+  xdg.configFile."claude/skills/niri".source = ./agents/skills/niri;
 
   xdg.dataFile = {
     "codex/writer.md".source = ./agents/rules/writer.md;
@@ -168,6 +184,7 @@ in
     ssh-mcp
     sshMcpWrapper
     context7-mcp
+    wayland-mcp
     github-mcp-server
     llm-agents.agent-browser
     # agent TUI / CLI

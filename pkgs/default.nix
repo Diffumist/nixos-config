@@ -29,6 +29,7 @@ let
     "tailremote"
     "tel42verifier"
     "termgram"
+    "wayland-mcp"
     "weavon"
     "winc"
     "xsz"

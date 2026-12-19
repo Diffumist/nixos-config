@@ -40,6 +40,7 @@ Before adding complexity for a speculative or vanishingly unlikely race or secur
 
 ## 本机特殊要求
 
+- 操作本机原生 GUI 应用时，优先使用 `niri` 技能和 `wayland-mcp`。通过 Niri IPC 定位窗口，按需聚焦。优先通过 AT-SPI 读取和操作控件，必要时用截图定位并模拟键鼠，操作后验证结果。纯网页操作优先使用浏览器工具。
 - 远程主机 SSH 操作（命令执行、交互终端、文件读写与上传下载）优先使用 `ssh` MCP；仅在需要 `rsync` 等 MCP 不支持的 CLI 场景，且在 Codex 里调用原生 `ssh`/`scp`/`rsync` 时，才将 `~/.ssh/config` symlink 复制为临时实体文件（`tmp=$(mktemp); cp -L ~/.ssh/config "$tmp"; chmod 600 "$tmp"`）并配合 `-F "$tmp"` 使用
 - agent-browser 本身正常，但不能在默认沙箱里启动；经授权在沙箱外运行后可以使用
 - 在本机执行命令时发生局部故障后，先通知用户并恢复原流程，不要耍聪明重构原流程

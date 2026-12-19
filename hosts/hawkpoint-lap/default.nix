@@ -188,6 +188,7 @@ in
       "org.freedesktop.impl.portal.Secret" = [ "gnome-keyring" ];
     };
   };
+  services.gnome.at-spi2-core.enable = true;
   services.gnome.gnome-keyring.enable = true;
   services.envfs.enable = true;
   environment.systemPackages = with pkgs; [
