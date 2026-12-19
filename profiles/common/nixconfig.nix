@@ -15,7 +15,7 @@
       ];
       extra-substituters = [
         "https://attic.diffumist.me/nixos-config"
-        "https://cache.numtide.com"
+        "https://cache.numtide.com?priority=50"
         "https://cache.lantian.pub/lantian"
       ];
       extra-trusted-public-keys = [

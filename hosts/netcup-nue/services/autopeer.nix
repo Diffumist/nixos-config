@@ -80,6 +80,7 @@ in
         {
           inherit name manual;
           inherit (node)
+            id
             location
             provider
             capacity

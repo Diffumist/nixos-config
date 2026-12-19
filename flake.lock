@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797417672,
-        "narHash": "sha256-PECMjdCMYTc2gWB4bLkswyp1OMcNqFKpoykfGLuBjiI=",
+        "lastModified": 1797606477,
+        "narHash": "sha256-UGKGRs745FRW7yKHW4czey3jstBOWXa9fATiDPtHdGs=",
         "ref": "refs/heads/main",
-        "rev": "6a59746e04deef9d97a7846d535b4fe11aed410e",
-        "revCount": 30,
+        "rev": "b52897a9c654c8a92ba944e7f0561a83043fdb8a",
+        "revCount": 31,
         "type": "git",
         "url": "https://git.418.cat/DiftLab/e-peering.git"
       },

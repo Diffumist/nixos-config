@@ -1,6 +1,7 @@
 {
   imports = [
     ./boot.nix
+    ./services/lms.nix
   ];
 
   my.networking.static = {
