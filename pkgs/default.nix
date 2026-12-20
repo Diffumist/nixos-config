@@ -13,6 +13,8 @@ let
     "magpie"
     "mayoi"
     "monbooru"
+    "monitor-agent"
+    "monitor-hub"
     "monworker"
     "mygo-music"
     "pail"
