@@ -1,13 +1,11 @@
 {
-  config,
-  hostName,
   lib,
   pkgs,
   ...
 }:
 let
+  domain = "kikoto.503418.xyz";
   port = 7659;
-  ranet = config.my.services.ranet.nodes.${hostName};
   storageDir = "/persist/var/storage/kikoto";
   dataDir = "${storageDir}/data";
   recordDir = "${storageDir}/record";
@@ -34,21 +32,17 @@ in
   systemd.services.kikoto = {
     description = "Kikoto audio library and web player";
     wantedBy = [ "multi-user.target" ];
-    after = [
-      "network-online.target"
-      "ranet-ready.service"
-    ];
-    wants = [
-      "network-online.target"
-      "ranet-ready.service"
-    ];
+    after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
     environment = {
-      KIKOTO_HTTP_ADDR = "[::]:${toString port}";
+      KIKOTO_HTTP_ADDR = "127.0.0.1:${toString port}";
       KIKOTO_DB_PATH = "/var/lib/kikoto/kikoto.db";
       KIKOTO_DATA_ROOT = dataDir;
       KIKOTO_RECORD_ROOT = recordDir;
       KIKOTO_CACHE_ROOT = cacheDir;
       KIKOTO_MODE = "production";
+      KIKOTO_SESSION_COOKIE_SECURE = "true";
+      KIKOTO_TRUSTED_PROXIES = "127.0.0.1,::1";
     };
     serviceConfig = {
       Type = "simple";
@@ -68,9 +62,15 @@ in
     };
   };
 
-  networking.firewall.extraInputRules = ''
-    iifname "ranet-*" ip saddr 10.203.0.0/24 ip daddr ${ranet.ipv4} tcp dport ${toString port} accept
-    iifname "ranet-*" ip6 saddr fd42:203::/64 ip6 daddr ${ranet.ipv6} tcp dport ${toString port} accept
+  my.services.caddy = {
+    enable = true;
+    virtualHosts.${domain} = {
+      useCloudflareACME = true;
+      ranetOnly = true;
+    };
+  };
+  services.caddy.virtualHosts.${domain}.extraConfig = ''
+    reverse_proxy 127.0.0.1:${toString port}
   '';
 
   my.networking.usedTCPPorts.kikoto = port;

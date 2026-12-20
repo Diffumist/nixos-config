@@ -8,6 +8,7 @@ let
     "cargo-ftp"
     "cloudflare-ip-ranges"
     "concord"
+    "grok2api"
     "kikoto"
     "komari-monitor"
     "magpie"

@@ -1,4 +1,6 @@
 {
+  imports = [ ./services/grok2api.nix ];
+
   my.hardware.ephemeralBtrfs.device = "/dev/vda";
 
   my.networking.static = {
@@ -14,5 +16,6 @@
   my.services.sing-box = {
     enable = true;
     domain = "watch-revoke-undermine-caravan.503418.xyz";
+    port = 8443;
   };
 }

@@ -250,7 +250,7 @@ in
         {
           name = "Kikoto";
           group = "Media";
-          url = "http://${ranetNodes.liteserver-ams.ipv4}:7659/";
+          url = "https://kikoto.503418.xyz/";
         }
         {
           name = "Flap Damping";
