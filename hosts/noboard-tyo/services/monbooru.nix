@@ -6,6 +6,7 @@
   ...
 }:
 let
+  domain = "booru.503418.xyz";
   port = 8455;
   address = config.my.services.ranet.nodes.${hostName}.ipv4;
   initialConfig = pkgs.writeText "monbooru.toml" ''
@@ -13,11 +14,14 @@ let
 
     [[galleries]]
     name = "favorites"
-    gallery_path = "/gallery"
+    gallery_path = "/var/lib/dufs"
 
     [paths]
     data_path = "/var/lib/monbooru/data"
     model_path = "/var/lib/monbooru/models"
+
+    [schedule]
+    run_auto_taggers = true
   '';
 in
 {
@@ -29,7 +33,7 @@ in
     path = [ pkgs.ffmpeg-headless ];
     environment = {
       MONBOORU_SERVER_BIND_ADDRESS = "${address}:${toString port}";
-      MONBOORU_SERVER_BASE_URL = "http://${address}:${toString port}";
+      MONBOORU_SERVER_BASE_URL = "https://${domain}";
       GOMEMLIMIT = "512MiB";
     };
     preStart = ''
@@ -39,19 +43,29 @@ in
     '';
     serviceConfig = {
       DynamicUser = true;
-      StateDirectory = "monbooru";
-      WorkingDirectory = "/var/lib/monbooru";
-      # Dufs uses id-mapped storage. Its files belong to nobody:nogroup on the host.
-      SupplementaryGroups = [ "nogroup" ];
-      BindReadOnlyPaths = [
-        "/var/lib/private/dufs/twitter:/gallery/twitter"
-        "/var/lib/private/dufs/pixiv:/gallery/pixiv"
+      User = "dufs";
+      StateDirectory = [
+        "dufs"
+        "monbooru"
       ];
+      WorkingDirectory = "/var/lib/monbooru";
+      UMask = "0027";
       ExecStart = "${pkgs.monbooru}/bin/monbooru";
       Restart = "on-failure";
       RestartSec = "5s";
     };
   };
+
+  my.services.caddy = {
+    enable = true;
+    virtualHosts.${domain} = {
+      useCloudflareACME = true;
+      ranetOnly = true;
+    };
+  };
+  services.caddy.virtualHosts.${domain}.extraConfig = ''
+    reverse_proxy ${address}:${toString port}
+  '';
 
   networking.firewall.extraInputRules = ''
     iifname "ranet-*" ip saddr 10.203.0.0/24 ip daddr ${address} tcp dport ${toString port} accept
