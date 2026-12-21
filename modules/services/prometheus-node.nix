@@ -57,6 +57,13 @@ in
         "--collector.uname"
         "--collector.os"
         "--collector.pressure"
+        "--collector.timex"
+        "--collector.btrfs"
+        "--collector.xfrm"
+        "--collector.softnet"
+        "--collector.systemd"
+        "--collector.systemd.unit-include=.+\\.service$"
+        "--collector.systemd.enable-restarts-metrics"
         "--collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run|var/lib/docker/.+|var/lib/kubelet/.+)($|/)"
         "--collector.diskstats.device-exclude=^(loop|ram|fd|sr|dm-).*"
       ]
@@ -74,9 +81,14 @@ in
     ) cfg.textfiles;
 
     my.systemd.harden = [ "prometheus-node-exporter" ];
-    # Node exporter reads system-wide /proc files (stat, meminfo, net, diskstats, pressure).
+    # Node exporter reads /proc, /sys/fs/btrfs, and calls adjtimex() for --collector.timex.
     systemd.services.prometheus-node-exporter.serviceConfig = {
       ProcSubset = "all";
+      SystemCallFilter = [
+        "@system-service"
+        "~@clock @cpu-emulation @debug @module @mount @obsolete @privileged @raw-io @reboot @swap"
+        "adjtimex clock_adjtime"
+      ];
     }
     // lib.optionalAttrs (cfg.listenAddress == "127.0.0.1") {
       IPAddressDeny = "any";
@@ -84,6 +96,7 @@ in
       RestrictAddressFamilies = lib.mkForce [
         "AF_NETLINK"
         "AF_INET"
+        "AF_UNIX"
       ];
     };
 

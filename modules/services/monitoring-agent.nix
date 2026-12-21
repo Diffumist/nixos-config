@@ -176,6 +176,16 @@ in
                 };
               }
             ];
+            metric_relabel_configs = [
+              {
+                source_labels = [
+                  "__name__"
+                  "state"
+                ];
+                regex = "node_systemd_unit_state;(activating|deactivating|inactive)";
+                action = "drop";
+              }
+            ];
           }
           {
             job_name = "integrations/ranet_tripwire";

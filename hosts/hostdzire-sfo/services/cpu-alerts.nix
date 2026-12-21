@@ -1,5 +1,10 @@
-{ config, ... }:
+{ config, lib, ... }:
 let
+  criticalSystemdServices = [
+    "loki"
+    "gatus"
+    "alloy"
+  ];
   mkTripwireReceiver =
     {
       name,
@@ -65,6 +70,58 @@ in
             '';
             for = "10m";
             annotations.summary = ''CPU steal {{ printf "%.1f" $value }}%'';
+          }
+        ];
+      }
+      {
+        name = "fleet-systemd";
+        interval = "30s";
+        rules = [
+          {
+            alert = "SystemdServiceFailed";
+            expr = ''node_systemd_unit_state{job="integrations/node_exporter",state="failed"} == 1'';
+            for = "2m";
+            keep_firing_for = "5m";
+            annotations.summary = "systemd 服务失败";
+          }
+          {
+            alert = "SystemdServiceNotActive";
+            expr = ''node_systemd_unit_state{job="integrations/node_exporter",name=~"(${lib.concatStringsSep "|" criticalSystemdServices})\\.service",state="active"} == 0'';
+            for = "3m";
+            annotations.summary = "关键 systemd 服务未运行";
+          }
+          {
+            alert = "SystemdServiceRestarting";
+            expr = ''increase(node_systemd_service_restart_total{job="integrations/node_exporter"}[15m]) >= 3'';
+            for = "3m";
+            annotations.summary = ''15m 内自动重启 {{ printf "%.0f" $value }} 次'';
+          }
+        ];
+      }
+      {
+        name = "fleet-host";
+        interval = "30s";
+        rules = [
+          {
+            alert = "HostDiskSpaceLow";
+            expr = ''
+              100 * min by (instance, device) (
+                node_filesystem_avail_bytes{job="integrations/node_exporter",fstype!~"tmpfs|overlay|squashfs|ramfs|nsfs|fuse\\..*",device!=""}
+                / node_filesystem_size_bytes{job="integrations/node_exporter",fstype!~"tmpfs|overlay|squashfs|ramfs|nsfs|fuse\\..*",device!=""}
+                and on (instance, device, mountpoint) node_filesystem_readonly{job="integrations/node_exporter"} == 0
+              ) < 10
+            '';
+            for = "10m";
+            annotations.summary = ''可用空间仅剩 {{ printf "%.1f" $value }}%'';
+          }
+          {
+            alert = "HostClockNotSynced";
+            expr = ''
+              node_timex_sync_status{job="integrations/node_exporter"} == 0
+              or abs(node_timex_offset_seconds{job="integrations/node_exporter"}) > 0.5
+            '';
+            for = "15m";
+            annotations.summary = "系统时钟未同步或偏移超过 0.5s";
           }
         ];
       }
@@ -152,6 +209,8 @@ in
         group_by = [
           "instance"
           "alertname"
+          "name"
+          "device"
         ];
         routes = [
           {
@@ -196,6 +255,22 @@ in
             "src"
           ];
         }
+        {
+          source_matchers = [ ''alertname="SystemdServiceFailed"'' ];
+          target_matchers = [ ''alertname=~"SystemdServiceNotActive|SystemdServiceRestarting"'' ];
+          equal = [
+            "instance"
+            "name"
+          ];
+        }
+        {
+          source_matchers = [ ''alertname="SystemdServiceRestarting"'' ];
+          target_matchers = [ ''alertname="SystemdServiceNotActive"'' ];
+          equal = [
+            "instance"
+            "name"
+          ];
+        }
       ];
       receivers = [
         {
@@ -209,10 +284,9 @@ in
                 topic = "in-svc";
                 tags = [
                   "alertmanager"
-                  "fleet-cpu"
                 ];
                 title = ''{{ if eq .Status "firing" }}告警{{ else }}恢复{{ end }} · {{ .GroupLabels.instance }}'';
-                message = ''{{ .GroupLabels.alertname }}{{ if eq .Status "firing" }} · {{ .CommonAnnotations.summary }}{{ end }}'';
+                message = ''{{ .GroupLabels.alertname }}{{ if .GroupLabels.name }} · {{ .GroupLabels.name }}{{ end }}{{ if .GroupLabels.device }} · {{ .GroupLabels.device }}{{ end }}{{ if eq .Status "firing" }} · {{ .CommonAnnotations.summary }}{{ end }}'';
               };
             }
           ];
