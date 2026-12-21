@@ -188,6 +188,7 @@ in
     github-mcp-server
     llm-agents.agent-browser
     # agent TUI / CLI
+    alint
     google-colab-cli
     llm-agents.pi
     llm-agents.rtk

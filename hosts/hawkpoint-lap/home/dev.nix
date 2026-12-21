@@ -306,8 +306,11 @@ in
     git = {
       enable = true;
       ignores = [
-        ".vscode"
+        ".alint/"
+        ".alintcache"
         ".DS_store"
+        ".vscode"
+        "alint.config.toml"
         "docs/ai/"
       ];
       settings = {

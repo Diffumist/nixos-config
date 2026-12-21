@@ -17,6 +17,7 @@
   libsoup_3,
   libx11,
   makeWrapper,
+  nix-update-script,
   pango,
   stdenv,
   wayland,
@@ -95,6 +96,11 @@ stdenv.mkDerivation {
       "''${gappsWrapperArgs[@]}" \
       --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath runtimeLibs}"
   '';
+
+  passthru.nixUpdateUseUpdateScript = true;
+  passthru.updateScript = nix-update-script {
+    extraArgs = [ "--use-github-releases" ];
+  };
 
   meta = {
     description = "Native desktop SSH and SFTP client with terminal, file management, and AI assistance";

@@ -6,7 +6,7 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "concord";
-  version = "0.1.0+3";
+  version = "0.1.1+3";
 
   src = fetchurl {
     url = "https://github.com/concord-net/concord/releases/download/v${finalAttrs.version}/concord-v${
@@ -14,7 +14,7 @@ stdenv.mkDerivation (finalAttrs: {
     }-${stdenv.hostPlatform.parsed.cpu.name}-unknown-linux-gnu.tar.gz";
     hash =
       {
-        x86_64-linux = "sha256-fw6Jh2fsEm1Au2c7I/nBIlv1iu6JHGr9hDMx+Hu7DSA=";
+        x86_64-linux = "sha256-JxW8aGUaxUSwL12MEMn8SurCLNGgJKA2fib45INhSBE=";
         aarch64-linux = "sha256-1aq46IW9+flcTgyuwSpfepGIIhy87+G8tAGKN8KnJRw=";
       }
       .${stdenv.hostPlatform.system};
