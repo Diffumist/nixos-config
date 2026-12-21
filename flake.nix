@@ -72,35 +72,6 @@
           availableLocalPackages = nixpkgs.lib.filterAttrs (
             _: package: nixpkgs.lib.meta.availableOn pkgs.stdenv.hostPlatform package
           ) localPackageSet;
-          updatePackage =
-            package:
-            let
-              useUpdateScript = localPackageSet.${package}.nixUpdateUseUpdateScript or false;
-              updateScriptFlag = nixpkgs.lib.optionalString useUpdateScript "--use-update-script";
-            in
-            ''
-              echo "==> ${package}"
-              # Why: a broken update must not stop the other packages or stay in the tree;
-              # local edits are only kept out of the rollback, never discarded.
-              dirty="$(git status --porcelain -- pkgs/${package})"
-              if ! nix-update --flake ${updateScriptFlag} "$@" ${nixpkgs.lib.escapeShellArg package} \
-                || ! nix eval --raw .#${package}.drvPath > /dev/null; then
-                failed+=(${package})
-                [[ -n "$dirty" ]] || git checkout -- pkgs/${package}
-              fi
-            '';
-          updatePackageHashes = pkgs.writeShellApplication {
-            name = "nix-update-hashes";
-            runtimeInputs = [ pkgs.nix-update ];
-            text = ''
-              failed=()
-              ${nixpkgs.lib.concatMapStrings updatePackage localPackages.updateablePackageNames}
-              if [[ ''${#failed[@]} -gt 0 ]]; then
-                echo "Failed to update: ''${failed[*]}" >&2
-                exit 1
-              fi
-            '';
-          };
         in
         {
           pre-commit.settings = {
@@ -124,10 +95,9 @@
                 age
                 sops
                 ninja
-                nix-update
+                nix-enkidu
                 secretspec
                 bashInteractive
-                updatePackageHashes
                 (pkgs.callPackage "${inputs.secretspec-nix}/nix/secretspec-push.nix" { })
                 inputs.colmena.packages.${system}.colmena
               ]

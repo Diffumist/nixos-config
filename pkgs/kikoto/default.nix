@@ -1,21 +1,15 @@
 {
   buildGo126Module,
   buildNpmPackage,
-  fetchFromGitHub,
   ffmpeg,
   lib,
   makeWrapper,
   nodejs_24,
+  pin,
 }:
 
 let
-  version = "0.13.0";
-  src = fetchFromGitHub {
-    owner = "yexca";
-    repo = "kikoto";
-    tag = "v${version}";
-    hash = "sha256-lK+M2q9WjRX2Ckdoc44v96AxQ224DO/U51cGQ4ePlgM=";
-  };
+  inherit (pin) version src;
 
   frontend = buildNpmPackage {
     pname = "kikoto-frontend";
@@ -23,7 +17,7 @@ let
     sourceRoot = "${src.name}/frontend";
     nodejs = nodejs_24;
     npmDepsFetcherVersion = 2;
-    npmDepsHash = "sha256-Ux5o+e1kcEs2jB4chS1Fr2TIaKWMpKkYAvEF0gT82oc=";
+    npmDepsHash = pin.hashes.npmDeps;
     env.npm_config_engine_strict = "false";
 
     installPhase = ''
@@ -38,7 +32,7 @@ buildGo126Module {
   inherit version src;
   modRoot = "backend";
   subPackages = [ "cmd/kikoto" ];
-  vendorHash = "sha256-qbDmhrsYj1y+jeTrkuonNgxsYeNKLAdhzQPPGJGWMvg=";
+  vendorHash = pin.hashes.vendorHash;
   env.CGO_ENABLED = 0;
   ldflags = [
     "-s"

@@ -13,6 +13,7 @@
   libX11,
   libsoup_3,
   makeDesktopItem,
+  pin,
   stdenvNoCC,
   wayland,
   webkitgtk_4_1,
@@ -34,23 +35,9 @@ let
 in
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "magpie";
-  version = "0.1.7036";
+  inherit (pin) version;
 
-  src = fetchurl {
-    url = "https://github.com/yetone/magpie-releases/releases/download/v${finalAttrs.version}/magpie-linux-${
-      {
-        x86_64-linux = "amd64";
-        aarch64-linux = "arm64";
-      }
-      .${stdenvNoCC.hostPlatform.system}
-    }";
-    hash =
-      {
-        x86_64-linux = "sha256-k0TyEulMhGM8tY8QM46iYN6uBreymsZJRCpz5iPRptk=";
-        aarch64-linux = "sha256-F0RYbDk4hsZ8JhW1uvXNukZj6F1YP9F1nZY0XEpTZPk=";
-      }
-      .${stdenvNoCC.hostPlatform.system};
-  };
+  src = pin.sources.${stdenvNoCC.hostPlatform.system};
 
   nativeBuildInputs = [
     autoPatchelfHook

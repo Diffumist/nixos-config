@@ -1,20 +1,13 @@
 {
   buildGoModule,
-  fetchFromGitHub,
   lib,
+  pin,
 }:
 
 buildGoModule (finalAttrs: {
   pname = "monbooru";
-  version = "1.25.1";
-
-  src = fetchFromGitHub {
-    owner = "monbooru";
-    repo = "monbooru";
-    tag = "v${finalAttrs.version}";
-    hash = "sha256-AIiIVaKw1VRRTWLYvaBQSdM31P69QCX0f5omlylI65M=";
-  };
-  vendorHash = "sha256-7529npSBAB8bgDDCYzfnwHbQthx8ZxF0LN3v83cOaFQ=";
+  inherit (pin) version src;
+  vendorHash = pin.hashes.vendorHash;
   subPackages = [ "cmd/monbooru" ];
   env.CGO_ENABLED = 0;
   ldflags = [

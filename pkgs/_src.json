@@ -1,0 +1,341 @@
+{
+  "schemaVersion": 1,
+  "packages": {
+    "alint": {
+      "version": "0.10.0",
+      "src": {
+        "fetcher": "github",
+        "owner": "alint-dev",
+        "repo": "alint",
+        "tag": "v0.10.0",
+        "hash": "sha256-TEQ/LHnlWvjZXgsXZ4EkvKDhEVivvZk5eulhFGQ4iq0="
+      },
+      "hashes": {
+        "pnpmDeps": "sha256-VIBj8nQ+7ZglscPSAxgr+pSBbaAVd1OMrFqur9lgztw="
+      }
+    },
+    "apple-emoji-font": {
+      "version": "macos-26-20260722-484daf4e",
+      "src": {
+        "fetcher": "url",
+        "url": "https://github.com/samuelngs/apple-emoji-ttf/releases/download/macos-26-20260722-484daf4e/ttf-apple-emoji.pkg.tar.zst",
+        "hash": "sha256-pWh7uwASenyejZlMiD33982/WL0xDpJwkkeieKecx9I="
+      }
+    },
+    "cargo-ftp": {
+      "version": "1.3.0",
+      "src": {
+        "fetcher": "github",
+        "owner": "hyprlab",
+        "repo": "cargo",
+        "tag": "v1.3.0",
+        "hash": "sha256-TsmKLdHxUM67eHn21+9F76/taDkXmyZq20/C+Vp49D0="
+      },
+      "hashes": {
+        "cargoHash": "sha256-jeuOEq/Yr9A/hXtTLpQmPVOa3mkiKD8n4dKFBsJk9Sg="
+      }
+    },
+    "concord": {
+      "version": "0.1.1+3",
+      "sources": {
+        "aarch64-linux": {
+          "fetcher": "url",
+          "url": "https://github.com/concord-net/concord/releases/download/v0.1.1+3/concord-v0.1.1.3-aarch64-unknown-linux-gnu.tar.gz",
+          "hash": "sha256-1aq46IW9+flcTgyuwSpfepGIIhy87+G8tAGKN8KnJRw="
+        },
+        "x86_64-linux": {
+          "fetcher": "url",
+          "url": "https://github.com/concord-net/concord/releases/download/v0.1.1+3/concord-v0.1.1.3-x86_64-unknown-linux-gnu.tar.gz",
+          "hash": "sha256-JxW8aGUaxUSwL12MEMn8SurCLNGgJKA2fib45INhSBE="
+        }
+      }
+    },
+    "grok2api": {
+      "version": "3.2.0",
+      "src": {
+        "fetcher": "github",
+        "owner": "chenyme",
+        "repo": "grok2api",
+        "tag": "v3.2.0",
+        "hash": "sha256-CY7iRAflytBSZPMiAyKTNKgo5Y+3ggUsaonvRSVU5Ns="
+      },
+      "hashes": {
+        "pnpmDeps": "sha256-Y0op7RQelWlup5hdaR7BQLiSbnA1tLNUcYDfx0SqdPw=",
+        "vendorHash": "sha256-Q5ajtqSpwA0boYFSuP6k/7grwZOFnXl4yOmIy2nGcjA="
+      }
+    },
+    "kikoto": {
+      "version": "0.13.0",
+      "src": {
+        "fetcher": "github",
+        "owner": "yexca",
+        "repo": "kikoto",
+        "tag": "v0.13.0",
+        "hash": "sha256-lK+M2q9WjRX2Ckdoc44v96AxQ224DO/U51cGQ4ePlgM="
+      },
+      "hashes": {
+        "npmDeps": "sha256-Ux5o+e1kcEs2jB4chS1Fr2TIaKWMpKkYAvEF0gT82oc=",
+        "vendorHash": "sha256-qbDmhrsYj1y+jeTrkuonNgxsYeNKLAdhzQPPGJGWMvg="
+      }
+    },
+    "komari-monitor": {
+      "version": "Snapshot-2612211704",
+      "sources": {
+        "aarch64-linux": {
+          "fetcher": "url",
+          "url": "https://github.com/komari-monitor/komari/releases/download/Snapshot-2612211704/komari-linux-arm64",
+          "hash": "sha256-AGbLwj/yBJWyL3x6Qwm2UEyzIURKQFKWk5SC7xrA98M="
+        },
+        "x86_64-linux": {
+          "fetcher": "url",
+          "url": "https://github.com/komari-monitor/komari/releases/download/Snapshot-2612211704/komari-linux-amd64",
+          "hash": "sha256-ArVCx7R5eWi3Y6Vp4huPhVOn1OrUtgP/2cpspq2HK+4="
+        }
+      }
+    },
+    "magpie": {
+      "version": "0.1.7036",
+      "sources": {
+        "aarch64-linux": {
+          "fetcher": "url",
+          "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.7036/magpie-linux-arm64",
+          "hash": "sha256-F0RYbDk4hsZ8JhW1uvXNukZj6F1YP9F1nZY0XEpTZPk="
+        },
+        "x86_64-linux": {
+          "fetcher": "url",
+          "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.7036/magpie-linux-amd64",
+          "hash": "sha256-k0TyEulMhGM8tY8QM46iYN6uBreymsZJRCpz5iPRptk="
+        }
+      }
+    },
+    "mayoi": {
+      "version": "0.23.12",
+      "sources": {
+        "aarch64-linux": {
+          "fetcher": "url",
+          "url": "https://github.com/sorrycc/Mayoi/releases/download/v0.23.12/mayoi-0.23.12-linux-arm64.tar.gz",
+          "hash": "sha256-RdUCg8S582CgbF308V7FnFNhPaoW8w/LBbipKETOxV8="
+        },
+        "x86_64-linux": {
+          "fetcher": "url",
+          "url": "https://github.com/sorrycc/Mayoi/releases/download/v0.23.12/mayoi-0.23.12-linux-amd64.tar.gz",
+          "hash": "sha256-I1rsvHFZURFXGF0jcogzq23cJUvTWdM2dltYL1vEjv0="
+        }
+      }
+    },
+    "monbooru": {
+      "version": "1.25.1",
+      "src": {
+        "fetcher": "github",
+        "owner": "monbooru",
+        "repo": "monbooru",
+        "tag": "v1.25.1",
+        "hash": "sha256-AIiIVaKw1VRRTWLYvaBQSdM31P69QCX0f5omlylI65M="
+      },
+      "hashes": {
+        "vendorHash": "sha256-7529npSBAB8bgDDCYzfnwHbQthx8ZxF0LN3v83cOaFQ="
+      }
+    },
+    "monitor-agent": {
+      "version": "1.3.1",
+      "src": {
+        "fetcher": "github",
+        "owner": "monitor-probe",
+        "repo": "agent",
+        "tag": "v1.3.1",
+        "hash": "sha256-e26383aTu9eFn3R9YV9iFkjMsevL59h+sX+e9qNKBCA="
+      },
+      "hashes": {
+        "cargoHash": "sha256-EuB1wX/rplTN3GOqOg8LCPtnSLjKRF4Cti+q4fochwA="
+      }
+    },
+    "monitor-hub": {
+      "version": "1.6.1",
+      "src": {
+        "fetcher": "github",
+        "owner": "monitor-probe",
+        "repo": "monitor",
+        "tag": "v1.6.1",
+        "hash": "sha256-ulnbhoAoatWDKWfCs6pCBbNLZVMiMs94/9/pjAt/9y0="
+      },
+      "extra": {
+        "defaultTheme": {
+          "fetcher": "url",
+          "url": "https://github.com/monitor-probe/monitor-theme-default/releases/download/v1.5.0/theme.tar.gz",
+          "sha256": "4b8bdb0464daacddf473cec30056d45a56035ff795f9cc3b388ce26718b946b8"
+        }
+      },
+      "hashes": {
+        "cargoHash": "sha256-CeEsGuNC5V6Vzl74+DS+qBykm20SshyqKk2if7iUEIA=",
+        "npmDeps": "sha256-Hc3y8X2UhHaQEbsdovZvTmXWOCb5AgCWONXLKRoNw/g="
+      },
+      "meta": {
+        "themeSha256": "4b8bdb0464daacddf473cec30056d45a56035ff795f9cc3b388ce26718b946b8",
+        "themeVersion": "v1.5.0"
+      }
+    },
+    "monworker": {
+      "version": "1.1.0",
+      "src": {
+        "fetcher": "url",
+        "url": "https://github.com/monbooru/monworker/releases/download/v1.1.0/monworker_1.1.0_linux_amd64.tar.gz",
+        "hash": "sha256-nAZ/jHDaeu+RLBWzYaBoyHDw2RYS+cXi7fYqjFqRsik="
+      }
+    },
+    "mygo-music": {
+      "version": "0.1.27",
+      "src": {
+        "fetcher": "url",
+        "url": "https://github.com/egoist/mygo-music/releases/download/v0.1.27/mygo-music-0.1.27-linux-amd64.tar.gz",
+        "hash": "sha256-QIt7jaCBLZ3rFHHhbFapbGjytKaGgVCJF50ICjA5LI0="
+      }
+    },
+    "pail": {
+      "version": "0.9.7",
+      "sources": {
+        "aarch64-linux": {
+          "fetcher": "url",
+          "url": "https://github.com/DejavuMoe/Pail/releases/download/v0.9.7/Pail-v0.9.7-linux-arm64.tar.gz",
+          "hash": "sha256-YpfsWMgqtswL9aKzWbDWsPHH94gM1wVQ0Igc2CDDHmg="
+        },
+        "x86_64-linux": {
+          "fetcher": "url",
+          "url": "https://github.com/DejavuMoe/Pail/releases/download/v0.9.7/Pail-v0.9.7-linux-amd64.tar.gz",
+          "hash": "sha256-OgTtoK0ORJ0m3zUqNcVaM7v8Kr1X/+G4Uqo+9E+C2N8="
+        }
+      }
+    },
+    "ranet": {
+      "version": "0.15.0",
+      "src": {
+        "fetcher": "github",
+        "owner": "NickCao",
+        "repo": "ranet",
+        "tag": "v0.15.0",
+        "hash": "sha256-WqoGIK0bIBgOFd8EkfiwGxDdEQhXdxxfup1ObIuK/c0="
+      },
+      "hashes": {
+        "cargoHash": "sha256-9egoV3yUgpmP5rajWJWAp5uy4zG+/zGzKsS72eyT4EI="
+      }
+    },
+    "repicturer": {
+      "version": "3.1",
+      "src": {
+        "fetcher": "github",
+        "owner": "Valdraath",
+        "repo": "repicturer",
+        "tag": "v3.1",
+        "hash": "sha256-w8NIosL91FNY77A+Lc+gEkyr+0oA4dX+eGtJrC9+LHg="
+      },
+      "extra": {
+        "models": {
+          "fetcher": "url",
+          "url": "https://github.com/Valdraath/repicturer/releases/download/v3.1/RePicturer-linux.zip",
+          "hash": "sha256-CL7J+7BuqJZNULNOIixSAwJ/tr6SQiNUCK1FgVnw9v0="
+        }
+      }
+    },
+    "ssh-mcp": {
+      "version": "0.3.3",
+      "src": {
+        "fetcher": "github",
+        "owner": "taigrr",
+        "repo": "ssh-mcp",
+        "tag": "v0.3.3",
+        "hash": "sha256-MeO2yVGRyJ+IkPa8TTCIH/vp8ro7Ci3szN7Xo2FomKw="
+      },
+      "hashes": {
+        "vendorHash": "sha256-O/JvL9OxcV5Ve0znHT2lrKM/jsuWvQwi3ylGsW1Ljmc="
+      }
+    },
+    "sshyard": {
+      "version": "1.14.0",
+      "src": {
+        "fetcher": "url",
+        "url": "https://github.com/Licoy/sshyard/releases/download/v1.14.0/sshyard-1.14.0-linux-amd64.tar.gz",
+        "hash": "sha256-JGsFUO4z74owjnY/fTzVuwKuMRzdu1mN0L9FUcw9gFw="
+      }
+    },
+    "tailremote": {
+      "version": "2.3.2",
+      "src": {
+        "fetcher": "github",
+        "owner": "LewisOrton",
+        "repo": "tailremote",
+        "tag": "v2.3.2",
+        "hash": "sha256-wmYhktDyIIEjhTP82J9awHHMEsKNLo/ML1ynaA9uJhk="
+      }
+    },
+    "tel42verifier": {
+      "version": "0.0.3",
+      "src": {
+        "fetcher": "github",
+        "owner": "strexp",
+        "repo": "tel42verifier",
+        "rev": "v0.0.3",
+        "hash": "sha256-WfJxlE6Xg1MoLIQdhznuh96T0Yi3N/AuFWjrYAe3fQA="
+      },
+      "hashes": {
+        "vendorHash": "sha256-kS1oS7I1jGTJn1jpId8MwsPd/v+0NOpayUNWfZZHaRQ="
+      }
+    },
+    "termgram": {
+      "version": "0.1.52",
+      "src": {
+        "fetcher": "github",
+        "owner": "iebb",
+        "repo": "termgram",
+        "tag": "v0.1.52",
+        "hash": "sha256-6n+hewUrBf0R0THhUdNr+Qf0yQEpUBeScRvn1dczXIM="
+      },
+      "hashes": {
+        "cargoHash": "sha256-2Cubzok+BEsd9BIyuS6YWC1KN3cC+Ys49xmb9Jq3Ts4="
+      }
+    },
+    "wayland-mcp": {
+      "version": "0.6.0-unstable-2026-12-19",
+      "src": {
+        "fetcher": "gitea",
+        "domain": "git.418.cat",
+        "owner": "DiftFork",
+        "repo": "wayland-mcp",
+        "rev": "ba153204992f452e6114a264ef29f5602b05c0eb",
+        "hash": "sha256-aJa9gJNwyTMn4oM+J74djlBFF64yKRrxeaamqwEX00s="
+      },
+      "hashes": {
+        "cargoHash": "sha256-d2G5eK35olJHB22Yx3tim3246XH/BhZmtBh8bm8ec/g="
+      }
+    },
+    "weavon": {
+      "version": "0.3.1",
+      "src": {
+        "fetcher": "github",
+        "owner": "weavon",
+        "repo": "weavon",
+        "tag": "v0.3.1",
+        "hash": "sha256-ewP8bJMkeHtR9SvGiU9QKZhrlG3qXNgPLr67Bbrclbg="
+      },
+      "hashes": {
+        "cargoHash": "sha256-bN9hqzqZ2B6GrTUAe1hleY52cZIOqv6JtAU8wveXlNE="
+      }
+    },
+    "winc": {
+      "version": "0.3.1030",
+      "src": {
+        "fetcher": "url",
+        "url": "https://github.com/DEEIX-AI/Winc/releases/download/v0.3.1030/winc-0.3.1030-1-x86_64.pkg.tar.zst",
+        "hash": "sha256-p2CrKjxIzEHvJvZXyKi9KkP076Jl81DiuBFlU/gcXgs="
+      }
+    },
+    "xsz": {
+      "version": "0.5.3",
+      "src": {
+        "fetcher": "github",
+        "owner": "SaltyKitkat",
+        "repo": "xsz",
+        "rev": "v0.5.3",
+        "hash": "sha256-QMdO6fTUaC8H9jINVQirOnfKNyqcWZ2rRqAd1D43udY="
+      }
+    }
+  }
+}

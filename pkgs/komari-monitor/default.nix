@@ -1,27 +1,14 @@
 {
-  fetchurl,
   lib,
+  pin,
   stdenvNoCC,
   ...
 }:
 
-let
-  version = "Snapshot-2612211704";
-  sources = {
-    x86_64-linux = fetchurl {
-      url = "https://github.com/komari-monitor/komari/releases/download/${version}/komari-linux-amd64";
-      hash = "sha256-ArVCx7R5eWi3Y6Vp4huPhVOn1OrUtgP/2cpspq2HK+4=";
-    };
-    aarch64-linux = fetchurl {
-      url = "https://github.com/komari-monitor/komari/releases/download/${version}/komari-linux-arm64";
-      hash = "sha256-AGbLwj/yBJWyL3x6Qwm2UEyzIURKQFKWk5SC7xrA98M=";
-    };
-  };
-  src = sources.${stdenvNoCC.hostPlatform.system};
-in
 stdenvNoCC.mkDerivation {
   pname = "komari-monitor";
-  inherit version src;
+  inherit (pin) version;
+  src = pin.sources.${stdenvNoCC.hostPlatform.system};
 
   dontUnpack = true;
 
@@ -47,7 +34,7 @@ stdenvNoCC.mkDerivation {
     homepage = "https://github.com/komari-monitor/komari";
     license = lib.licenses.mit;
     mainProgram = "komari";
-    platforms = lib.attrNames sources;
+    platforms = lib.attrNames pin.sources;
     sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
   };
 }

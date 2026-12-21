@@ -1,9 +1,9 @@
 {
-  fetchFromGitHub,
   fetchPnpmDeps,
   lib,
   makeWrapper,
   nodejs,
+  pin,
   pnpm_12,
   pnpmConfigHook,
   stdenv,
@@ -11,20 +11,13 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "alint";
-  version = "0.10.0";
-
-  src = fetchFromGitHub {
-    owner = "alint-dev";
-    repo = "alint";
-    tag = "v${finalAttrs.version}";
-    hash = "sha256-TEQ/LHnlWvjZXgsXZ4EkvKDhEVivvZk5eulhFGQ4iq0=";
-  };
+  inherit (pin) version src;
 
   pnpmDeps = fetchPnpmDeps {
     inherit (finalAttrs) pname version src;
     pnpm = pnpm_12;
     fetcherVersion = 4;
-    hash = "sha256-VIBj8nQ+7ZglscPSAxgr+pSBbaAVd1OMrFqur9lgztw=";
+    hash = pin.hashes.pnpmDeps;
   };
 
   nativeBuildInputs = [

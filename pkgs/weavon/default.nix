@@ -1,7 +1,7 @@
 {
-  fetchFromGitHub,
   lib,
   lld,
+  pin,
   rustPlatform,
   stdenv,
   ...
@@ -9,16 +9,9 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "weavon";
-  version = "0.3.1";
+  inherit (pin) version src;
 
-  src = fetchFromGitHub {
-    owner = "weavon";
-    repo = "weavon";
-    tag = "v${finalAttrs.version}";
-    hash = "sha256-ewP8bJMkeHtR9SvGiU9QKZhrlG3qXNgPLr67Bbrclbg=";
-  };
-
-  cargoHash = "sha256-bN9hqzqZ2B6GrTUAe1hleY52cZIOqv6JtAU8wveXlNE=";
+  cargoHash = pin.hashes.cargoHash;
 
   nativeBuildInputs = lib.optionals stdenv.hostPlatform.isLinux [ lld ];
 

@@ -1,24 +1,14 @@
 {
-  fetchurl,
   lib,
+  pin,
   stdenv,
 }:
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "concord";
-  version = "0.1.1+3";
+  inherit (pin) version;
 
-  src = fetchurl {
-    url = "https://github.com/concord-net/concord/releases/download/v${finalAttrs.version}/concord-v${
-      lib.replaceStrings [ "+" ] [ "." ] finalAttrs.version
-    }-${stdenv.hostPlatform.parsed.cpu.name}-unknown-linux-gnu.tar.gz";
-    hash =
-      {
-        x86_64-linux = "sha256-JxW8aGUaxUSwL12MEMn8SurCLNGgJKA2fib45INhSBE=";
-        aarch64-linux = "sha256-1aq46IW9+flcTgyuwSpfepGIIhy87+G8tAGKN8KnJRw=";
-      }
-      .${stdenv.hostPlatform.system};
-  };
+  src = pin.sources.${stdenv.hostPlatform.system};
 
   sourceRoot = ".";
 

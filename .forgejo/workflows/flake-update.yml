@@ -36,10 +36,10 @@ jobs:
       - name: Update flake inputs
         run: nix flake update
 
-      - name: Update package hashes
+      - name: Update package pins
         run: |
-          if ! nix develop -c nix-update-hashes; then
-            echo "::warning::Some package hash updates failed; continuing with remaining updates."
+          if ! nix run .#nix-enkidu -- update; then
+            echo "::warning::Some package pin updates failed; continuing with remaining updates."
           fi
 
       - name: Hand the update to the build jobs

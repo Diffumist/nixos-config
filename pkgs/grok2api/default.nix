@@ -1,23 +1,16 @@
 {
   buildGo126Module,
-  fetchFromGitHub,
   fetchPnpmDeps,
   lib,
   nodejs_26,
+  pin,
   pnpm_11,
   pnpmConfigHook,
   stdenv,
 }:
 
 let
-  version = "3.2.0";
-
-  src = fetchFromGitHub {
-    owner = "chenyme";
-    repo = "grok2api";
-    tag = "v${version}";
-    hash = "sha256-CY7iRAflytBSZPMiAyKTNKgo5Y+3ggUsaonvRSVU5Ns=";
-  };
+  inherit (pin) version src;
 
   frontend = stdenv.mkDerivation (finalAttrs: {
     pname = "grok2api-frontend";
@@ -34,7 +27,7 @@ let
         ;
       pnpm = pnpm_11;
       fetcherVersion = 4;
-      hash = "sha256-Y0op7RQelWlup5hdaR7BQLiSbnA1tLNUcYDfx0SqdPw=";
+      hash = pin.hashes.pnpmDeps;
     };
 
     nativeBuildInputs = [
@@ -62,7 +55,7 @@ buildGo126Module {
 
   modRoot = "backend";
   subPackages = [ "cmd/grok2api" ];
-  vendorHash = "sha256-Q5ajtqSpwA0boYFSuP6k/7grwZOFnXl4yOmIy2nGcjA=";
+  vendorHash = pin.hashes.vendorHash;
   env.CGO_ENABLED = 0;
 
   ldflags = [

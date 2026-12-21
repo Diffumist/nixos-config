@@ -1,20 +1,13 @@
 {
-  fetchFromGitHub,
   lib,
+  pin,
   rustPlatform,
   ...
 }:
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "xsz";
-  version = "0.5.3";
-
-  src = fetchFromGitHub {
-    owner = "SaltyKitkat";
-    repo = "xsz";
-    rev = "v${finalAttrs.version}";
-    hash = "sha256-QMdO6fTUaC8H9jINVQirOnfKNyqcWZ2rRqAd1D43udY=";
-  };
+  inherit (pin) version src;
 
   cargoLock.lockFile = ./Cargo.lock;
 

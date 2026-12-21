@@ -2,7 +2,6 @@
   autoPatchelfHook,
   cairo,
   desktop-file-utils,
-  fetchurl,
   fontconfig,
   gdk-pixbuf,
   glib,
@@ -13,6 +12,7 @@
   libsecret,
   libx11,
   pango,
+  pin,
   stdenvNoCC,
   vulkan-loader,
   wrapGAppsHook4,
@@ -20,23 +20,9 @@
 
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "pail";
-  version = "0.9.7";
+  inherit (pin) version;
 
-  src = fetchurl {
-    url = "https://github.com/DejavuMoe/Pail/releases/download/v${finalAttrs.version}/Pail-v${finalAttrs.version}-linux-${
-      {
-        x86_64-linux = "amd64";
-        aarch64-linux = "arm64";
-      }
-      .${stdenvNoCC.hostPlatform.system}
-    }.tar.gz";
-    hash =
-      {
-        x86_64-linux = "sha256-OgTtoK0ORJ0m3zUqNcVaM7v8Kr1X/+G4Uqo+9E+C2N8=";
-        aarch64-linux = "sha256-YpfsWMgqtswL9aKzWbDWsPHH94gM1wVQ0Igc2CDDHmg=";
-      }
-      .${stdenvNoCC.hostPlatform.system};
-  };
+  src = pin.sources.${stdenvNoCC.hostPlatform.system};
 
   nativeBuildInputs = [
     autoPatchelfHook

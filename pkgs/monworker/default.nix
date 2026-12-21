@@ -1,18 +1,13 @@
 {
   autoPatchelfHook,
-  fetchurl,
   lib,
+  pin,
   stdenv,
 }:
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "monworker";
-  version = "1.1.0";
-
-  src = fetchurl {
-    url = "https://github.com/monbooru/monworker/releases/download/v${finalAttrs.version}/monworker_${finalAttrs.version}_linux_amd64.tar.gz";
-    hash = "sha256-nAZ/jHDaeu+RLBWzYaBoyHDw2RYS+cXi7fYqjFqRsik=";
-  };
+  inherit (pin) version src;
 
   nativeBuildInputs = [ autoPatchelfHook ];
   buildInputs = [ stdenv.cc.cc.lib ];

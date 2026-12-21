@@ -1,8 +1,6 @@
 {
   cmake,
   copyDesktopItems,
-  fetchFromGitHub,
-  fetchurl,
   lib,
   libGL,
   libx11,
@@ -14,6 +12,7 @@
   libxrender,
   makeDesktopItem,
   ninja,
+  pin,
   stdenv,
   unzip,
   vulkan-loader,
@@ -21,20 +20,10 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "repicturer";
-  version = "3.1";
-
-  src = fetchFromGitHub {
-    owner = "Valdraath";
-    repo = "repicturer";
-    tag = "v${finalAttrs.version}";
-    hash = "sha256-w8NIosL91FNY77A+Lc+gEkyr+0oA4dX+eGtJrC9+LHg=";
-  };
+  inherit (pin) version src;
 
   # Upstream ships the model weights only in release bundles.
-  models = fetchurl {
-    url = "https://github.com/Valdraath/repicturer/releases/download/v${finalAttrs.version}/RePicturer-linux.zip";
-    hash = "sha256-CL7J+7BuqJZNULNOIixSAwJ/tr6SQiNUCK1FgVnw9v0=";
-  };
+  models = pin.extra.models;
 
   nativeBuildInputs = [
     cmake

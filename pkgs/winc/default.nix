@@ -1,6 +1,5 @@
 {
   autoPatchelfHook,
-  fetchurl,
   fontconfig,
   git,
   lib,
@@ -11,6 +10,7 @@
   libxkbcommon,
   libxrandr,
   makeWrapper,
+  pin,
   stdenv,
   stdenvNoCC,
   wayland,
@@ -21,12 +21,7 @@
 
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "winc";
-  version = "0.3.1030";
-
-  src = fetchurl {
-    url = "https://github.com/DEEIX-AI/Winc/releases/download/v${finalAttrs.version}/winc-${finalAttrs.version}-1-x86_64.pkg.tar.zst";
-    hash = "sha256-p2CrKjxIzEHvJvZXyKi9KkP076Jl81DiuBFlU/gcXgs=";
-  };
+  inherit (pin) version src;
 
   sourceRoot = ".";
 

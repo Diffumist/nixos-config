@@ -1,13 +1,8 @@
 {
   caddy,
-  coreutils,
-  curl,
-  diffutils,
-  gitMinimal,
   jq,
   lib,
   stdenvNoCC,
-  writeShellApplication,
   ...
 }:
 
@@ -23,41 +18,6 @@ let
       type == "string" and length > 0
     )
   '';
-  updateScript = writeShellApplication {
-    name = "update-cloudflare-ip-ranges";
-    runtimeInputs = [
-      coreutils
-      curl
-      diffutils
-      gitMinimal
-      jq
-    ];
-    text = ''
-      repo_root="$(git rev-parse --show-toplevel)"
-      target="$repo_root/pkgs/cloudflare-ip-ranges/ips.json"
-      target_dir="$(dirname "$target")"
-      candidate="$(mktemp "$target_dir/.ips.json.XXXXXX")"
-      raw="$candidate.raw"
-      trap 'rm -f "$candidate" "$raw"' EXIT
-
-      curl --connect-timeout 10 --fail --location --max-time 30 \
-        --retry 3 --retry-all-errors --silent --show-error \
-        https://api.cloudflare.com/client/v4/ips \
-        --output "$raw"
-
-      jq -e ${lib.escapeShellArg validateIpsJq} "$raw" >/dev/null
-      jq . "$raw" > "$candidate"
-
-      if cmp --silent "$candidate" "$target"; then
-        echo "Cloudflare IP ranges are already up to date"
-        exit 0
-      fi
-
-      chmod 0644 "$candidate"
-      mv "$candidate" "$target"
-      echo "Updated $target"
-    '';
-  };
 in
 stdenvNoCC.mkDerivation {
   pname = "cloudflare-ip-ranges";
@@ -125,9 +85,6 @@ stdenvNoCC.mkDerivation {
 
     runHook postInstallCheck
   '';
-
-  passthru.updateScript = lib.getExe updateScript;
-  passthru.nixUpdateUseUpdateScript = true;
 
   meta = {
     description = "Pinned Cloudflare IP ranges and generated Caddy configuration";

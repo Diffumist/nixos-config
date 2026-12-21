@@ -2,7 +2,6 @@
   autoPatchelfHook,
   cairo,
   desktop-file-utils,
-  fetchurl,
   fontconfig,
   gdk-pixbuf,
   glib,
@@ -14,6 +13,7 @@
   libx11,
   makeWrapper,
   pango,
+  pin,
   stdenvNoCC,
   wayland,
   wrapGAppsHook3,
@@ -36,23 +36,9 @@ let
 in
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "mayoi";
-  version = "0.23.12";
+  inherit (pin) version;
 
-  src = fetchurl {
-    url = "https://github.com/sorrycc/Mayoi/releases/download/v${finalAttrs.version}/mayoi-${finalAttrs.version}-linux-${
-      {
-        x86_64-linux = "amd64";
-        aarch64-linux = "arm64";
-      }
-      .${stdenvNoCC.hostPlatform.system}
-    }.tar.gz";
-    hash =
-      {
-        x86_64-linux = "sha256-I1rsvHFZURFXGF0jcogzq23cJUvTWdM2dltYL1vEjv0=";
-        aarch64-linux = "sha256-RdUCg8S582CgbF308V7FnFNhPaoW8w/LBbipKETOxV8=";
-      }
-      .${stdenvNoCC.hostPlatform.system};
-  };
+  src = pin.sources.${stdenvNoCC.hostPlatform.system};
 
   sourceRoot = ".";
 

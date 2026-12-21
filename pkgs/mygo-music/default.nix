@@ -1,7 +1,6 @@
 {
   alsa-lib,
   cairo,
-  fetchurl,
   ffmpeg,
   fontconfig,
   gdk-pixbuf,
@@ -18,6 +17,7 @@
   libx11,
   makeWrapper,
   pango,
+  pin,
   stdenv,
   vulkan-loader,
   webkitgtk_6_0,
@@ -26,7 +26,7 @@
 }:
 
 let
-  version = "0.1.27";
+  inherit (pin) version;
 
   runtimeLibs = [
     alsa-lib
@@ -50,12 +50,7 @@ let
 in
 stdenv.mkDerivation {
   pname = "mygo-music";
-  inherit version;
-
-  src = fetchurl {
-    url = "https://github.com/egoist/mygo-music/releases/download/v${version}/mygo-music-${version}-linux-amd64.tar.gz";
-    hash = "sha256-QIt7jaCBLZ3rFHHhbFapbGjytKaGgVCJF50ICjA5LI0=";
-  };
+  inherit (pin) version src;
 
   sourceRoot = ".";
 

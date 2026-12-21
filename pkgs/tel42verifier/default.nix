@@ -1,24 +1,17 @@
 {
-  fetchFromGitHub,
-  lib,
   buildGoModule,
+  lib,
+  pin,
   ...
 }:
 
 buildGoModule rec {
   pname = "tel42verifier";
-  version = "0.0.3";
-
-  src = fetchFromGitHub {
-    owner = "strexp";
-    repo = "tel42verifier";
-    rev = "v${version}";
-    hash = "sha256-WfJxlE6Xg1MoLIQdhznuh96T0Yi3N/AuFWjrYAe3fQA=";
-  };
+  inherit (pin) version src;
 
   subPackages = [ "cmd/tel42verifier" ];
 
-  vendorHash = "sha256-kS1oS7I1jGTJn1jpId8MwsPd/v+0NOpayUNWfZZHaRQ=";
+  vendorHash = pin.hashes.vendorHash;
 
   ldflags = [
     "-s"

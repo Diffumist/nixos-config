@@ -1,10 +1,10 @@
 {
-  fetchFromGitHub,
   gettext,
   glib,
   gtk4,
   lib,
   libadwaita,
+  pin,
   pkg-config,
   rustPlatform,
   wrapGAppsHook4,
@@ -12,16 +12,9 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "cargo-ftp";
-  version = "1.3.0";
+  inherit (pin) version src;
 
-  src = fetchFromGitHub {
-    owner = "hyprlab";
-    repo = "cargo";
-    tag = "v${finalAttrs.version}";
-    hash = "sha256-TsmKLdHxUM67eHn21+9F76/taDkXmyZq20/C+Vp49D0=";
-  };
-
-  cargoHash = "sha256-jeuOEq/Yr9A/hXtTLpQmPVOa3mkiKD8n4dKFBsJk9Sg=";
+  cargoHash = pin.hashes.cargoHash;
 
   nativeBuildInputs = [
     gettext

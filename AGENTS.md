@@ -40,7 +40,7 @@ Managed via `secretspec` (`secretspec-nix`) backed by SOPS in the sibling repo `
 
 ## Local Packages & Checks
 
-- `nix develop -c nix-update-hashes [--commit]` updates only the explicit `updateablePackageNames` allowlist in `pkgs/default.nix`.
+- `nix-enkidu check [pkg...]` / `nix-enkidu update [--force] [--commit] [pkg...]` (also `nix run .#nix-enkidu -- ...`) maintains package pins in `pkgs/_src.json` and `pkgs/cloudflare-ip-ranges/ips.json`; tracked package definitions live in `pkgs/nix-enkidu/internal/catalog/catalog.go`.
 - Extra verification beyond building/evaluating touched hosts:
   - DN42 / Bird: parse-check the generated Bird config.
   - `sing-box`: validate decrypted config with `sing-box check`.

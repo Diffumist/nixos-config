@@ -3,7 +3,6 @@
   cmake,
   coreutils,
   curl,
-  fetchFromGitHub,
   glib,
   iproute2,
   lib,
@@ -15,6 +14,7 @@
   ninja,
   openssl,
   pango,
+  pin,
   pipewire,
   pkg-config,
   python3,
@@ -28,14 +28,7 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "tailremote";
-  version = "2.3.2";
-
-  src = fetchFromGitHub {
-    owner = "LewisOrton";
-    repo = "tailremote";
-    tag = "v${finalAttrs.version}";
-    hash = "sha256-wmYhktDyIIEjhTP82J9awHHMEsKNLo/ML1ynaA9uJhk=";
-  };
+  inherit (pin) version src;
 
   postPatch = ''
     substituteInPlace linux/src/main.c \

@@ -1,21 +1,14 @@
 {
-  fetchFromGitHub,
   lib,
+  pin,
   rustPlatform,
 }:
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "monitor-agent";
-  version = "1.3.1";
+  inherit (pin) version src;
 
-  src = fetchFromGitHub {
-    owner = "monitor-probe";
-    repo = "agent";
-    tag = "v${finalAttrs.version}";
-    hash = "sha256-e26383aTu9eFn3R9YV9iFkjMsevL59h+sX+e9qNKBCA=";
-  };
-
-  cargoHash = "sha256-EuB1wX/rplTN3GOqOg8LCPtnSLjKRF4Cti+q4fochwA=";
+  cargoHash = pin.hashes.cargoHash;
 
   doCheck = false;
 

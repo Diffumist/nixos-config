@@ -1,7 +1,6 @@
 {
   atk,
   cairo,
-  fetchurl,
   fontconfig,
   gdk-pixbuf,
   glib,
@@ -17,8 +16,8 @@
   libsoup_3,
   libx11,
   makeWrapper,
-  nix-update-script,
   pango,
+  pin,
   stdenv,
   wayland,
   webkitgtk_4_1,
@@ -26,7 +25,7 @@
 }:
 
 let
-  version = "1.14.0";
+  inherit (pin) version;
 
   runtimeLibs = [
     atk
@@ -50,12 +49,7 @@ let
 in
 stdenv.mkDerivation {
   pname = "sshyard";
-  inherit version;
-
-  src = fetchurl {
-    url = "https://github.com/Licoy/sshyard/releases/download/v${version}/sshyard-${version}-linux-amd64.tar.gz";
-    hash = "sha256-JGsFUO4z74owjnY/fTzVuwKuMRzdu1mN0L9FUcw9gFw=";
-  };
+  inherit (pin) version src;
 
   sourceRoot = ".";
 
@@ -96,11 +90,6 @@ stdenv.mkDerivation {
       "''${gappsWrapperArgs[@]}" \
       --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath runtimeLibs}"
   '';
-
-  passthru.nixUpdateUseUpdateScript = true;
-  passthru.updateScript = nix-update-script {
-    extraArgs = [ "--use-github-releases" ];
-  };
 
   meta = {
     description = "Native desktop SSH and SFTP client with terminal, file management, and AI assistance";

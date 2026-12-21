@@ -1,22 +1,15 @@
 {
-  lib,
   buildGoModule,
-  fetchFromGitHub,
+  lib,
+  pin,
   versionCheckHook,
 }:
 
 buildGoModule (finalAttrs: {
   pname = "ssh-mcp";
-  version = "0.3.3";
+  inherit (pin) version src;
 
-  src = fetchFromGitHub {
-    owner = "taigrr";
-    repo = "ssh-mcp";
-    tag = "v${finalAttrs.version}";
-    hash = "sha256-MeO2yVGRyJ+IkPa8TTCIH/vp8ro7Ci3szN7Xo2FomKw=";
-  };
-
-  vendorHash = "sha256-O/JvL9OxcV5Ve0znHT2lrKM/jsuWvQwi3ylGsW1Ljmc=";
+  vendorHash = pin.hashes.vendorHash;
 
   # Mark sessions so remote shells can skip line editors (flyline's auto-pairing
   # mangles commands typed into the PTY). Ignored by servers without AcceptEnv.

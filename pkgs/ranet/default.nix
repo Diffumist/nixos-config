@@ -1,22 +1,15 @@
 {
-  fetchFromGitHub,
   lib,
+  pin,
   rustPlatform,
   ...
 }:
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "ranet";
-  version = "0.15.0";
+  inherit (pin) version src;
 
-  src = fetchFromGitHub {
-    owner = "NickCao";
-    repo = "ranet";
-    tag = "v${finalAttrs.version}";
-    hash = "sha256-WqoGIK0bIBgOFd8EkfiwGxDdEQhXdxxfup1ObIuK/c0=";
-  };
-
-  cargoHash = "sha256-9egoV3yUgpmP5rajWJWAp5uy4zG+/zGzKsS72eyT4EI=";
+  cargoHash = pin.hashes.cargoHash;
 
   # Upstream skips this DNS-dependent snapshot in Nix builds.
   checkFlags = [ "--skip=address::test::remote" ];

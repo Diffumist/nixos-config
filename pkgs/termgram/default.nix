@@ -1,22 +1,15 @@
 {
-  fetchFromGitHub,
   lib,
+  pin,
   rustPlatform,
   ...
 }:
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "termgram";
-  version = "0.1.52";
+  inherit (pin) version src;
 
-  src = fetchFromGitHub {
-    owner = "iebb";
-    repo = "termgram";
-    tag = "v${finalAttrs.version}";
-    hash = "sha256-6n+hewUrBf0R0THhUdNr+Qf0yQEpUBeScRvn1dczXIM=";
-  };
-
-  cargoHash = "sha256-2Cubzok+BEsd9BIyuS6YWC1KN3cC+Ys49xmb9Jq3Ts4=";
+  cargoHash = pin.hashes.cargoHash;
 
   # fetchCargoVendor unpacks git workspace members as <name>-<version>, while
   # yazi-macro::config_preset! resolves ../yazi-config/preset/*.toml.
