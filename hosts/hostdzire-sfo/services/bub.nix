@@ -84,21 +84,13 @@ let
   '';
 
   instances = {
-    bub = {
-      telegramSecret = "bub/telegram_token";
-      model = "openai:agy-relay/claude-opus-5-5";
-      keywords = "claude,克劳德,小克";
-      displayName = "Claude娘";
-      peers = "bub-2";
-      ntfy = true;
-    };
     bub-2 = {
       telegramSecret = "bub/telegram_token_2";
       model = "openai:agy-relay/gemini-4-neon";
       keywords = "gemini,哈基米,基米";
       displayName = "Gemini娘";
-      peers = "bub";
-      ntfy = false;
+      peers = "";
+      ntfy = true;
     };
   };
 
@@ -110,8 +102,14 @@ let
       TZ = config.time.timeZone;
       BUB_HOME = "/data";
       BUB_MONITORING_SOCKET = "${monitoringDir}/api.sock";
-      BUB_ENABLED_CHANNELS =
-        if cfg.ntfy then "telegram,schedule,bridge,ntfy" else "telegram,schedule,bridge";
+      BUB_ENABLED_CHANNELS = lib.concatStringsSep "," (
+        [
+          "telegram"
+          "schedule"
+        ]
+        ++ lib.optional (cfg.peers != "") "bridge"
+        ++ lib.optional cfg.ntfy "ntfy"
+      );
       BUB_MODEL = cfg.model;
       BUB_API_BASE = apiBase;
       BUB_TELEGRAM_ALLOW_USERS = "Diffumist";
@@ -159,10 +157,6 @@ in
     secrets = {
       "bub/api_key" = {
         description = "Bub LLM API key";
-        providers = [ "sops-bub" ];
-      };
-      "bub/telegram_token" = {
-        description = "Bub Telegram bot token";
         providers = [ "sops-bub" ];
       };
       "bub/telegram_token_2" = {
