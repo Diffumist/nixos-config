@@ -232,11 +232,9 @@ in
           url = "https://immich.diffumist.me/api/server/ping";
         }
         {
-          name = "Gonic";
+          name = "LMS";
           group = "Media";
-          url = "https://music.diffumist.me";
-          statusConditions = [ "[STATUS] == 303" ];
-          ignoreRedirect = true;
+          url = "https://lms.diffumist.io/";
         }
         {
           name = "OpenList";

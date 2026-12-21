@@ -231,10 +231,13 @@
         builtin_ids = [
           "niri"
           "ghostty"
-          "helix"
           "gtk3"
           "gtk4"
         ];
+      };
+      widget.launcher = {
+        custom_image = "${pkgs.nixos-icons}/share/icons/hicolor/scalable/apps/nix-snowflake-white.svg";
+        custom_image_colorize = false;
       };
     };
   };

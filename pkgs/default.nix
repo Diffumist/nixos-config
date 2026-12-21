@@ -4,6 +4,7 @@ let
   packageDirs = lib.filterAttrs (_: ty: ty == "directory") (builtins.readDir ./.);
   packageNames = lib.attrNames packageDirs;
   updateablePackageNames = [
+    "alint"
     "apple-emoji-font"
     "cargo-ftp"
     "cloudflare-ip-ranges"
