@@ -7,27 +7,35 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
-	"github.com/diffumist/nixos-config/pkgs/nix-enkidu/internal/curl"
+	"github.com/BurntSushi/toml"
+
 	"github.com/diffumist/nixos-config/pkgs/nix-enkidu/internal/githttp"
 	"github.com/diffumist/nixos-config/pkgs/nix-enkidu/internal/github"
+	"github.com/diffumist/nixos-config/pkgs/nix-enkidu/internal/httpx"
 	"github.com/diffumist/nixos-config/pkgs/nix-enkidu/internal/nixcmd"
 	"github.com/diffumist/nixos-config/pkgs/nix-enkidu/internal/pin"
 	"github.com/diffumist/nixos-config/pkgs/nix-enkidu/internal/progress"
 )
 
 const (
-	workerConcurrency     = 16
-	nixConcurrency        = 2
+	ManifestRelativePath  = "pkgs/enkidu.toml"
+	nixConcurrency        = 8
 	shortCommitLength     = 7
 	cloudflareIPsRelPath  = "pkgs/cloudflare-ip-ranges/ips.json"
 	cloudflareIPsEndpoint = "https://api.cloudflare.com/client/v4/ips"
+)
+
+var (
+	fodCargo = FODSpec{HashName: "cargoHash", Subpath: "cargoDeps.vendorStaging"}
+	fodGoMod = FODSpec{HashName: "vendorHash", Subpath: "goModules"}
+	fodNpm   = FODSpec{HashName: "npmDeps", Subpath: "npmDeps"}
+	fodPnpm  = FODSpec{HashName: "pnpmDeps", Subpath: "pnpmDeps"}
 )
 
 type Mode int
@@ -48,10 +56,6 @@ const (
 
 type Outcome struct {
 	Kind         OutcomeKind
-	Version      string
-	Current      string
-	Latest       string
-	NoteURL      string
 	Pin          pin.Pin
 	RelativePath string
 	Content      []byte
@@ -82,123 +86,176 @@ type Registry struct {
 	entries map[string]Entry
 }
 
-func DefaultRegistry() *Registry {
-	r := &Registry{entries: make(map[string]Entry)}
-
-	// Custom updaters
-	r.register("cloudflare-ip-ranges", false, updateCloudflareIPRanges)
-	r.register("monitor-hub", true, updateMonitorHub)
-	r.register("repicturer", true, updateRepicturer)
-	r.register("wayland-mcp", true, updateWaylandMCP)
-
-	// GitHub binary releases (single-arch)
-	r.register("apple-emoji-font", true, githubBinaryRelease("samuelngs", "apple-emoji-ttf", "", false, func(string) string {
-		return "ttf-apple-emoji.pkg.tar.zst"
-	}))
-	r.register("monworker", true, githubBinaryRelease("monbooru", "monworker", "v", false, func(v string) string {
-		return fmt.Sprintf("monworker_%s_linux_amd64.tar.gz", v)
-	}))
-	r.register("mygo-music", true, githubBinaryRelease("egoist", "mygo-music", "v", false, func(v string) string {
-		return fmt.Sprintf("mygo-music-%s-linux-amd64.tar.gz", v)
-	}))
-	r.register("sshyard", true, githubBinaryRelease("Licoy", "sshyard", "v", false, func(v string) string {
-		return fmt.Sprintf("sshyard-%s-linux-amd64.tar.gz", v)
-	}))
-	r.register("winc", true, githubBinaryRelease("DEEIX-AI", "Winc", "v", false, func(v string) string {
-		return fmt.Sprintf("winc-%s-1-x86_64.pkg.tar.zst", v)
-	}))
-
-	// GitHub binary releases (multi-arch: x86_64-linux + aarch64-linux)
-	r.register("concord", true, githubMultiArchRelease("concord-net", "concord", "v", false, func(v string) map[string]string {
-		dotted := strings.ReplaceAll(v, "+", ".")
-		return map[string]string{
-			"x86_64-linux":  fmt.Sprintf("concord-v%s-x86_64-unknown-linux-gnu.tar.gz", dotted),
-			"aarch64-linux": fmt.Sprintf("concord-v%s-aarch64-unknown-linux-gnu.tar.gz", dotted),
-		}
-	}))
-	r.register("komari-monitor", true, githubMultiArchRelease("komari-monitor", "komari", "", true, func(string) map[string]string {
-		return map[string]string{
-			"x86_64-linux":  "komari-linux-amd64",
-			"aarch64-linux": "komari-linux-arm64",
-		}
-	}))
-	r.register("magpie", true, githubMultiArchRelease("yetone", "magpie-releases", "v", false, func(string) map[string]string {
-		return map[string]string{
-			"x86_64-linux":  "magpie-linux-amd64",
-			"aarch64-linux": "magpie-linux-arm64",
-		}
-	}))
-	r.register("mayoi", true, githubMultiArchRelease("sorrycc", "Mayoi", "v", false, func(v string) map[string]string {
-		return map[string]string{
-			"x86_64-linux":  fmt.Sprintf("mayoi-%s-linux-amd64.tar.gz", v),
-			"aarch64-linux": fmt.Sprintf("mayoi-%s-linux-arm64.tar.gz", v),
-		}
-	}))
-	r.register("pail", true, githubMultiArchRelease("DejavuMoe", "Pail", "v", false, func(v string) map[string]string {
-		return map[string]string{
-			"x86_64-linux":  fmt.Sprintf("Pail-v%s-linux-amd64.tar.gz", v),
-			"aarch64-linux": fmt.Sprintf("Pail-v%s-linux-arm64.tar.gz", v),
-		}
-	}))
-
-	// GitHub release source builds
-	r.register("alint", true, githubReleaseSource("alint-dev", "alint", "v", false, []FODSpec{
-		{HashName: "pnpmDeps", Subpath: "pnpmDeps"},
-	}))
-	r.register("cargo-ftp", true, githubReleaseSource("hyprlab", "cargo", "v", false, []FODSpec{
-		{HashName: "cargoHash", Subpath: "cargoDeps.vendorStaging"},
-	}))
-	r.register("crychic", true, githubReleaseSource("crychic-dev", "crychic", "v", true, []FODSpec{
-		{HashName: "vendorHash", Subpath: "goModules"},
-	}))
-	r.register("grok2api", true, githubReleaseSource("chenyme", "grok2api", "v", false, []FODSpec{
-		{HashName: "pnpmDeps", Subpath: "pnpmDeps"},
-		{HashName: "vendorHash", Subpath: "goModules"},
-	}))
-	r.register("kikoto", true, githubReleaseSource("yexca", "kikoto", "v", false, []FODSpec{
-		{HashName: "npmDeps", Subpath: "npmDeps"},
-		{HashName: "vendorHash", Subpath: "goModules"},
-	}))
-	r.register("monbooru", true, githubReleaseSource("monbooru", "monbooru", "v", false, []FODSpec{
-		{HashName: "vendorHash", Subpath: "goModules"},
-	}))
-	r.register("monitor-agent", true, githubReleaseSource("monitor-probe", "agent", "v", false, []FODSpec{
-		{HashName: "cargoHash", Subpath: "cargoDeps.vendorStaging"},
-	}))
-	r.register("ssh-mcp", true, githubReleaseSource("taigrr", "ssh-mcp", "v", false, []FODSpec{
-		{HashName: "vendorHash", Subpath: "goModules"},
-	}))
-	r.register("tailremote", true, githubReleaseSource("LewisOrton", "tailremote", "v", false, nil))
-	r.register("termgram", true, githubReleaseSource("iebb", "termgram", "v", false, []FODSpec{
-		{HashName: "cargoHash", Subpath: "cargoDeps.vendorStaging"},
-	}))
-	r.register("weavon", true, githubReleaseSource("weavon", "weavon", "v", false, []FODSpec{
-		{HashName: "cargoHash", Subpath: "cargoDeps.vendorStaging"},
-	}))
-	r.register("xsz", true, githubReleaseSource("SaltyKitkat", "xsz", "v", false, nil))
-
-	// GitHub tag-only source builds (no GitHub Release objects)
-	r.register("ranet", true, githubTagSource("NickCao", "ranet", "v", []FODSpec{
-		{HashName: "cargoHash", Subpath: "cargoDeps.vendorStaging"},
-	}))
-	r.register("tel42verifier", true, githubTagSource("strexp", "tel42verifier", "v", []FODSpec{
-		{HashName: "vendorHash", Subpath: "goModules"},
-	}))
-
-	slices.Sort(r.order)
-	return r
+type packageSpec struct {
+	Source      string            `toml:"source"`
+	Repo        string            `toml:"repo"`
+	Domain      string            `toml:"domain"`
+	Branch      string            `toml:"branch"`
+	TagPrefix   *string           `toml:"tag_prefix"`
+	Prerelease  bool              `toml:"prerelease"`
+	Asset       string            `toml:"asset"`
+	Assets      map[string]string `toml:"assets"`
+	ExtraAssets map[string]string `toml:"extra_assets"`
+	FODs        []string          `toml:"fods"`
 }
 
-func (r *Registry) register(name string, inPins bool, handler Handler) {
-	if _, exists := r.entries[name]; exists {
-		panic("duplicate package registered: " + name)
+func LoadRegistry(path string) (*Registry, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
-	r.entries[name] = Entry{Name: name, InPins: inPins, Handler: handler}
-	r.order = append(r.order, name)
+	return ParseRegistry(raw)
 }
 
-func (r *Registry) Names() []string {
-	return slices.Clone(r.order)
+func ParseRegistry(raw []byte) (*Registry, error) {
+	var specs map[string]packageSpec
+	md, err := toml.Decode(string(raw), &specs)
+	if err != nil {
+		return nil, fmt.Errorf("parse TOML manifest: %w", err)
+	}
+	if undecoded := md.Undecoded(); len(undecoded) > 0 {
+		keys := make([]string, len(undecoded))
+		for i, k := range undecoded {
+			keys[i] = k.String()
+		}
+		return nil, fmt.Errorf("unknown manifest key(s): %s", strings.Join(keys, ", "))
+	}
+
+	r := &Registry{entries: make(map[string]Entry, len(specs))}
+	for name, spec := range specs {
+		entry, err := buildEntry(name, spec)
+		if err != nil {
+			return nil, fmt.Errorf("package %q: %w", name, err)
+		}
+		r.entries[name] = entry
+		r.order = append(r.order, name)
+	}
+	slices.Sort(r.order)
+	return r, nil
+}
+
+func buildEntry(name string, spec packageSpec) (Entry, error) {
+	tagPrefix := "v"
+	if spec.TagPrefix != nil {
+		tagPrefix = *spec.TagPrefix
+	}
+	fods, err := ParseFODSpecs(spec.FODs)
+	if err != nil {
+		return Entry{}, err
+	}
+
+	switch spec.Source {
+	case "github-release":
+		owner, repo, err := splitRepo(spec.Repo)
+		if err != nil {
+			return Entry{}, err
+		}
+		return Entry{
+			Name:    name,
+			InPins:  true,
+			Handler: githubReleaseSource(owner, repo, tagPrefix, spec.Prerelease, spec.ExtraAssets, fods...),
+		}, nil
+
+	case "github-tag":
+		owner, repo, err := splitRepo(spec.Repo)
+		if err != nil {
+			return Entry{}, err
+		}
+		return Entry{
+			Name:    name,
+			InPins:  true,
+			Handler: githubTagSource(owner, repo, tagPrefix, fods...),
+		}, nil
+
+	case "github-binary":
+		owner, repo, err := splitRepo(spec.Repo)
+		if err != nil {
+			return Entry{}, err
+		}
+		if spec.Asset != "" && len(spec.Assets) > 0 {
+			return Entry{}, errors.New("specify either asset or assets, not both")
+		}
+		if spec.Asset != "" {
+			return Entry{
+				Name:    name,
+				InPins:  true,
+				Handler: githubBinaryRelease(owner, repo, tagPrefix, spec.Prerelease, spec.Asset),
+			}, nil
+		}
+		if len(spec.Assets) > 0 {
+			return Entry{
+				Name:    name,
+				InPins:  true,
+				Handler: githubMultiArchRelease(owner, repo, tagPrefix, spec.Prerelease, spec.Assets),
+			}, nil
+		}
+		return Entry{}, errors.New("github-binary requires asset or assets")
+
+	case "gitea-branch":
+		owner, repo, err := splitRepo(spec.Repo)
+		if err != nil {
+			return Entry{}, err
+		}
+		if spec.Domain == "" || spec.Branch == "" {
+			return Entry{}, errors.New("gitea-branch requires domain and branch")
+		}
+		return Entry{
+			Name:    name,
+			InPins:  true,
+			Handler: giteaBranchSource(spec.Domain, owner, repo, spec.Branch, fods...),
+		}, nil
+
+	case "monitor-hub":
+		return Entry{Name: name, InPins: true, Handler: updateMonitorHub}, nil
+
+	case "cloudflare-ips":
+		return Entry{Name: name, InPins: false, Handler: updateCloudflareIPRanges}, nil
+
+	default:
+		return Entry{}, fmt.Errorf("unknown source %q", spec.Source)
+	}
+}
+
+func splitRepo(raw string) (string, string, error) {
+	owner, repo, ok := strings.Cut(raw, "/")
+	if !ok || owner == "" || repo == "" || strings.Contains(repo, "/") {
+		return "", "", fmt.Errorf("invalid repo %q, expected owner/repo", raw)
+	}
+	return owner, repo, nil
+}
+
+func ParseFODSpecs(names []string) ([]FODSpec, error) {
+	if len(names) == 0 {
+		return nil, nil
+	}
+	specs := make([]FODSpec, 0, len(names))
+	for _, raw := range names {
+		switch raw {
+		case "cargo":
+			specs = append(specs, fodCargo)
+		case "gomod":
+			specs = append(specs, fodGoMod)
+		case "npm":
+			specs = append(specs, fodNpm)
+		case "pnpm":
+			specs = append(specs, fodPnpm)
+		default:
+			hashName, subpath, ok := strings.Cut(raw, "=")
+			if !ok || hashName == "" || subpath == "" {
+				return nil, fmt.Errorf("unknown FOD spec %q (use cargo, gomod, npm, pnpm, or hashName=subpath)", raw)
+			}
+			specs = append(specs, FODSpec{HashName: hashName, Subpath: subpath})
+		}
+	}
+	return specs, nil
+}
+
+func RenderAssetTemplate(tmpl, version string) string {
+	r := strings.NewReplacer(
+		"{version}", version,
+		"{version_dot}", strings.ReplaceAll(version, "+", "."),
+	)
+	return r.Replace(tmpl)
 }
 
 func (r *Registry) PinnedNames() []string {
@@ -218,16 +275,13 @@ type RunResult struct {
 }
 
 type CheckReport struct {
-	Changes  []Change
-	HasStale bool
-	Errors   []string
+	Changes []Change
+	Errors  []string
 }
 
 type UpdateReport struct {
-	UpdatedPackages []string
-	Changes         []Change
-	ModifiedFiles   []string
-	Errors          []string
+	Changes []Change
+	Errors  []string
 }
 
 type Context struct {
@@ -256,10 +310,17 @@ func (c *Context) checkVersion(latest, noteURL string) (Outcome, bool) {
 		current = c.Current.Version
 	}
 	if !c.Force && current == latest {
-		return Outcome{Kind: OutcomeUpToDate, Version: latest}, true
+		return Outcome{Kind: OutcomeUpToDate}, true
 	}
 	if c.Mode == ModeCheck {
-		return Outcome{Kind: OutcomeStale, Current: current, Latest: latest, NoteURL: noteURL}, true
+		return Outcome{
+			Kind: OutcomeStale,
+			Change: Change{
+				Name:    c.Name,
+				Line:    FormatVersionChange(c.Name, current, latest),
+				NoteURL: noteURL,
+			},
+		}, true
 	}
 	return Outcome{}, false
 }
@@ -270,18 +331,16 @@ func (c *Context) checkCommit(latestCommit, noteURL string) (Outcome, bool) {
 		currentCommit = c.Current.Commit()
 	}
 	if !c.Force && currentCommit == latestCommit {
-		version := shortCommit(latestCommit)
-		if c.Current != nil && c.Current.Version != "" {
-			version = c.Current.Version
-		}
-		return Outcome{Kind: OutcomeUpToDate, Version: version}, true
+		return Outcome{Kind: OutcomeUpToDate}, true
 	}
 	if c.Mode == ModeCheck {
 		return Outcome{
-			Kind:    OutcomeStale,
-			Current: shortCommit(currentCommit),
-			Latest:  shortCommit(latestCommit),
-			NoteURL: noteURL,
+			Kind: OutcomeStale,
+			Change: Change{
+				Name:    c.Name,
+				Line:    FormatVersionChange(c.Name, shortCommit(currentCommit), shortCommit(latestCommit)),
+				NoteURL: noteURL,
+			},
 		}, true
 	}
 	return Outcome{}, false
@@ -293,14 +352,8 @@ func (c *Context) prefetchAsset(asset github.Asset) (string, error) {
 	} else if ok {
 		return sri, nil
 	}
-	c.setStage("prefetch")
-	var hash string
-	err := c.withNix(func() error {
-		var err error
-		hash, err = nixcmd.PrefetchURL(asset.URL)
-		return err
-	})
-	return hash, err
+	c.setStage("download")
+	return httpx.HashURL(asset.URL)
 }
 
 func (c *Context) prefetchGitHubTag(owner, repo, tag string) (string, error) {
@@ -354,14 +407,6 @@ func (c *Context) resolveFODs(candidate *pin.Pin, specs []FODSpec) error {
 	return nil
 }
 
-func (c *Context) verifyDrv(candidate pin.Pin) error {
-	c.setStage("verify")
-	return c.withNix(func() error {
-		_, err := nixcmd.EvalPackageDrvPath(c.Root, c.Name, candidate)
-		return err
-	})
-}
-
 func (c *Context) updatePinOutcome(candidate pin.Pin, noteURL string) Outcome {
 	return Outcome{
 		Kind: OutcomeUpdatePin,
@@ -386,12 +431,7 @@ func RunCheck(r *Registry, root string, pinFile *pin.File, targets []string, pro
 			continue
 		}
 		if res.Outcome.Kind == OutcomeStale {
-			report.HasStale = true
-			report.Changes = append(report.Changes, Change{
-				Name:    res.Name,
-				Line:    FormatVersionChange(res.Name, res.Outcome.Current, res.Outcome.Latest),
-				NoteURL: res.Outcome.NoteURL,
-			})
+			report.Changes = append(report.Changes, res.Outcome.Change)
 		}
 	}
 	return report, nil
@@ -404,36 +444,55 @@ func RunUpdate(r *Registry, root string, pinFile *pin.File, force bool, targets 
 	}
 
 	var report UpdateReport
-	pinsDirty := false
-	type fileWrite struct {
-		name    string
-		relPath string
-		content []byte
-		change  Change
-	}
-	var extraWrites []fileWrite
-
+	verifyInput := make(map[string]pin.Pin)
 	for _, res := range results {
 		if res.Err != nil {
 			report.Errors = append(report.Errors, fmt.Sprintf("%s: %v", res.Name, res.Err))
 			continue
 		}
+		if res.Outcome.Kind != OutcomeUpdatePin {
+			continue
+		}
+		existing, exists := pinFile.Packages[res.Name]
+		if !exists || !existing.Equal(res.Outcome.Pin) {
+			verifyInput[res.Name] = res.Outcome.Pin
+		}
+	}
+
+	var verifyErrs map[string]error
+	if len(verifyInput) > 0 {
+		verifyErrs, err = nixcmd.VerifyPackagesDrvPaths(root, verifyInput)
+		if err != nil {
+			return report, err
+		}
+	}
+
+	pinsDirty := false
+	for _, res := range results {
+		if res.Err != nil {
+			continue
+		}
 		switch res.Outcome.Kind {
 		case OutcomeUpdatePin:
-			existing, exists := pinFile.Packages[res.Name]
-			if !exists || !existing.Equal(res.Outcome.Pin) {
-				pinFile.Packages[res.Name] = res.Outcome.Pin
-				pinsDirty = true
-				report.UpdatedPackages = append(report.UpdatedPackages, res.Name)
+			if _, changed := verifyInput[res.Name]; !changed {
+				continue
+			}
+			if verr := verifyErrs[res.Name]; verr != nil {
+				report.Errors = append(report.Errors, fmt.Sprintf("%s: %v", res.Name, verr))
+				continue
+			}
+			pinFile.Packages[res.Name] = res.Outcome.Pin
+			pinsDirty = true
+			report.Changes = append(report.Changes, res.Outcome.Change)
+		case OutcomeWriteFile:
+			changed, err := pin.WriteAtomic(filepath.Join(root, res.Outcome.RelativePath), res.Outcome.Content)
+			if err != nil {
+				report.Errors = append(report.Errors, fmt.Sprintf("%s: %v", res.Name, err))
+				continue
+			}
+			if changed {
 				report.Changes = append(report.Changes, res.Outcome.Change)
 			}
-		case OutcomeWriteFile:
-			extraWrites = append(extraWrites, fileWrite{
-				name:    res.Name,
-				relPath: res.Outcome.RelativePath,
-				content: res.Outcome.Content,
-				change:  res.Outcome.Change,
-			})
 		}
 	}
 
@@ -442,25 +501,8 @@ func RunUpdate(r *Registry, root string, pinFile *pin.File, force bool, targets 
 		if err != nil {
 			return report, fmt.Errorf("marshal %s: %w", pin.RelativePath, err)
 		}
-		changed, err := pin.WriteAtomic(filepath.Join(root, pin.RelativePath), encoded)
-		if err != nil {
+		if _, err := pin.WriteAtomic(filepath.Join(root, pin.RelativePath), encoded); err != nil {
 			return report, err
-		}
-		if changed {
-			report.ModifiedFiles = append(report.ModifiedFiles, pin.RelativePath)
-		}
-	}
-
-	for _, w := range extraWrites {
-		changed, err := pin.WriteAtomic(filepath.Join(root, w.relPath), w.content)
-		if err != nil {
-			report.Errors = append(report.Errors, fmt.Sprintf("%s: %v", w.name, err))
-			continue
-		}
-		if changed {
-			report.ModifiedFiles = append(report.ModifiedFiles, w.relPath)
-			report.UpdatedPackages = append(report.UpdatedPackages, w.name)
-			report.Changes = append(report.Changes, w.change)
 		}
 	}
 
@@ -490,34 +532,6 @@ func FormatChanges(changes []Change) string {
 	return b.String()
 }
 
-func CommitChanges(root string, report UpdateReport) error {
-	if len(report.ModifiedFiles) == 0 {
-		return nil
-	}
-	var args []string
-	if len(report.Changes) == 1 {
-		ch := report.Changes[0]
-		args = []string{"commit", "--only", "-m", ch.Line}
-		if ch.NoteURL != "" {
-			args = append(args, "-m", "Release notes: "+ch.NoteURL)
-		}
-	} else {
-		subject := fmt.Sprintf("pkgs: update %d packages", len(report.UpdatedPackages))
-		args = []string{"commit", "--only", "-m", subject, "-m", FormatChanges(report.Changes)}
-	}
-	args = append(args, "--")
-	args = append(args, report.ModifiedFiles...)
-
-	cmd := exec.Command("git", args...)
-	cmd.Dir = root
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
-	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("git commit failed (%w): %s", err, strings.TrimSpace(stderr.String()))
-	}
-	return nil
-}
-
 func execute(r *Registry, root string, pinFile *pin.File, force bool, mode Mode, targets []string, progressOut io.Writer) ([]RunResult, error) {
 	selected, err := selectEntries(r, targets)
 	if err != nil {
@@ -535,7 +549,6 @@ func execute(r *Registry, root string, pinFile *pin.File, force bool, mode Mode,
 	}
 
 	results := make([]RunResult, len(selected))
-	workerSem := make(chan struct{}, workerConcurrency)
 	nixSem := make(chan struct{}, nixConcurrency)
 
 	var wg sync.WaitGroup
@@ -543,8 +556,6 @@ func execute(r *Registry, root string, pinFile *pin.File, force bool, mode Mode,
 		wg.Add(1)
 		go func(idx int, e Entry) {
 			defer wg.Done()
-			workerSem <- struct{}{}
-			defer func() { <-workerSem }()
 
 			tracker.Start(e.Name, "")
 
@@ -568,31 +579,11 @@ func execute(r *Registry, root string, pinFile *pin.File, force bool, mode Mode,
 				Outcome: outcome,
 				Err:     err,
 			}
-			tracker.Done(e.Name, nonTTYDetail(mode, current, outcome, err))
+			tracker.Done(e.Name)
 		}(i, entry)
 	}
 	wg.Wait()
 	return results, nil
-}
-
-func nonTTYDetail(mode Mode, current *pin.Pin, outcome Outcome, err error) string {
-	if mode != ModeUpdate {
-		return ""
-	}
-	if err != nil {
-		return "failed"
-	}
-	switch outcome.Kind {
-	case OutcomeUpdatePin:
-		if current != nil && current.Version != "" && current.Version != outcome.Pin.Version {
-			return fmt.Sprintf("%s → %s", current.Version, outcome.Pin.Version)
-		}
-		return "updated " + outcome.Pin.Version
-	case OutcomeWriteFile:
-		return "updated"
-	default:
-		return ""
-	}
 }
 
 func selectEntries(r *Registry, targets []string) ([]Entry, error) {
@@ -624,7 +615,7 @@ func selectEntries(r *Registry, targets []string) ([]Entry, error) {
 	return entries, nil
 }
 
-// --- Updater builders ---
+// --- Declarative updaters ---
 
 func fetchGitHubRelease(owner, repo string, includePrerelease bool) (github.Release, error) {
 	if includePrerelease {
@@ -640,7 +631,7 @@ func extractVersion(release github.Release, tagPrefix string) (string, error) {
 	return release.StripTag(tagPrefix)
 }
 
-func githubBinaryRelease(owner, repo, tagPrefix string, includePrerelease bool, assetName func(version string) string) Handler {
+func githubBinaryRelease(owner, repo, tagPrefix string, includePrerelease bool, assetTmpl string) Handler {
 	return func(ctx *Context) (Outcome, error) {
 		release, err := fetchGitHubRelease(owner, repo, includePrerelease)
 		if err != nil {
@@ -653,7 +644,7 @@ func githubBinaryRelease(owner, repo, tagPrefix string, includePrerelease bool, 
 		if out, done := ctx.checkVersion(version, release.HTMLURL); done {
 			return out, nil
 		}
-		asset, err := release.ResolveAsset(assetName(version))
+		asset, err := release.ResolveAsset(RenderAssetTemplate(assetTmpl, version))
 		if err != nil {
 			return Outcome{}, err
 		}
@@ -669,14 +660,11 @@ func githubBinaryRelease(owner, repo, tagPrefix string, includePrerelease bool, 
 				Hash:    hash,
 			},
 		}
-		if err := ctx.verifyDrv(candidate); err != nil {
-			return Outcome{}, err
-		}
 		return ctx.updatePinOutcome(candidate, release.HTMLURL), nil
 	}
 }
 
-func githubMultiArchRelease(owner, repo, tagPrefix string, includePrerelease bool, assetsByArch func(version string) map[string]string) Handler {
+func githubMultiArchRelease(owner, repo, tagPrefix string, includePrerelease bool, assetTmpls map[string]string) Handler {
 	return func(ctx *Context) (Outcome, error) {
 		release, err := fetchGitHubRelease(owner, repo, includePrerelease)
 		if err != nil {
@@ -689,10 +677,9 @@ func githubMultiArchRelease(owner, repo, tagPrefix string, includePrerelease boo
 		if out, done := ctx.checkVersion(version, release.HTMLURL); done {
 			return out, nil
 		}
-		wanted := assetsByArch(version)
-		sources := make(map[string]pin.Source, len(wanted))
-		for arch, name := range wanted {
-			asset, err := release.ResolveAsset(name)
+		sources := make(map[string]pin.Source, len(assetTmpls))
+		for arch, tmpl := range assetTmpls {
+			asset, err := release.ResolveAsset(RenderAssetTemplate(tmpl, version))
 			if err != nil {
 				return Outcome{}, err
 			}
@@ -710,58 +697,22 @@ func githubMultiArchRelease(owner, repo, tagPrefix string, includePrerelease boo
 			Version: version,
 			Sources: sources,
 		}
-		if err := ctx.verifyDrv(candidate); err != nil {
-			return Outcome{}, err
-		}
 		return ctx.updatePinOutcome(candidate, release.HTMLURL), nil
 	}
 }
 
-func githubReleaseSource(owner, repo, tagPrefix string, includePrerelease bool, fods []FODSpec) Handler {
+func githubSource(
+	owner, repo string,
+	resolve func() (tag, version, noteURL string, release *github.Release, err error),
+	extraAssets map[string]string,
+	fods ...FODSpec,
+) Handler {
 	return func(ctx *Context) (Outcome, error) {
-		release, err := fetchGitHubRelease(owner, repo, includePrerelease)
+		tag, version, noteURL, release, err := resolve()
 		if err != nil {
 			return Outcome{}, err
 		}
-		version, err := extractVersion(release, tagPrefix)
-		if err != nil {
-			return Outcome{}, err
-		}
-		if out, done := ctx.checkVersion(version, release.HTMLURL); done {
-			return out, nil
-		}
-		hash, err := ctx.prefetchGitHubTag(owner, repo, release.Tag)
-		if err != nil {
-			return Outcome{}, err
-		}
-		candidate := pin.Pin{
-			Version: version,
-			Src: &pin.Source{
-				Fetcher: "github",
-				Owner:   owner,
-				Repo:    repo,
-				Tag:     release.Tag,
-				Hash:    hash,
-			},
-		}
-		if err := ctx.resolveFODs(&candidate, fods); err != nil {
-			return Outcome{}, err
-		}
-		if err := ctx.verifyDrv(candidate); err != nil {
-			return Outcome{}, err
-		}
-		return ctx.updatePinOutcome(candidate, release.HTMLURL), nil
-	}
-}
-
-func githubTagSource(owner, repo, tagPrefix string, fods []FODSpec) Handler {
-	return func(ctx *Context) (Outcome, error) {
-		tag, version, err := github.LatestSemverTag(owner, repo, tagPrefix)
-		if err != nil {
-			return Outcome{}, err
-		}
-		tagURL := fmt.Sprintf("https://github.com/%s/%s/releases/tag/%s", owner, repo, tag)
-		if out, done := ctx.checkVersion(version, tagURL); done {
+		if out, done := ctx.checkVersion(version, noteURL); done {
 			return out, nil
 		}
 		hash, err := ctx.prefetchGitHubTag(owner, repo, tag)
@@ -778,14 +729,121 @@ func githubTagSource(owner, repo, tagPrefix string, fods []FODSpec) Handler {
 				Hash:    hash,
 			},
 		}
+		if len(extraAssets) > 0 {
+			candidate.Extra = make(map[string]pin.Source, len(extraAssets))
+			for key, tmpl := range extraAssets {
+				asset, err := release.ResolveAsset(RenderAssetTemplate(tmpl, version))
+				if err != nil {
+					return Outcome{}, err
+				}
+				assetHash, err := ctx.prefetchAsset(asset)
+				if err != nil {
+					return Outcome{}, err
+				}
+				candidate.Extra[key] = pin.Source{
+					Fetcher: "url",
+					URL:     asset.URL,
+					Hash:    assetHash,
+				}
+			}
+		}
 		if err := ctx.resolveFODs(&candidate, fods); err != nil {
 			return Outcome{}, err
 		}
-		if err := ctx.verifyDrv(candidate); err != nil {
+		return ctx.updatePinOutcome(candidate, noteURL), nil
+	}
+}
+
+func githubReleaseSource(owner, repo, tagPrefix string, includePrerelease bool, extraAssets map[string]string, fods ...FODSpec) Handler {
+	return githubSource(owner, repo, func() (string, string, string, *github.Release, error) {
+		release, err := fetchGitHubRelease(owner, repo, includePrerelease)
+		if err != nil {
+			return "", "", "", nil, err
+		}
+		version, err := extractVersion(release, tagPrefix)
+		if err != nil {
+			return "", "", "", nil, err
+		}
+		return release.Tag, version, release.HTMLURL, &release, nil
+	}, extraAssets, fods...)
+}
+
+func githubTagSource(owner, repo, tagPrefix string, fods ...FODSpec) Handler {
+	return githubSource(owner, repo, func() (string, string, string, *github.Release, error) {
+		tag, version, err := github.LatestSemverTag(owner, repo, tagPrefix)
+		if err != nil {
+			return "", "", "", nil, err
+		}
+		tagURL := fmt.Sprintf("https://github.com/%s/%s/releases/tag/%s", owner, repo, tag)
+		return tag, version, tagURL, nil, nil
+	}, nil, fods...)
+}
+
+func giteaBranchSource(domain, owner, repo, branch string, fods ...FODSpec) Handler {
+	return func(ctx *Context) (Outcome, error) {
+		commit, err := githttp.ResolveRef(fmt.Sprintf("https://%s/%s/%s", domain, owner, repo), "refs/heads/"+branch)
+		if err != nil {
 			return Outcome{}, err
 		}
-		return ctx.updatePinOutcome(candidate, tagURL), nil
+		commitURL := fmt.Sprintf("https://%s/%s/%s/commit/%s", domain, owner, repo, commit)
+		if out, done := ctx.checkCommit(commit, commitURL); done {
+			return out, nil
+		}
+		dateStr, err := fetchGiteaCommitDate(domain, owner, repo, commit)
+		if err != nil {
+			return Outcome{}, err
+		}
+		baseVersion := "0"
+		if ctx.Current != nil {
+			if base, _, ok := strings.Cut(ctx.Current.Version, "-unstable-"); ok && base != "" {
+				baseVersion = base
+			}
+		}
+		version := fmt.Sprintf("%s-unstable-%s", baseVersion, dateStr)
+
+		srcHash, err := ctx.prefetchGiteaRev(domain, owner, repo, commit)
+		if err != nil {
+			return Outcome{}, err
+		}
+		candidate := pin.Pin{
+			Version: version,
+			Src: &pin.Source{
+				Fetcher: "gitea",
+				Domain:  domain,
+				Owner:   owner,
+				Repo:    repo,
+				Rev:     commit,
+				Hash:    srcHash,
+			},
+		}
+		if err := ctx.resolveFODs(&candidate, fods); err != nil {
+			return Outcome{}, err
+		}
+		return ctx.updatePinOutcome(candidate, commitURL), nil
 	}
+}
+
+func fetchGiteaCommitDate(domain, owner, repo, commit string) (string, error) {
+	url := fmt.Sprintf("https://%s/api/v1/repos/%s/%s/git/commits/%s", domain, owner, repo, commit)
+	body, err := httpx.Get(url)
+	if err != nil {
+		return "", fmt.Errorf("fetch Gitea commit %s: %w", commit, err)
+	}
+	var parsed struct {
+		Commit struct {
+			Committer struct {
+				Date string `json:"date"`
+			} `json:"committer"`
+		} `json:"commit"`
+	}
+	if err := json.Unmarshal(body, &parsed); err != nil {
+		return "", fmt.Errorf("parse Gitea commit JSON: %w", err)
+	}
+	ts, err := time.Parse(time.RFC3339, parsed.Commit.Committer.Date)
+	if err != nil {
+		return "", fmt.Errorf("parse commit date %q: %w", parsed.Commit.Committer.Date, err)
+	}
+	return ts.UTC().Format("2006-01-02"), nil
 }
 
 // --- Custom updaters ---
@@ -807,7 +865,7 @@ func updateMonitorHub(ctx *Context) (Outcome, error) {
 		return Outcome{}, err
 	}
 	pinURL := fmt.Sprintf("https://raw.githubusercontent.com/monitor-probe/monitor/%s/web-theme.pin", release.Tag)
-	rawThemePin, err := curl.Get(pinURL)
+	rawThemePin, err := httpx.Get(pinURL)
 	if err != nil {
 		return Outcome{}, fmt.Errorf("fetch web-theme.pin: %w", err)
 	}
@@ -837,14 +895,7 @@ func updateMonitorHub(ctx *Context) (Outcome, error) {
 			"themeSha256":  themeSha256,
 		},
 	}
-	fods := []FODSpec{
-		{HashName: "npmDeps", Subpath: "npmDeps"},
-		{HashName: "cargoHash", Subpath: "cargoDeps.vendorStaging"},
-	}
-	if err := ctx.resolveFODs(&candidate, fods); err != nil {
-		return Outcome{}, err
-	}
-	if err := ctx.verifyDrv(candidate); err != nil {
+	if err := ctx.resolveFODs(&candidate, []FODSpec{fodNpm, fodCargo}); err != nil {
 		return Outcome{}, err
 	}
 	return ctx.updatePinOutcome(candidate, release.HTMLURL), nil
@@ -860,130 +911,6 @@ func ParseWebThemePin(raw string) (string, string, error) {
 		return "", "", fmt.Errorf("invalid sha256 in web-theme.pin: %w", err)
 	}
 	return themeVersion, themeSha256, nil
-}
-
-func updateRepicturer(ctx *Context) (Outcome, error) {
-	release, err := github.LatestRelease("Valdraath", "repicturer")
-	if err != nil {
-		return Outcome{}, err
-	}
-	version, err := release.StripTag("v")
-	if err != nil {
-		return Outcome{}, err
-	}
-	if out, done := ctx.checkVersion(version, release.HTMLURL); done {
-		return out, nil
-	}
-	srcHash, err := ctx.prefetchGitHubTag("Valdraath", "repicturer", release.Tag)
-	if err != nil {
-		return Outcome{}, err
-	}
-	modelsAsset, err := release.ResolveAsset("RePicturer-linux.zip")
-	if err != nil {
-		return Outcome{}, err
-	}
-	modelsHash, err := ctx.prefetchAsset(modelsAsset)
-	if err != nil {
-		return Outcome{}, err
-	}
-	candidate := pin.Pin{
-		Version: version,
-		Src: &pin.Source{
-			Fetcher: "github",
-			Owner:   "Valdraath",
-			Repo:    "repicturer",
-			Tag:     release.Tag,
-			Hash:    srcHash,
-		},
-		Extra: map[string]pin.Source{
-			"models": {
-				Fetcher: "url",
-				URL:     modelsAsset.URL,
-				Hash:    modelsHash,
-			},
-		},
-	}
-	if err := ctx.verifyDrv(candidate); err != nil {
-		return Outcome{}, err
-	}
-	return ctx.updatePinOutcome(candidate, release.HTMLURL), nil
-}
-
-func updateWaylandMCP(ctx *Context) (Outcome, error) {
-	const (
-		domain = "git.418.cat"
-		owner  = "DiftFork"
-		repo   = "wayland-mcp"
-		branch = "fix/niri-virtual-keyboard-modifiers"
-	)
-	commit, err := githttp.ResolveRef(fmt.Sprintf("https://%s/%s/%s", domain, owner, repo), "refs/heads/"+branch)
-	if err != nil {
-		return Outcome{}, err
-	}
-	commitURL := fmt.Sprintf("https://%s/%s/%s/commit/%s", domain, owner, repo, commit)
-	if out, done := ctx.checkCommit(commit, commitURL); done {
-		return out, nil
-	}
-	dateStr, err := fetchGiteaCommitDate(domain, owner, repo, commit)
-	if err != nil {
-		return Outcome{}, err
-	}
-	baseVersion := "0"
-	if ctx.Current != nil {
-		if base, _, ok := strings.Cut(ctx.Current.Version, "-unstable-"); ok && base != "" {
-			baseVersion = base
-		}
-	}
-	version := fmt.Sprintf("%s-unstable-%s", baseVersion, dateStr)
-
-	srcHash, err := ctx.prefetchGiteaRev(domain, owner, repo, commit)
-	if err != nil {
-		return Outcome{}, err
-	}
-	candidate := pin.Pin{
-		Version: version,
-		Src: &pin.Source{
-			Fetcher: "gitea",
-			Domain:  domain,
-			Owner:   owner,
-			Repo:    repo,
-			Rev:     commit,
-			Hash:    srcHash,
-		},
-	}
-	fods := []FODSpec{
-		{HashName: "cargoHash", Subpath: "cargoDeps.vendorStaging"},
-	}
-	if err := ctx.resolveFODs(&candidate, fods); err != nil {
-		return Outcome{}, err
-	}
-	if err := ctx.verifyDrv(candidate); err != nil {
-		return Outcome{}, err
-	}
-	return ctx.updatePinOutcome(candidate, commitURL), nil
-}
-
-func fetchGiteaCommitDate(domain, owner, repo, commit string) (string, error) {
-	url := fmt.Sprintf("https://%s/api/v1/repos/%s/%s/git/commits/%s", domain, owner, repo, commit)
-	body, err := curl.Get(url)
-	if err != nil {
-		return "", fmt.Errorf("fetch Gitea commit %s: %w", commit, err)
-	}
-	var parsed struct {
-		Commit struct {
-			Committer struct {
-				Date string `json:"date"`
-			} `json:"committer"`
-		} `json:"commit"`
-	}
-	if err := json.Unmarshal(body, &parsed); err != nil {
-		return "", fmt.Errorf("parse Gitea commit JSON: %w", err)
-	}
-	ts, err := time.Parse(time.RFC3339, parsed.Commit.Committer.Date)
-	if err != nil {
-		return "", fmt.Errorf("parse commit date %q: %w", parsed.Commit.Committer.Date, err)
-	}
-	return ts.UTC().Format("2006-01-02"), nil
 }
 
 type cloudflareIPResponse struct {
@@ -1027,7 +954,7 @@ func updateCloudflareIPRanges(ctx *Context) (Outcome, error) {
 		return Outcome{}, fmt.Errorf("existing %s invalid: %w", cloudflareIPsRelPath, err)
 	}
 
-	upstreamRaw, err := curl.Get(cloudflareIPsEndpoint)
+	upstreamRaw, err := httpx.Get(cloudflareIPsEndpoint)
 	if err != nil {
 		return Outcome{}, err
 	}
@@ -1039,19 +966,20 @@ func updateCloudflareIPRanges(ctx *Context) (Outcome, error) {
 	currentLabel := etagLabel(currentEtag)
 	latestLabel := etagLabel(latestEtag)
 	if !ctx.Force && currentEtag == latestEtag {
-		return Outcome{Kind: OutcomeUpToDate, Version: latestLabel}, nil
+		return Outcome{Kind: OutcomeUpToDate}, nil
+	}
+	change := Change{
+		Name: "cloudflare-ip-ranges",
+		Line: FormatVersionChange("cloudflare-ip-ranges", currentLabel, latestLabel),
 	}
 	if ctx.Mode == ModeCheck {
-		return Outcome{Kind: OutcomeStale, Current: currentLabel, Latest: latestLabel}, nil
+		return Outcome{Kind: OutcomeStale, Change: change}, nil
 	}
 	return Outcome{
 		Kind:         OutcomeWriteFile,
 		RelativePath: cloudflareIPsRelPath,
 		Content:      formatted,
-		Change: Change{
-			Name: "cloudflare-ip-ranges",
-			Line: FormatVersionChange("cloudflare-ip-ranges", currentLabel, latestLabel),
-		},
+		Change:       change,
 	}, nil
 }
 

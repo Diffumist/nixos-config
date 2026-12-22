@@ -2,7 +2,6 @@ package progress_test
 
 import (
 	"bytes"
-	"strings"
 	"testing"
 
 	"github.com/diffumist/nixos-config/pkgs/nix-enkidu/internal/progress"
@@ -22,22 +21,17 @@ func TestFormatLine(t *testing.T) {
 	}
 }
 
-func TestTrackerNonTTYLogsOnlyDetails(t *testing.T) {
+func TestTrackerNonTTYIsSilent(t *testing.T) {
 	var buf bytes.Buffer
 	tr := progress.New(&buf, "update", 2)
 	tr.Start("alint", "fetching")
-	tr.Stage("alint", "resolving pnpmDeps")
-	tr.Done("alint", "0.10.0 -> 0.11.0")
+	tr.Stage("alint", "FOD pnpmDeps")
+	tr.Done("alint")
 	tr.Start("ranet", "fetching")
-	tr.Done("ranet", "")
+	tr.Done("ranet")
 	tr.Finish()
 
-	got := buf.String()
-	want := "[1/2] alint: 0.10.0 -> 0.11.0\n"
-	if got != want {
-		t.Fatalf("got %q, want %q", got, want)
-	}
-	if strings.Contains(got, "\r") {
-		t.Fatalf("non-TTY output should not contain CR: %q", got)
+	if buf.Len() != 0 {
+		t.Fatalf("expected silent non-TTY output, got %q", buf.String())
 	}
 }

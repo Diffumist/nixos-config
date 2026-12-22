@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/diffumist/nixos-config/pkgs/nix-enkidu/internal/curl"
+	"github.com/diffumist/nixos-config/pkgs/nix-enkidu/internal/httpx"
 )
 
 const (
@@ -21,7 +21,7 @@ type Ref struct {
 
 func FetchRefs(repoURL string) ([]Ref, error) {
 	url := strings.TrimSuffix(repoURL, "/") + ".git/info/refs?service=git-upload-pack"
-	body, err := curl.Get(url)
+	body, err := httpx.Get(url)
 	if err != nil {
 		return nil, fmt.Errorf("fetch git refs for %s: %w", repoURL, err)
 	}

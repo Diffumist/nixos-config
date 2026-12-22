@@ -1,9 +1,6 @@
 {
   buildGoModule,
-  curl,
-  git,
   lib,
-  makeWrapper,
   ...
 }:
 
@@ -15,27 +12,16 @@ buildGoModule {
     root = ./.;
     fileset = lib.fileset.unions [
       ./go.mod
+      ./go.sum
       ./cmd
       ./internal
     ];
   };
 
   subPackages = [ "cmd/nix-enkidu" ];
-  vendorHash = null;
+  vendorHash = "sha256-pbA/AlBz3cQYRTMnQ/qBPcinYOKokrBLNhkbRTq54gE=";
 
   env.CGO_ENABLED = 0;
-
-  nativeBuildInputs = [ makeWrapper ];
-
-  postInstall = ''
-    wrapProgram $out/bin/nix-enkidu \
-      --suffix PATH : ${
-        lib.makeBinPath [
-          curl
-          git
-        ]
-      }
-  '';
 
   meta = {
     description = "Package pin checker and updater for nixos-config";

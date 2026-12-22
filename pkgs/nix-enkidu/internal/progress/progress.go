@@ -70,7 +70,7 @@ func (t *Tracker) Stage(name, stage string) {
 	t.renderLocked()
 }
 
-func (t *Tracker) Done(name, nonTTYDetail string) {
+func (t *Tracker) Done(name string) {
 	if t == nil {
 		return
 	}
@@ -78,13 +78,7 @@ func (t *Tracker) Done(name, nonTTYDetail string) {
 	defer t.mu.Unlock()
 	delete(t.active, name)
 	t.done++
-	if t.isTTY {
-		t.renderLocked()
-		return
-	}
-	if nonTTYDetail != "" {
-		fmt.Fprintf(t.w, "[%d/%d] %s: %s\n", t.done, t.total, name, nonTTYDetail)
-	}
+	t.renderLocked()
 }
 
 func (t *Tracker) Finish() {

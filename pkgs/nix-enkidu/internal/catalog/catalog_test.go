@@ -10,18 +10,22 @@ import (
 	"github.com/diffumist/nixos-config/pkgs/nix-enkidu/internal/pin"
 )
 
-func TestRegistryMatchesSrcJSON(t *testing.T) {
-	// Absent inside the isolated Nix build sandbox (fileset keeps _src.json out of nix-enkidu's closure).
+func TestManifestMatchesSrcJSON(t *testing.T) {
+	// Absent inside the isolated Nix build sandbox (fileset keeps pkgs/ data out of nix-enkidu's closure).
+	manifestPath := filepath.Join("..", "..", "..", "enkidu.toml")
 	srcJSON := filepath.Join("..", "..", "..", "_src.json")
-	if _, err := os.Stat(srcJSON); err != nil {
-		t.Skip("_src.json not present in sandbox")
+	if _, err := os.Stat(manifestPath); err != nil {
+		t.Skip("enkidu.toml not present in sandbox")
 	}
 
+	reg, err := catalog.LoadRegistry(manifestPath)
+	if err != nil {
+		t.Fatalf("LoadRegistry: %v", err)
+	}
 	pinFile, err := pin.LoadFile(srcJSON)
 	if err != nil {
 		t.Fatalf("LoadFile: %v", err)
 	}
-	reg := catalog.DefaultRegistry()
 	pinned := reg.PinnedNames()
 
 	var jsonNames []string
@@ -31,7 +35,40 @@ func TestRegistryMatchesSrcJSON(t *testing.T) {
 	slices.Sort(jsonNames)
 
 	if !slices.Equal(pinned, jsonNames) {
-		t.Fatalf("registry pinned packages %v != _src.json keys %v", pinned, jsonNames)
+		t.Fatalf("enkidu.toml pinned packages %v != _src.json keys %v", pinned, jsonNames)
+	}
+}
+
+func TestParseRegistryRejectsUnknownKeys(t *testing.T) {
+	_, err := catalog.ParseRegistry([]byte(`
+[demo]
+source = "github-release"
+repo = "owner/demo"
+prelease = true
+`))
+	if err == nil {
+		t.Fatal("expected error for unknown TOML key")
+	}
+}
+
+func TestRenderAssetTemplate(t *testing.T) {
+	got := catalog.RenderAssetTemplate("concord-v{version_dot}-{version}.tar.gz", "0.1.1+3")
+	want := "concord-v0.1.1.3-0.1.1+3.tar.gz"
+	if got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
+func TestParseFODSpecs(t *testing.T) {
+	specs, err := catalog.ParseFODSpecs([]string{"cargo", "gomod", "npm", "pnpm", "customHash=unwrapped.deps"})
+	if err != nil {
+		t.Fatalf("ParseFODSpecs: %v", err)
+	}
+	if len(specs) != 5 || specs[0].Subpath != "cargoDeps.vendorStaging" || specs[4].HashName != "customHash" || specs[4].Subpath != "unwrapped.deps" {
+		t.Fatalf("unexpected specs: %+v", specs)
+	}
+	if _, err := catalog.ParseFODSpecs([]string{"unknown"}); err == nil {
+		t.Fatal("expected error for unknown FOD spec")
 	}
 }
 

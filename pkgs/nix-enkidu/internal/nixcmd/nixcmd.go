@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"path"
 	"regexp"
 	"strings"
 
@@ -20,10 +19,6 @@ const (
 )
 
 var ansiEscapeRe = regexp.MustCompile(`\x1b\[[0-9;]*[a-zA-Z]`)
-
-func PrefetchURL(url string) (string, error) {
-	return runPrefetch("store", "prefetch-file", "--json", url)
-}
 
 func PrefetchGitHubTag(owner, repo, tag string) (string, error) {
 	url := fmt.Sprintf("https://github.com/%s/%s/archive/refs/tags/%s.tar.gz", owner, repo, tag)
@@ -52,7 +47,38 @@ func runPrefetch(args ...string) (string, error) {
 	return pin.ParseSriHash(parsed.Hash)
 }
 
-func EvalPackageDrvPath(root, pkgName string, candidate pin.Pin) (string, error) {
+// VerifyPackagesDrvPaths evaluates every candidate pin in a single `nix eval` call,
+// returning per-package errors only for candidates that fail evaluation.
+func VerifyPackagesDrvPaths(root string, candidates map[string]pin.Pin) (map[string]error, error) {
+	if len(candidates) == 0 {
+		return nil, nil
+	}
+	body := `
+let
+  pkgs = flake.legacyPackages.${builtins.currentSystem};
+  enkidu = import (input.root + "/pkgs/nix-enkidu/lib.nix") { inherit (pkgs) lib; };
+in
+pkgs.lib.mapAttrs (name: rawPin:
+  let
+    pin = enkidu.mkPin pkgs rawPin;
+  in
+  (builtins.tryEval (pkgs.${name}.override { inherit pin; }).drvPath).success
+) args
+`
+	var results map[string]bool
+	if err := evalFlake(root, candidates, body, &results); err != nil {
+		return nil, fmt.Errorf("batch evaluate drvPaths: %w", err)
+	}
+	errs := make(map[string]error)
+	for name, ok := range results {
+		if !ok {
+			errs[name] = evalSingleDrvError(root, name, candidates[name])
+		}
+	}
+	return errs, nil
+}
+
+func evalSingleDrvError(root, pkgName string, candidate pin.Pin) error {
 	args := struct {
 		Pkg string  `json:"pkg"`
 		Pin pin.Pin `json:"pin"`
@@ -63,17 +89,16 @@ func EvalPackageDrvPath(root, pkgName string, candidate pin.Pin) (string, error)
 	body := `
 let
   pkgs = flake.legacyPackages.${builtins.currentSystem};
-  localPkgs = import (input.root + "/pkgs") { inherit (pkgs) lib; };
-  pin = localPkgs.mkPin pkgs args.pin;
-  pkg = pkgs.${args.pkg}.override { inherit pin; };
+  enkidu = import (input.root + "/pkgs/nix-enkidu/lib.nix") { inherit (pkgs) lib; };
+  pin = enkidu.mkPin pkgs args.pin;
 in
-pkg.drvPath
+(pkgs.${args.pkg}.override { inherit pin; }).drvPath
 `
 	var drvPath string
 	if err := evalFlake(root, args, body, &drvPath); err != nil {
-		return "", fmt.Errorf("evaluate %s.drvPath: %w", pkgName, err)
+		return fmt.Errorf("evaluate %s.drvPath: %w", pkgName, err)
 	}
-	return drvPath, nil
+	return fmt.Errorf("evaluate %s.drvPath failed", pkgName)
 }
 
 func ComputeFODHash(root, pkgName, hashName, subpath string, candidate pin.Pin) (string, error) {
@@ -95,53 +120,32 @@ func ComputeFODHash(root, pkgName, hashName, subpath string, candidate pin.Pin) 
 	body := `
 let
   pkgs = flake.legacyPackages.${builtins.currentSystem};
-  localPkgs = import (input.root + "/pkgs") { inherit (pkgs) lib; };
-  pin = localPkgs.mkPin pkgs args.pin;
+  enkidu = import (input.root + "/pkgs/nix-enkidu/lib.nix") { inherit (pkgs) lib; };
+  pin = enkidu.mkPin pkgs args.pin;
   pkg = pkgs.${args.pkg}.override { inherit pin; };
 in
 pkgs.lib.getAttrFromPath (pkgs.lib.splitString "." args.subpath) pkg
 `
-	tmpPath, expr, err := prepareFlakeExpr(root, args, body)
+	inputJSON, expr, err := buildFlakeExpr(root, args, body)
 	if err != nil {
 		return "", err
-	}
-	defer os.Remove(tmpPath)
-	env := append(os.Environ(), evalInputEnv+"="+tmpPath)
-
-	showCmd := exec.Command("nix", "derivation", "show", "--impure", "--expr", expr)
-	showCmd.Env = env
-	var showOut, showErr bytes.Buffer
-	showCmd.Stdout = &showOut
-	showCmd.Stderr = &showErr
-	if err := showCmd.Run(); err != nil {
-		return "", fmt.Errorf("nix derivation show %s.%s failed:\n%s", pkgName, subpath, tailLines(showErr.Bytes()))
-	}
-	drvPath, outputHash, ok, err := DerivationOutputHash(showOut.Bytes())
-	if err != nil {
-		return "", err
-	}
-	if !ok {
-		return "", fmt.Errorf("%s.%s (%s) is not a fixed-output derivation", pkgName, subpath, drvPath)
-	}
-	if !isZeroHash(outputHash) {
-		return "", fmt.Errorf("%s.%s kept hash %q after overriding %s", pkgName, subpath, outputHash, hashName)
 	}
 
 	buildCmd := exec.Command("nix", "build", "--no-link", "--log-format", "raw", "--impure", "--expr", expr)
-	buildCmd.Env = env
+	buildCmd.Env = append(os.Environ(), evalInputEnv+"="+inputJSON)
 	var buildErr bytes.Buffer
 	buildCmd.Stderr = &buildErr
 	if err := buildCmd.Run(); err == nil {
 		return "", fmt.Errorf("%s.%s unexpectedly built with fake zero hash", pkgName, subpath)
 	}
-	got, ok := ExtractMismatchHash(buildErr.String(), drvPath)
+	got, ok := ExtractMismatchHash(buildErr.String())
 	if !ok {
-		return "", fmt.Errorf("no hash mismatch for %s in nix build output:\n%s", drvPath, tailLines(buildErr.Bytes()))
+		return "", fmt.Errorf("no zero-hash mismatch for %s.%s in nix build output:\n%s", pkgName, subpath, tailLines(buildErr.Bytes()))
 	}
 	return pin.ParseSriHash(got)
 }
 
-func prepareFlakeExpr(root string, args any, body string) (string, string, error) {
+func buildFlakeExpr(root string, args any, body string) (string, string, error) {
 	payload := struct {
 		Root string `json:"root"`
 		Args any    `json:"args"`
@@ -153,39 +157,23 @@ func prepareFlakeExpr(root string, args any, body string) (string, string, error
 	if err != nil {
 		return "", "", fmt.Errorf("marshal nix eval input: %w", err)
 	}
-	tmp, err := os.CreateTemp("", "nix-enkidu-eval-*.json")
-	if err != nil {
-		return "", "", fmt.Errorf("create temp eval input: %w", err)
-	}
-	tmpPath := tmp.Name()
-	if _, err := tmp.Write(encoded); err != nil {
-		_ = tmp.Close()
-		_ = os.Remove(tmpPath)
-		return "", "", fmt.Errorf("write temp eval input: %w", err)
-	}
-	if err := tmp.Close(); err != nil {
-		_ = os.Remove(tmpPath)
-		return "", "", fmt.Errorf("close temp eval input: %w", err)
-	}
-
 	expr := fmt.Sprintf(`let
-  input = builtins.fromJSON (builtins.readFile (builtins.getEnv %q));
+  input = builtins.fromJSON (builtins.getEnv %q);
   flake = builtins.getFlake input.root;
   args = input.args;
 in
 %s`, evalInputEnv, body)
-	return tmpPath, expr, nil
+	return string(encoded), expr, nil
 }
 
 func evalFlake(root string, args any, body string, out any) error {
-	tmpPath, expr, err := prepareFlakeExpr(root, args, body)
+	inputJSON, expr, err := buildFlakeExpr(root, args, body)
 	if err != nil {
 		return err
 	}
-	defer os.Remove(tmpPath)
 
 	cmd := exec.Command("nix", "eval", "--json", "--impure", "--expr", expr)
-	cmd.Env = append(os.Environ(), evalInputEnv+"="+tmpPath)
+	cmd.Env = append(os.Environ(), evalInputEnv+"="+inputJSON)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
@@ -198,62 +186,16 @@ func evalFlake(root string, args any, body string, out any) error {
 	return nil
 }
 
-// DerivationOutputHash extracts the derivation path and single output hash from `nix derivation show` (v4 or legacy v3).
-func DerivationOutputHash(show []byte) (string, string, bool, error) {
-	var parsed map[string]json.RawMessage
-	if err := json.Unmarshal(show, &parsed); err != nil {
-		return "", "", false, fmt.Errorf("parse nix derivation show JSON: %w", err)
-	}
-	derivations := parsed
-	if rawDrvs, ok := parsed["derivations"]; ok {
-		var nested map[string]json.RawMessage
-		if err := json.Unmarshal(rawDrvs, &nested); err != nil {
-			return "", "", false, fmt.Errorf("parse derivations map: %w", err)
-		}
-		derivations = nested
-	}
-	if len(derivations) != 1 {
-		return "", "", false, fmt.Errorf("expected 1 derivation in nix derivation show output, got %d", len(derivations))
-	}
-	for drvKey, rawDrv := range derivations {
-		drvPath := drvKey
-		if !strings.HasPrefix(drvPath, "/nix/store/") {
-			drvPath = "/nix/store/" + drvPath
-		}
-		var drv struct {
-			Outputs map[string]struct {
-				Hash string `json:"hash"`
-			} `json:"outputs"`
-		}
-		if err := json.Unmarshal(rawDrv, &drv); err != nil {
-			return "", "", false, fmt.Errorf("parse derivation outputs for %s: %w", drvPath, err)
-		}
-		if len(drv.Outputs) != 1 {
-			return drvPath, "", false, nil
-		}
-		for _, out := range drv.Outputs {
-			if out.Hash == "" {
-				return drvPath, "", false, nil
-			}
-			return drvPath, out.Hash, true, nil
-		}
-	}
-	return "", "", false, nil
-}
-
-// ExtractMismatchHash extracts the `got:` hash for drvPath, ignoring mismatches from other derivations.
-func ExtractMismatchHash(stderr, drvPath string) (string, bool) {
-	targetName := derivationName(drvPath)
+// ExtractMismatchHash extracts the `got:` hash for the probed FOD whose `specified:` hash is zero.
+func ExtractMismatchHash(stderr string) (string, bool) {
 	cleaned := ansiEscapeRe.ReplaceAllString(stderr, "")
 	sections := strings.Split(cleaned, mismatchPrefix)
 	for _, section := range sections[1:] {
-		foundPath, block, ok := strings.Cut(section, "'")
+		_, block, ok := strings.Cut(section, "'")
 		if !ok {
 			continue
 		}
-		matchesDrv := foundPath == drvPath ||
-			(targetName != "" && derivationName(foundPath) == targetName && isZeroHash(fieldValue(block, "specified:")))
-		if !matchesDrv {
+		if !isZeroHash(fieldValue(block, "specified:")) {
 			continue
 		}
 		if got := fieldValue(block, "got:"); got != "" {
@@ -284,14 +226,6 @@ func fieldValue(block, key string) string {
 		}
 	}
 	return ""
-}
-
-func derivationName(p string) string {
-	_, name, ok := strings.Cut(path.Base(p), "-")
-	if !ok {
-		return ""
-	}
-	return name
 }
 
 func tailLines(raw []byte) string {

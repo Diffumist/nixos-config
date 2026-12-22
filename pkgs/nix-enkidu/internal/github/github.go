@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/diffumist/nixos-config/pkgs/nix-enkidu/internal/curl"
 	"github.com/diffumist/nixos-config/pkgs/nix-enkidu/internal/githttp"
+	"github.com/diffumist/nixos-config/pkgs/nix-enkidu/internal/httpx"
 	"github.com/diffumist/nixos-config/pkgs/nix-enkidu/internal/pin"
 )
 
@@ -63,7 +63,7 @@ func (r *Release) ResolveAsset(name string) (Asset, error) {
 func (r *Release) loadAssetsBestEffort() {
 	r.assets = make(map[string]Asset)
 	apiURL := fmt.Sprintf("%s/repos/%s/%s/releases/tags/%s", apiOrigin, r.Owner, r.Repo, url.PathEscape(r.Tag))
-	body, err := curl.GetGitHub(apiURL)
+	body, err := httpx.GetGitHub(apiURL)
 	if err != nil {
 		return
 	}
@@ -97,7 +97,7 @@ func (a Asset) DigestSri() (string, bool, error) {
 // (does not consume GitHub REST API rate limits and ignores tag-only commits without a Release).
 func LatestRelease(owner, repo string) (Release, error) {
 	latestURL := fmt.Sprintf("%s/%s/%s/releases/latest", webOrigin, owner, repo)
-	target, err := curl.RedirectURL(latestURL)
+	target, err := httpx.RedirectURL(latestURL)
 	if err != nil {
 		return Release{}, fmt.Errorf("fetch latest release for %s/%s: %w", owner, repo, err)
 	}
@@ -117,7 +117,7 @@ func LatestRelease(owner, repo string) (Release, error) {
 // without consuming GitHub REST API rate limits.
 func LatestAnyRelease(owner, repo string) (Release, error) {
 	atomURL := fmt.Sprintf("%s/%s/%s/releases.atom", webOrigin, owner, repo)
-	body, err := curl.Get(atomURL)
+	body, err := httpx.Get(atomURL)
 	if err != nil {
 		return Release{}, fmt.Errorf("fetch releases feed for %s/%s: %w", owner, repo, err)
 	}

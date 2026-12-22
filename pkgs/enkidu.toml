@@ -1,0 +1,154 @@
+# Package update sources for nix-enkidu.
+# Locked versions and hashes are written to pkgs/_src.json.
+# Default tag_prefix is "v"; set tag_prefix = "" for unprefixed tags.
+
+[alint]
+source = "github-release"
+repo = "alint-dev/alint"
+fods = ["pnpm"]
+
+[apple-emoji-font]
+source = "github-binary"
+repo = "samuelngs/apple-emoji-ttf"
+tag_prefix = ""
+asset = "ttf-apple-emoji.pkg.tar.zst"
+
+[cargo-ftp]
+source = "github-release"
+repo = "hyprlab/cargo"
+fods = ["cargo"]
+
+[cloudflare-ip-ranges]
+source = "cloudflare-ips"
+
+[concord]
+source = "github-binary"
+repo = "concord-net/concord"
+[concord.assets]
+x86_64-linux = "concord-v{version_dot}-x86_64-unknown-linux-gnu.tar.gz"
+aarch64-linux = "concord-v{version_dot}-aarch64-unknown-linux-gnu.tar.gz"
+
+[crychic]
+source = "github-release"
+repo = "crychic-dev/crychic"
+prerelease = true
+fods = ["gomod"]
+
+[grok2api]
+source = "github-release"
+repo = "chenyme/grok2api"
+fods = ["pnpm", "gomod"]
+
+[kikoto]
+source = "github-release"
+repo = "yexca/kikoto"
+fods = ["npm", "gomod"]
+
+[komari-monitor]
+source = "github-binary"
+repo = "komari-monitor/komari"
+tag_prefix = ""
+prerelease = true
+[komari-monitor.assets]
+x86_64-linux = "komari-linux-amd64"
+aarch64-linux = "komari-linux-arm64"
+
+[magpie]
+source = "github-binary"
+repo = "yetone/magpie-releases"
+[magpie.assets]
+x86_64-linux = "magpie-linux-amd64"
+aarch64-linux = "magpie-linux-arm64"
+
+[mayoi]
+source = "github-binary"
+repo = "sorrycc/Mayoi"
+[mayoi.assets]
+x86_64-linux = "mayoi-{version}-linux-amd64.tar.gz"
+aarch64-linux = "mayoi-{version}-linux-arm64.tar.gz"
+
+[monbooru]
+source = "github-release"
+repo = "monbooru/monbooru"
+fods = ["gomod"]
+
+[monitor-agent]
+source = "github-release"
+repo = "monitor-probe/agent"
+fods = ["cargo"]
+
+[monitor-hub]
+source = "monitor-hub"
+
+[monworker]
+source = "github-binary"
+repo = "monbooru/monworker"
+asset = "monworker_{version}_linux_amd64.tar.gz"
+
+[mygo-music]
+source = "github-binary"
+repo = "egoist/mygo-music"
+asset = "mygo-music-{version}-linux-amd64.tar.gz"
+
+[pail]
+source = "github-binary"
+repo = "DejavuMoe/Pail"
+[pail.assets]
+x86_64-linux = "Pail-v{version}-linux-amd64.tar.gz"
+aarch64-linux = "Pail-v{version}-linux-arm64.tar.gz"
+
+[ranet]
+source = "github-tag"
+repo = "NickCao/ranet"
+fods = ["cargo"]
+
+[repicturer]
+source = "github-release"
+repo = "Valdraath/repicturer"
+[repicturer.extra_assets]
+models = "RePicturer-linux.zip"
+
+[ssh-mcp]
+source = "github-release"
+repo = "taigrr/ssh-mcp"
+fods = ["gomod"]
+
+[sshyard]
+source = "github-binary"
+repo = "Licoy/sshyard"
+asset = "sshyard-{version}-linux-amd64.tar.gz"
+
+[tailremote]
+source = "github-release"
+repo = "LewisOrton/tailremote"
+
+[tel42verifier]
+source = "github-tag"
+repo = "strexp/tel42verifier"
+fods = ["gomod"]
+
+[termgram]
+source = "github-release"
+repo = "iebb/termgram"
+fods = ["cargo"]
+
+[wayland-mcp]
+source = "gitea-branch"
+domain = "git.418.cat"
+repo = "DiftFork/wayland-mcp"
+branch = "fix/niri-virtual-keyboard-modifiers"
+fods = ["cargo"]
+
+[weavon]
+source = "github-release"
+repo = "weavon/weavon"
+fods = ["cargo"]
+
+[winc]
+source = "github-binary"
+repo = "DEEIX-AI/Winc"
+asset = "winc-{version}-1-x86_64.pkg.tar.zst"
+
+[xsz]
+source = "github-release"
+repo = "SaltyKitkat/xsz"

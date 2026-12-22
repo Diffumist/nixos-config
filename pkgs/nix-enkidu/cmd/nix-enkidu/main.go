@@ -53,13 +53,13 @@ func runCheck(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 
-	root, pinFile, err := loadContext()
+	root, reg, pinFile, err := loadContext()
 	if err != nil {
 		fmt.Fprintf(stderr, "nix-enkidu: %v\n", err)
 		return 1
 	}
 
-	report, err := catalog.RunCheck(catalog.DefaultRegistry(), root, pinFile, fs.Args(), stderr)
+	report, err := catalog.RunCheck(reg, root, pinFile, fs.Args(), stderr)
 	if err != nil {
 		fmt.Fprintf(stderr, "nix-enkidu: %v\n", err)
 		return 1
@@ -71,7 +71,7 @@ func runCheck(args []string, stdout, stderr io.Writer) int {
 	if len(report.Errors) > 0 {
 		return 1
 	}
-	if report.HasStale {
+	if len(report.Changes) > 0 {
 		return staleExitCode
 	}
 	return 0
@@ -81,9 +81,8 @@ func runUpdate(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("update", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	force := fs.Bool("force", false, "recompute pins even when upstream version is unchanged")
-	commit := fs.Bool("commit", false, "commit updated pin files with git")
 	fs.Usage = func() {
-		fmt.Fprintln(stderr, "Usage: nix-enkidu update [--force] [--commit] [pkg...]")
+		fmt.Fprintln(stderr, "Usage: nix-enkidu update [--force] [pkg...]")
 		fmt.Fprintln(stderr, "\nUpdate tracked package pins in pkgs/_src.json.")
 		fs.PrintDefaults()
 	}
@@ -94,24 +93,18 @@ func runUpdate(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 
-	root, pinFile, err := loadContext()
+	root, reg, pinFile, err := loadContext()
 	if err != nil {
 		fmt.Fprintf(stderr, "nix-enkidu: %v\n", err)
 		return 1
 	}
 
-	report, err := catalog.RunUpdate(catalog.DefaultRegistry(), root, pinFile, *force, fs.Args(), stderr)
+	report, err := catalog.RunUpdate(reg, root, pinFile, *force, fs.Args(), stderr)
 	if err != nil {
 		fmt.Fprintf(stderr, "nix-enkidu: %v\n", err)
 		return 1
 	}
 	printChanges(stdout, report.Changes, len(report.Errors) == 0)
-	if *commit {
-		if err := catalog.CommitChanges(root, report); err != nil {
-			fmt.Fprintf(stderr, "nix-enkidu: %v\n", err)
-			return 1
-		}
-	}
 	for _, errLine := range report.Errors {
 		fmt.Fprintf(stderr, "error: %s\n", errLine)
 	}
@@ -131,20 +124,24 @@ func printChanges(w io.Writer, changes []catalog.Change, showUpToDate bool) {
 	fmt.Fprintln(w, catalog.FormatChanges(changes))
 }
 
-func loadContext() (string, *pin.File, error) {
+func loadContext() (string, *catalog.Registry, *pin.File, error) {
 	cwd, err := os.Getwd()
 	if err != nil {
-		return "", nil, fmt.Errorf("get working directory: %w", err)
+		return "", nil, nil, fmt.Errorf("get working directory: %w", err)
 	}
 	root, err := findRepoRoot(cwd)
 	if err != nil {
-		return "", nil, err
+		return "", nil, nil, err
+	}
+	reg, err := catalog.LoadRegistry(filepath.Join(root, catalog.ManifestRelativePath))
+	if err != nil {
+		return "", nil, nil, err
 	}
 	pinFile, err := pin.LoadFile(filepath.Join(root, pin.RelativePath))
 	if err != nil {
-		return "", nil, err
+		return "", nil, nil, err
 	}
-	return root, pinFile, nil
+	return root, reg, pinFile, nil
 }
 
 func findRepoRoot(start string) (string, error) {
@@ -171,5 +168,5 @@ func printUsage(w io.Writer) {
 
 Usage:
   nix-enkidu check [pkg...]
-  nix-enkidu update [--force] [--commit] [pkg...]`)
+  nix-enkidu update [--force] [pkg...]`)
 }
