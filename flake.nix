@@ -98,6 +98,12 @@
                 nix-enkidu
                 secretspec
                 bashInteractive
+                (opentofu.withPlugins (
+                  ps: with ps; [
+                    carlpett_sops
+                    cloudflare_cloudflare
+                  ]
+                ))
                 (pkgs.callPackage "${inputs.secretspec-nix}/nix/secretspec-push.nix" { })
                 inputs.colmena.packages.${system}.colmena
               ]
