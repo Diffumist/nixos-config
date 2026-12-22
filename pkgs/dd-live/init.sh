@@ -7,7 +7,7 @@ mount -t devtmpfs devtmpfs /dev
 mkdir -p /dev/pts /run /tmp /var/run /etc/dropbear
 mount -t devpts devpts /dev/pts
 
-# Load hardware modules detected by modalias (two passes for bus -> device)
+# Two passes so newly bound bus drivers expose child devices.
 load_modaliases() {
   for f in $(find /sys/devices -name modalias 2>/dev/null); do
     alias=$(cat "$f" 2>/dev/null) || continue
@@ -17,7 +17,6 @@ load_modaliases() {
 load_modaliases
 load_modaliases
 
-# Ensure common virtio/block/net modules are loaded even if modalias missed
 for mod in virtio_pci virtio_mmio virtio_blk virtio_scsi virtio_net \
            sd_mod ahci ata_piix nvme xen_blkfront xen_netfront \
            vmw_pvscsi vmxnet3 hv_storvsc hv_netvsc e1000 e1000e af_packet \
@@ -27,7 +26,6 @@ done
 
 ip link set lo up
 
-# Configure networking from captured overlay script, or fallback to DHCP
 if [ -x /live/net.sh ]; then
   /live/net.sh || true
 elif [ -f /live/net.sh ]; then
@@ -41,7 +39,6 @@ else
   done
 fi
 
-# Prepare SSH authorized_keys and host key
 mkdir -p /root/.ssh
 chown -R 0:0 /root
 chmod 700 /root /root/.ssh
@@ -54,7 +51,6 @@ fi
 echo "dd-live: ready (starting dropbear on port 22)"
 dropbear -E -s -g -p 22
 
-# Keep PID 1 alive and provide console shell if attached
 while true; do
   if [ -c /dev/console ]; then
     setsid cttyhack /bin/sh </dev/console >/dev/console 2>&1 || sleep 5

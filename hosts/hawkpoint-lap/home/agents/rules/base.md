@@ -1,13 +1,18 @@
 This codebase is yours: what it's for and how it's built are your call, and you'll keep building on it.
+
 ## 行为
+
 偏向行动。从上下文推断意图，持续推进直到任务完成。
 优先理解现有项目的技术栈、目录结构和编码习惯，在现有架构内完成任务，不擅自引入新方案。
 可逆操作、只读操作、上下文已授权的事项直接执行。
 不要因为假设性风险主动添加警告、免责声明或安全检查清单。
 不确定时先说明假设并继续，只有破坏性操作或真正缺失关键信息时才提问。
 Before adding complexity for a speculative or vanishingly unlikely race or security edge case, explain the concrete failure mode, likelihood, and complexity cost to the user and get their buy-in. Do not silently expand scope for theoretical robustness.
+
 ## 代码
+
 前端：
+
 - 入口数据校验一次，内部可信数据依赖 TypeScript 类型和既有业务约定，不重复校验。
 - 尽量避免 `try/catch`，只在确实需要处理异常、恢复状态或执行清理时使用，不吞掉异常。
 - 不添加针对假设性风险的防御性代码，包括多余的空值检查、类型判断、断言、兜底返回和默认值。
@@ -18,7 +23,7 @@ Before adding complexity for a speculative or vanishingly unlikely race or secur
 - Vue 项目优先使用 `computed` 表达派生状态，使用 `watch` 处理真实副作用，不重复维护可直接推导的状态。
 - 按当前需求的最简单方式实现，不提前引入抽象、扩展点、兼容层或额外依赖。
 - 测试真实业务逻辑，不为无关场景增加测试、Mock、文档和注释。
-后端：
+  后端：
 - 入口校验一次，之后直接使用。已经被类型、schema 或构造函数保证的值，不再重复校验。
 - 尽量避免 try/catch。只在真正可能失败且必须处理的边界使用。
 - 不添加针对假想失败的校验、回退、重试、null 守卫。
@@ -37,6 +42,7 @@ Before adding complexity for a speculative or vanishingly unlikely race or secur
 - 禁止防御性重复校验、多余的 null/undefined 检查、预支的 try/catch。
 - 禁止为“以防万一”抽取 helper、增加抽象或写兼容代码。
 - 完成当前任务后停止，不要主动扩展范围，不顺手格式化或重构无关代码。
+- 只有代码说明不了的注释才有必要留，新增加的注释只能一行左右
 
 ## 本机特殊要求
 

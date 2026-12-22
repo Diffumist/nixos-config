@@ -12,9 +12,7 @@ let
   # Remove this package once NixOS/nixpkgs#592096 lands.
   jupyter-mimetypes = python3Packages.callPackage ./jupyter-mimetypes.nix { };
 
-  # google-colab-cli pins jupyter-kernel-client==0.9.0, and 1.x changed the
-  # websocket client (it now sends `extra_params` in the URL, and `stop_channels`
-  # closes the socket differently), so keep 0.9.0 private to this package.
+  # Keep 0.9.0 private: google-colab-cli pins ==0.9.0 and 1.x changed the websocket client.
   jupyter-kernel-client = python3Packages.buildPythonPackage (finalAttrs: {
     pname = "jupyter-kernel-client";
     version = "0.9.0";
@@ -46,9 +44,7 @@ let
       pytestCheckHook
     ];
 
-    # These tests run code on a local ipykernel, and ipykernel 7.0 to 7.3 can
-    # leave a request unanswered, so a test hangs until it times out
-    # (ipython/ipykernel#1529, fixed in 7.4).
+    # Local ipykernel 7.0-7.3 can hang requests until timeout (ipython/ipykernel#1529, fixed in 7.4).
     disabledTestPaths = [
       "jupyter_kernel_client/tests/test_client.py"
       "jupyter_kernel_client/tests/test_manager.py"
@@ -71,7 +67,6 @@ python3Packages.buildPythonApplication (finalAttrs: {
 
   env.SETUPTOOLS_SCM_PRETEND_VERSION = finalAttrs.version;
 
-  # Disable the daily update check against PyPI by default.
   postPatch = ''
     substituteInPlace src/colab_cli/state.py \
       --replace-fail "enable_update_check: bool = True" "enable_update_check: bool = False"
@@ -104,8 +99,7 @@ python3Packages.buildPythonApplication (finalAttrs: {
 
   nativeBuildInputs = [ installShellFiles ];
 
-  # _TYPER_COMPLETE_TEST_DISABLE_SHELL_DETECTION: without it, typer ignores the
-  # shell given to --show-completion and detects the running shell instead.
+  # Without this env var, typer ignores --show-completion's shell argument.
   postInstall = lib.optionalString (stdenv.buildPlatform.canExecute stdenv.hostPlatform) ''
     export _TYPER_COMPLETE_TEST_DISABLE_SHELL_DETECTION=1
 

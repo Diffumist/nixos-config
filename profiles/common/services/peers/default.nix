@@ -5,8 +5,6 @@
   ...
 }:
 let
-  # <node>/<peer>.nix: one directory per node, named by the first label of
-  # its endpoint (sjc-0), and one file per peer, named by the peer.
   node = lib.findFirst (node: node.hostName == hostName) null (
     lib.attrValues config.my.services.dn42.mesh.nodes
   );

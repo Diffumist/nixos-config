@@ -58,13 +58,11 @@
       };
     };
   };
-  # Wake
   services.udev.extraRules = ''
     # Disable wakeup for 2.4G mouse receiver
     ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="2023", ATTR{idProduct}=="f013", TEST=="power/wakeup", ATTR{power/wakeup}="disabled"
   '';
 
-  # yubikey
   services.udev.packages = [ pkgs.yubikey-personalization ];
   programs.yubikey-touch-detector.enable = true;
   security.pam = {

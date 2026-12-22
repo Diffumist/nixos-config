@@ -9,9 +9,7 @@ importedPkgs
   microfetch = prev.microfetch.overrideAttrs (oldAttrs: {
     patches = (oldAttrs.patches or [ ]) ++ [ ./microfetch/storage.patch ];
   });
-  # Work around czerwonk/bird_exporter#169: BIRD2 socket prefixes the first
-  # OSPF detail line with `1006-  Channel ipv4`, which 1.7.1's `^\s+Channel`
-  # regex drops, making OSPF export fail with HTTP 500.
+  # Work around czerwonk/bird_exporter#169: BIRD2 prefixes the first OSPF Channel line with 1006-.
   prometheus-bird-exporter = prev.prometheus-bird-exporter.overrideAttrs (oldAttrs: {
     postPatch =
       (oldAttrs.postPatch or "")

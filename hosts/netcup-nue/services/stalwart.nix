@@ -172,8 +172,7 @@ in
     ${adminDomain}.extraConfig = ''
       reverse_proxy 127.0.0.1:${toString httpPort}
     '';
-    # Next.js 16 standalone in Bulwark rewrites i18n routes to https://localhost:3000
-    # and fails with EPROTO when X-Forwarded-Proto is https.
+    # Bulwark's Next.js 16 standalone fails with EPROTO on i18n rewrites when X-Forwarded-Proto is https.
     ${webmailDomain}.extraConfig = ''
       reverse_proxy 127.0.0.1:${toString bulwarkPort} {
         header_up X-Forwarded-Proto http

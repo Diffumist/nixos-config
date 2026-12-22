@@ -1,12 +1,9 @@
-# Three-node VM check for profiles/common/services/ranet.nix:
-#   nix-build tests/ranet.nix
 let
   flake = builtins.getFlake (toString ./..);
   pkgs = flake.legacyPackages.x86_64-linux;
   helpers = import ../fn/helpers { lib = pkgs.lib; };
 
-  # Import-from-derivation: throwaway keys are generated at build time so no
-  # private key is committed.
+  # IFD: generate throwaway keys at build time so no private key is committed.
   keys = pkgs.runCommand "ranet-test-keys" { nativeBuildInputs = [ pkgs.openssl ]; } ''
     mkdir $out
     for n in a b c; do
@@ -90,7 +87,6 @@ pkgs.testers.runNixOSTest {
         node.wait_for_unit("ranet.service")
         node.wait_for_unit("bird-ranet.service")
 
-    # Management addresses are learned by bird-ranet over the XFRM links.
     a.wait_until_succeeds("ping -c1 -W1 10.203.0.2", timeout=60)
     a.wait_until_succeeds("ping -c1 -W1 10.203.0.3", timeout=60)
     b.wait_until_succeeds("ping -c1 -W1 fd42:203::1", timeout=60)
@@ -104,16 +100,13 @@ pkgs.testers.runNixOSTest {
     a.succeed("ip route get 10.203.0.2 | grep 'src 10.203.0.1'")
     a.succeed("ip -6 route get fd42:203::2 | grep 'src fd42:203::1'")
 
-    # Plugins that act on the underlay LAN must stay unloaded.
     a.succeed("swanctl --stats | grep -w updown")
     a.fail("swanctl --stats | grep -wE 'farp|dhcp|forecast|stroke'")
     a.succeed("nft list table inet ranet | grep 'ranet-\\*'")
     a.fail("ip route get 10.203.0.4 | grep ranet-")
-    # Management destinations without a Babel route must not follow the default route.
     a.succeed("ip route show type unreachable | grep 10.203.0.0/24")
     a.succeed("ip -6 route show type unreachable | grep fd42:203::/64")
 
-    # Restarting networkd must not bounce strongSwan, bird-ranet, or live tunnels.
     a.succeed("systemctl is-active ranet-ready.service")
     inv_before = a.succeed("systemctl show -p InvocationID --value strongswan-swanctl.service").strip()
     bird_before = a.succeed("systemctl show -p InvocationID --value bird-ranet.service").strip()
@@ -125,14 +118,12 @@ pkgs.testers.runNixOSTest {
     a.succeed("ping -c1 -W1 10.203.0.2")
     b.succeed("ping -c1 -W1 fd42:203::1")
 
-    # A daemon restart replaces the SA; the kept link must carry the new one.
     b.systemctl("restart strongswan-swanctl.service")
     b.wait_for_unit("ranet.service")
     a.wait_until_succeeds("ping -c1 -W1 10.203.0.2", timeout=90)
     b.succeed("ping -c1 -W1 fd42:203::1")
     assert a.succeed("ip -o link show type xfrm | wc -l").strip() == "3"
 
-    # IPv6 keeps a <-> c direct when the IPv4 underlay fails.
     c_ip = a.succeed("getent ahostsv4 c | awk 'NR==1 { print $1 }'").strip()
     a_ip = c.succeed("getent ahostsv4 a | awk 'NR==1 { print $1 }'").strip()
     a.succeed(f"nft add table inet cut_ac && nft add chain inet cut_ac out '{{ type filter hook output priority 0; }}' && nft add rule inet cut_ac out ip daddr {c_ip} udp dport 13000 drop")
@@ -142,7 +133,6 @@ pkgs.testers.runNixOSTest {
     a.succeed("ping -c1 -W2 10.203.0.3")
     a.succeed("ping -c1 -W2 fd42:203::3")
 
-    # Only a and c have IPv6 endpoints. Losing both paths forces transit via b.
     for node in (a, c):
         node.succeed("nft add rule inet cut_ac out meta nfproto ipv6 udp dport 13000 drop")
 
@@ -153,7 +143,6 @@ pkgs.testers.runNixOSTest {
     a.succeed("ping -c1 -W2 10.203.0.3")
     a.succeed("ping -c1 -W2 fd42:203::3")
 
-    # Restoring direct a <-> c underlay brings the direct route back.
     a.succeed("nft delete table inet cut_ac")
     c.succeed("nft delete table inet cut_ac")
     a.wait_until_succeeds(f"test $({neighbors_c}) = 2", timeout=90)

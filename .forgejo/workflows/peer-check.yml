@@ -1,9 +1,5 @@
 name: Check a DN42 peer request
 
-# Autopeer opens a pull request for every peer it brings up, changes or
-# removes. This evaluates the node the peer is on with the request applied
-# and notifies ntfy of the outcome: something to merge, or a request whose
-# check failed and needs a look.
 on:
   pull_request:
     types: [opened, reopened]
@@ -17,7 +13,6 @@ env:
 
 jobs:
   check:
-    # Autopeer's requests are branches of this repo named autopeer/<node>/<peer>/<time>.
     if: startsWith(forge.head_ref, 'autopeer/') && forge.event.pull_request.head.repo.full_name == forge.repository
     runs-on: nix
     timeout-minutes: 30
@@ -34,9 +29,8 @@ jobs:
       - name: Evaluate the node
         run: |
           set -euo pipefail
-          # Left by an earlier run if the runner keeps its temp directory.
+          # Runner may reuse RUNNER_TEMP across runs.
           rm -f "$RUNNER_TEMP/peer-host"
-          # The node's directory, which is the first label of its endpoint.
           label="$(cut -d/ -f2 <<<"$FORGEJO_HEAD_REF")"
           host="$(
             nix eval --json --file profiles/common/services/dn42-nodes.nix \
@@ -51,7 +45,6 @@ jobs:
           echo "$host" > "$RUNNER_TEMP/peer-host"
 
       - name: Notify ntfy
-        # Also when a step above failed: a request nobody hears of is worse than a failed one.
         if: always()
         env:
           NTFY_IN_PUB_TOKEN: ${{ secrets.NTFY_IN_PUB_TOKEN }}
@@ -64,7 +57,6 @@ jobs:
             exit 1
           fi
 
-          # The evaluation leaves the host's name behind only when it went through.
           title="DN42 peer request failed its check: ${TITLE#autopeer: }"
           message="See the check on the pull request."
           priority=4

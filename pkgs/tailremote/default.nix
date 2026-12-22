@@ -67,8 +67,7 @@ stdenv.mkDerivation (finalAttrs: {
     (lib.cmakeFeature "CMAKE_RANLIB" "gcc-ranlib")
   ];
 
-  # The store path substituted into test_proc.c overflows its snprintf estimate;
-  # upstream already disables this warning for every non-test target.
+  # Nix store path in test_proc.c overflows snprintf's estimate (already disabled on non-test targets).
   env.NIX_CFLAGS_COMPILE = "-Wno-format-truncation";
 
   doCheck = true;
@@ -90,9 +89,7 @@ stdenv.mkDerivation (finalAttrs: {
     runHook postInstall
   '';
 
-  # Everything beyond wayland/pipewire/openssl is dlopen()ed, so it must go in
-  # RPATH after the fixup phase's shrink-rpath. NVENC comes from the driver dir.
-  # tailscale and hyprctl are left to the system PATH on purpose.
+  # Add dlopen libs and NVENC driver dir to RPATH after shrink-rpath; leave tailscale/hyprctl on system PATH.
   postFixup = ''
     patchelf --add-rpath "${
       lib.makeLibraryPath [

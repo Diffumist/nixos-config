@@ -9,13 +9,10 @@ let
   runnerUid = 950;
   runnerHome = "/var/lib/forgejo-runner-rootless";
   runnerPodmanSocket = "/run/user/${toString runnerUid}/podman/podman.sock";
-  # Jobs share the host store through the daemon instead of filling a store of their own:
-  # the store is read-only to them, and the daemon treats them as an untrusted user.
   hostVolumes = [
     "/nix/store"
     "/nix/var/nix/daemon-socket"
   ];
-  # Host binaries placed on the image's PATH; they run off the mounted store.
   hostTools = [
     "${config.nix.package}/bin/nix"
     "${pkgs.attic-client}/bin/attic"
@@ -70,7 +67,6 @@ in
     ];
   };
 
-  # Dedicated unprivileged user for rootless Podman so forgejo-runner never touches host rootful podman.sock.
   users.groups.forgejo-runner.gid = runnerUid;
   users.users.forgejo-runner = {
     uid = runnerUid;
@@ -121,17 +117,14 @@ in
     };
   };
 
-  # Rootless Podman egress runs via host-side pasta/slirp4netns under runnerUid,
-  # hitting the host output hook instead of ranet's forward drop rules.
-  # Match skuid positively via jump: negated `meta skuid != uid return` breaks
-  # (and falls through) on socketless kernel packets such as ICMPv6 ND/MLD and TCP RST.
+  # Rootless Podman egress hits output under runnerUid; use positive skuid jump (negation breaks socketless packets).
   networking.nftables.tables.forgejo-runner = {
     family = "inet";
     content = ''
       chain output {
         type filter hook output priority filter; policy accept;
         meta skuid ${toString runnerUid} jump runner_output
-        # Builds a job asks the daemon for run under its auto-allocated uids (start-id + id-count).
+        # Nix daemon auto-allocated build UIDs (start-id + id-count).
         meta skuid 872415232-880803839 jump runner_output
       }
       chain runner_output {

@@ -46,7 +46,6 @@ jobs:
         id: handoff
         run: |
           set -euo pipefail
-          # Why: every host builds in its own job and checkout, so the update travels as a patch.
           git diff --binary HEAD > flake-update.patch
           echo "hosts=$(nix eval --json .#lib.ciHostNames)" >> "$FORGEJO_OUTPUT"
 
@@ -63,7 +62,6 @@ jobs:
     runs-on: nix
     timeout-minutes: 180
     strategy:
-      # Why: one broken host must not keep the others out of the cache.
       fail-fast: false
       matrix:
         host: ${{ fromJSON(needs.update.outputs.hosts) }}
@@ -82,7 +80,6 @@ jobs:
           name: flake-update
 
       - name: Apply the update
-        # An empty patch is a day on which nothing moved.
         run: git apply --allow-empty flake-update.patch
 
       - name: Configure Attic
@@ -99,7 +96,7 @@ jobs:
             "$ATTIC_SERVER" \
             "$ATTIC_ENDPOINT" \
             "$ATTIC_TOKEN"
-          # Why: cache creation is an explicit one-time administrative action.
+          # Fail instead of auto-creating a missing cache.
           attic cache info "$ATTIC_SERVER:$ATTIC_CACHE"
 
       - name: Build and push
@@ -114,7 +111,7 @@ jobs:
           )"
           store_name="${system_path##*/}"
 
-          # Why: this workflow recursively uploaded any cached system output.
+          # Toplevel narinfo presence implies the full closure was already pushed.
           if curl --fail --silent --head --output /dev/null \
             "$ATTIC_ENDPOINT/$ATTIC_CACHE/${store_name%%-*}.narinfo"; then
             echo "Cached $HOST ($system_path); skipping build"
@@ -125,7 +122,6 @@ jobs:
           push_log="$RUNNER_TEMP/attic-push.log"
 
           echo "Build $HOST"
-          # Why: successful builds should not flood the Forgejo log.
           if ! nix build --no-link --print-out-paths -L \
             ".#nixosConfigurations.$HOST.config.system.build.toplevel" \
             > "$RUNNER_TEMP/nix-cache" 2> "$build_log"; then

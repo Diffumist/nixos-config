@@ -15,9 +15,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   nativeBuildInputs = lib.optionals stdenv.hostPlatform.isLinux [ lld ];
 
-  # weavon-lua bundles Lua 5.4.8 statically, which mlua references later on the
-  # link line; lld resolves static archives regardless of order (matching
-  # upstream Rust 1.99's default rust-lld on Linux).
+  # lld resolves mlua's reference to weavon-lua's static Lua archive regardless of link order.
   env.RUSTFLAGS = lib.optionalString stdenv.hostPlatform.isLinux "-C link-arg=-fuse-ld=lld";
 
   cargoBuildFlags = [
@@ -25,8 +23,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
     "weavon-cli"
   ];
 
-  # Integration tests include a 66k-unit Pandoc conformance suite and FHS
-  # helpers (/bin/cat, interactive bash completion) unsuitable for Nix sandboxes.
+  # Skip integration tests: 66k-unit Pandoc suite and FHS helpers unsuitable for the Nix sandbox.
   cargoTestFlags = [
     "-p"
     "weavon-cli"
@@ -34,8 +31,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
     "--bins"
   ];
 
-  # These tests check every ancestor of a temporary program, including /
-  # which can appear owned by nobody in the Linux Nix sandbox.
+  # These tests check every ancestor including /, which appears owned by nobody in the Linux sandbox.
   checkFlags = lib.optionals stdenv.hostPlatform.isLinux [
     "--skip=native::trust::tests::the_guard_checks_the_bytes_that_the_caller_runs_and_not_the_file"
     "--skip=native::trust::tests::the_rule_check_of_a_program_comes_before_its_hash"

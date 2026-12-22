@@ -26,10 +26,7 @@ in
   networking.firewall.allowedUDPPorts = [ port ];
   my.networking.usedUDPPorts.ranet-mgmt-n1 = port;
 
-  # Interface name intentionally avoids `wg-*` (reserved for DN42 forward
-  # isolation) and `ranet-*` (reserved for XFRM mesh links).
-  # Peer addresses stay inside 10.203.0.0/24 and fd42:203::/64 so DN42 policy
-  # routing (priority 9000/9001) keeps them in the main routing table.
+  # Avoid wg-* (DN42) and ranet-* (XFRM) names; stay in ranet prefixes so DN42 policy routing keeps them in main.
   systemd.network.netdevs."20-${interface}" = {
     netdevConfig = {
       Name = interface;

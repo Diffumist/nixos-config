@@ -18,8 +18,7 @@
 
     nodes = import ./dn42-nodes.nix;
 
-    # 3-regular K3,3 backbone (3 intra-region + optimal inter-region pairings, 9 core links)
-    # + chn0 edge spoke. Static OSPF costs are measured baseline RTT in ms.
+    # K3,3 backbone + chn0 spoke; static OSPF costs are measured baseline RTT in ms.
     links = [
       {
         name = "wg-ams0-sjc0";

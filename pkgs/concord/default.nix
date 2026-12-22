@@ -14,8 +14,7 @@ stdenv.mkDerivation (finalAttrs: {
 
   dontConfigure = true;
   dontBuild = true;
-  # The core verifies libconcord_tsnet.so against a sha256 pinned at build time,
-  # so nothing in fixup may rewrite it; only the core itself is patched below.
+  # Core verifies a pinned sha256 of libconcord_tsnet.so, so only patch the core binary.
   dontPatchELF = true;
   dontStrip = true;
 

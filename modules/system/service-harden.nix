@@ -7,7 +7,6 @@
 let
   requiredKeys = builtins.attrNames helpers.systemd.serviceHarden;
 
-  # Core system services that legitimately need full host privileges.
   ignored = [
     "dbus"
     "dbus-broker"
@@ -47,7 +46,6 @@ in
       '';
     };
 
-    # Every confined service gets DNS, hosts, timezone and CA files, and no /bin/sh.
     systemd.services = lib.mkOption {
       type = lib.types.attrsOf (
         lib.types.submodule (
@@ -77,8 +75,7 @@ in
       serviceConfig = helpers.systemd.serviceHarden;
     });
 
-    # Checks that each option is set, not what it is set to: a service that
-    # needs an exception still has to spell it out.
+    # Only checks key presence so services can still override values explicitly.
     assertions = lib.mapAttrsToList (
       n: v:
       let

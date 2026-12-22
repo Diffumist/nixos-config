@@ -119,8 +119,7 @@ in
       wantedBy = [ "bird.service" ];
       serviceConfig = {
         BindPaths = [ "/run/bird" ];
-        # confinement sets PrivateUsers=true, which unmaps SupplementaryGroups=bird
-        # from the host GID owning /run/bird/bird.ctl (0660 bird:bird).
+        # Confinement's PrivateUsers=true unmaps SupplementaryGroups=bird from /run/bird/bird.ctl.
         PrivateUsers = lib.mkForce false;
         IPAddressDeny = "any";
         IPAddressAllow = "localhost";

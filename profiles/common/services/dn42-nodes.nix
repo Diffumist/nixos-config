@@ -1,5 +1,4 @@
-# The DN42 mesh nodes, keyed by short node name. Plain data, so that hosts
-# outside the mesh (the autopeer frontend) can read it too.
+# Plain data so non-mesh hosts (autopeer frontend) can import it directly.
 let
   baseurl = "diffumist.me";
 in

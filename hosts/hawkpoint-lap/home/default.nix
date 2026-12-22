@@ -11,7 +11,6 @@
     ./xdgdir.nix
     ./desktop.nix
   ];
-  # services
   services.mpris-proxy.enable = true;
   systemd.user.services.aria2 = {
     Unit = {
@@ -28,7 +27,6 @@
       WantedBy = [ "default.target" ];
     };
   };
-  # programs
   programs = {
     home-manager.enable = true;
     aria2 = {
@@ -67,7 +65,6 @@
     };
   };
   home.packages = with pkgs; [
-    # CLI
     fff
     mosh
     weavon
@@ -128,7 +125,6 @@
         exit "$status"
       '';
     })
-    # GUI
     qq
     pail
     winc

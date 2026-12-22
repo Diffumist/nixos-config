@@ -6,7 +6,6 @@
   ...
 }:
 let
-  # Shared CLI toolchains exposed both on the host and inside ccbox via read-only /nix/store.
   sharedDevPackages = with pkgs; [
     xh
     nixd
@@ -37,7 +36,6 @@ let
     pkg-config
   ];
 
-  # Base CLI tools + shared dev toolchains exposed inside ccbox via read-only /nix/store bind mount.
   ccboxEnv = pkgs.buildEnv {
     name = "ccbox-env";
     pathsToLink = [ "/bin" ];
@@ -93,7 +91,7 @@ let
   claudeConfigDir = config.home.sessionVariables.CLAUDE_CONFIG_DIR;
   ccbox = jail "ccbox" ccboxEntry (
     combinators: with combinators; [
-      # Share host network namespace (egress handled by host mihomo tun) without exposing /etc/nix or host timezone.
+      # Share host netns for mihomo tun egress.
       (share-ns "net")
       (set-hostname "workstation")
       (write-text "/etc/hostname" "workstation\n")
@@ -104,7 +102,6 @@ let
       (try-readonly "/etc/ssl")
       (try-readonly "/run/systemd/resolve")
 
-      # Expose /nix/store, /usr/bin/env, timezone data, and host nix-ld for native claude / prebuilt binaries.
       (ro-bind "/nix/store" "/nix/store")
       (ro-bind "${pkgs.coreutils}/bin/env" "/usr/bin/env")
       (ro-bind "${pkgs.tzdata}/share/zoneinfo" "/usr/share/zoneinfo")
@@ -114,7 +111,6 @@ let
       (try-fwd-env "NIX_LD")
       (try-fwd-env "NIX_LD_LIBRARY_PATH")
 
-      # Clean environment with US locale/timezone and disabled Claude telemetry.
       (fwd-env "USER")
       (set-env "SHELL" "${pkgs.bashInteractive}/bin/bash")
       (set-env "TERM" (noescape ''"''${TERM:-xterm-256color}"''))
@@ -200,7 +196,6 @@ let
         esac
         RUNTIME_ARGS+=(--chdir "$workdir")
 
-        # Share Claude Code binary and selected config/skill subtrees at identical host paths.
         for ro_path in \
           "$HOME/.agents/skills" \
           "$HOME/.local/share/claude" \
@@ -220,7 +215,6 @@ let
           RUNTIME_ARGS+=(--bind "$host_claude_dir/plugins" "$HOME/.claude/plugins")
         fi
 
-        # Forward herdr hook socket only when launched inside a herdr pane.
         if [ "''${HERDR_ENV:-}" = "1" ] && [ -S "''${HERDR_SOCKET_PATH:-}" ] && [ -n "''${HERDR_PANE_ID:-}" ]; then
           RUNTIME_ARGS+=(
             --setenv HERDR_ENV 1
@@ -239,7 +233,6 @@ let
           )
         fi
 
-        # Inherit /nix/store toolchain entries when launched from a direnv/nix develop shell.
         devshell_path=""
         if [ -n "''${IN_NIX_SHELL:-}" ]; then
           IFS=':' read -r -a host_path_parts <<< "''${PATH:-}"

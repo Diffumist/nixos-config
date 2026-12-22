@@ -13,7 +13,6 @@ let
     kernel = kernel.modules;
     firmware = kernel.modules;
     rootModules = [
-      # Storage
       "virtio_pci"
       "virtio_mmio"
       "virtio_blk"
@@ -27,7 +26,6 @@ let
       "vmw_pvscsi"
       "hv_storvsc"
       "mptspi"
-      # Network
       "virtio_net"
       "e1000"
       "e1000e"
@@ -41,7 +39,7 @@ let
       "xen_netfront"
       "hv_netvsc"
       "af_packet"
-      # Filesystem (for injecting secretspec bootstrap into @persist after dd)
+      # Needed to mount @persist and inject secretspec bootstrap after dd.
       "btrfs"
       "crc32c_generic"
       "crc32c_intel"
@@ -78,7 +76,6 @@ runCommand "dd-live"
     cp ${pkgsStatic.iproute2}/bin/ip "$root/sbin/ip"
     chmod 0755 "$root/bin/dropbear" "$root/bin/dropbearkey" "$root/bin/zstd" "$root/sbin/ip"
 
-    # Minimal udhcpc script for DHCP fallback (e.g. QEMU testing)
     cat > "$root/bin/udhcpc-script" <<'EOF'
     #!/bin/sh
     case "$1" in
@@ -99,7 +96,6 @@ runCommand "dd-live"
     EOF
     chmod 0755 "$root/bin/udhcpc-script"
 
-    # Minimal /etc files required by dropbear & root login
     cat > "$root/etc/passwd" <<'EOF'
     root:x:0:0:root:/root:/bin/sh
     EOF

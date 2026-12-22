@@ -305,8 +305,7 @@ in
     systemd.services.caddy.serviceConfig = {
       # Keep host user namespace so CAP_NET_BIND_SERVICE works on ports 80/443.
       PrivateUsers = false;
-      # The whole store, not the config's closure: a closure would change the
-      # unit on every Caddyfile edit and turn each reload into a restart.
+      # Bind all of /nix/store so Caddyfile edits reload instead of restarting the unit.
       BindReadOnlyPaths = [
         "/nix/store"
         "/etc/caddy/caddy_config"

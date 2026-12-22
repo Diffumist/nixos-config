@@ -73,10 +73,7 @@ def detect_axis(imgs):
     for axis in ("h", "v"):
         same_dim, tile_dim = (1, 0) if axis == "h" else (0, 1)
         same_vals = [s[same_dim] for s in sizes]
-        tile_vals = [s[tile_dim] for s in sizes]
         if max(same_vals) - min(same_vals) > 4:
-            continue
-        if max(tile_vals) - min(tile_vals) > max(16, int(0.02 * max(tile_vals))):
             continue
         if max(s[tile_dim] / s[same_dim] for s in sizes) > 1.05:
             continue

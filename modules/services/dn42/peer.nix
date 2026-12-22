@@ -132,7 +132,6 @@ let
   localNode = lib.findFirst (node: node.hostName == hostName) null (lib.attrValues cfg.mesh.nodes);
   lines = lib.concatStringsSep "\n";
 
-  # Well-known, DN42 standard (64511:*), and AS4242420642 large community helpers.
   communityDefinitions = [
     "define OWN_ASN = ${toString dn42.asn};"
     "define COMM_GRACEFUL_SHUTDOWN = (65535, 0);"
@@ -275,9 +274,6 @@ let
   ];
   birdFilters = lines (communityDefinitions ++ filterBlocks);
 
-  # eBGP peers run over WireGuard, with the BGP session on IPv6 link-local
-  # (multiprotocol / extended-next-hop). Relies on dn42.nix for the dn42_peer
-  # bird template, services.bird, and the dn42_wg_private_key sops secret.
   mkNetdev =
     peer:
     lib.nameValuePair "20-${peer.interface}" {
@@ -357,9 +353,7 @@ let
 in
 {
   options = {
-    # What the Bird side of a peer is made of, for whatever else brings up
-    # peers (the autopeer agent's runtime ones), so they cannot drift from
-    # the declared ones.
+    # Shared BIRD peer templates for autopeer runtime peers so they match declared ones.
     my.services.dn42.peerBird = lib.mkOption {
       internal = true;
       readOnly = true;
@@ -489,15 +483,10 @@ in
       );
     };
 
-    # eBGP runs over TCP/179 inside the WireGuard tunnel; allow it per peer
-    # interface only (not the whole host).
     networking.firewall.interfaces = lib.listToAttrs (
       map (peer: lib.nameValuePair peer.interface { allowedTCPPorts = [ 179 ]; }) peers
     );
 
-    # Cap forwarded packet rates per eBGP interface (and forwarded ingress byte
-    # rate when a peer is throttled). Runs in forward hook after dn42-forward,
-    # skipping local BGP TCP/179 and never touching internal mesh links.
     networking.nftables.tables.dn42-peer-pps = {
       family = "inet";
       content = ''

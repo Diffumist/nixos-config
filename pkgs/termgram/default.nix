@@ -11,8 +11,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   cargoHash = pin.hashes.cargoHash;
 
-  # fetchCargoVendor unpacks git workspace members as <name>-<version>, while
-  # yazi-macro::config_preset! resolves ../yazi-config/preset/*.toml.
+  # yazi-macro::config_preset! resolves ../yazi-config, while fetchCargoVendor unpacks yazi-config-<ver>.
   postPatch = ''
     for dir in "$cargoDepsCopy"/source-git-*/yazi-config-*; do
       test -d "$dir"

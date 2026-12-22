@@ -28,7 +28,6 @@ rustPlatform.buildRustPackage (finalAttrs: {
     libadwaita
   ];
 
-  # Launcher, metainfo, icons and message catalogues; the same script every upstream package runs.
   postInstall = ''
     sh tools/install-data.sh "$out"
   '';

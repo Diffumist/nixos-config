@@ -29,7 +29,6 @@
       "yt6801"
     ];
     kernelParams = lib.mkAfter [
-      # hardware
       "acpi.ec_no_wakeup=1"
       "amdgpu.dcdebugmask=0x12"
       "mt7921e.disable_aspm=1"

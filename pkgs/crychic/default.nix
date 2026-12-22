@@ -125,8 +125,7 @@ buildGoLatestModule (finalAttrs: {
       cd cmd/crychic
       "$TMPDIR/nsgo" i18n
 
-      # Go vendoring omits the SQLCipher license under engine/. Include it
-      # in both the distributed notices and the embedded About page.
+      # Go vendoring omits SQLCipher's license under engine/; append it to notices.
       sqliteNotice=../../vendor/github.com/liustack/sqlite/NOTICE.md
       chmod u+w "$sqliteNotice"
       printf "\nSQLCipher\n\n" >> "$sqliteNotice"

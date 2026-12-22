@@ -96,8 +96,7 @@ in
         package = pkgs.qemu_kvm;
         swtpm.enable = true;
         vhostUserPackages = [ pkgs.virtiofsd ];
-        # Venera's virtio-gpu Venus spawns a virglrenderer render server that calls setpgid;
-        # libvirt's default seccomp sandbox kills it and leaves the guest black.
+        # libvirt's default seccomp sandbox kills Venera's virglrenderer setpgid call.
         verbatimConfig = ''
           namespaces = []
           seccomp_sandbox = 0
@@ -130,7 +129,6 @@ in
       };
     };
   };
-  # rime
   i18n.inputMethod = {
     enable = true;
     type = "fcitx5";
@@ -208,7 +206,6 @@ in
   services.gnome.gnome-keyring.enable = true;
   services.envfs.enable = true;
   environment.systemPackages = with pkgs; [
-    # CLI
     duf
     xsz
     dua
@@ -221,7 +218,6 @@ in
     dnscontrol
     libarchive
     wl-clipboard
-    # GUI
     loupe
     glib
     adw-gtk3

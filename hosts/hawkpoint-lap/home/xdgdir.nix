@@ -1,6 +1,5 @@
 { config, pkgs, ... }:
 {
-  # XDG dir
   # nix run github:b3nj5m1n/xdg-ninja
   xdg = {
     enable = true;
@@ -97,19 +96,15 @@
     VISUAL = "micro";
     TERMINAL = "ghostty";
     DO_NOT_TRACK = 1;
-    # binary
     PATH = "${config.home.homeDirectory}/.local/bin\${PATH:+:}$PATH";
-    # cache
     __GL_SHADER_DISK_CACHE_PATH = "${config.xdg.cacheHome}/nv";
     CUDA_CACHE_PATH = "${config.xdg.cacheHome}/nv";
     NPM_CONFIG_CACHE = "${config.xdg.cacheHome}/npm";
-    # config
     _JAVA_OPTIONS = "-Djava.util.prefs.userRoot=${config.xdg.configHome}/java";
     NPM_CONFIG_INIT_MODULE = "${config.xdg.configHome}/npm/config/npm-init.js";
     NPM_CONFIG_USERCONFIG = "${config.xdg.configHome}/npm/npmrc";
     PI_CODING_AGENT_DIR = "${config.xdg.configHome}/pi/agent";
     CLAUDE_CONFIG_DIR = "${config.xdg.configHome}/claude";
-    # data
     ANDROID_USER_HOME = "${config.xdg.dataHome}/android";
     FFMPEG_DATADIR = "${config.xdg.dataHome}/ffmpeg";
     WINEPREFIX = "${config.xdg.dataHome}/wineprefixes/default";
@@ -120,7 +115,6 @@
     MAYOI_DATA_DIR = "${config.xdg.dataHome}/mayoi";
     PASEO_HOME = "${config.xdg.dataHome}/paseo";
     XCURSOR_PATH = "/usr/share/icons:${config.xdg.dataHome}/icons";
-    # state
     HISTFILE = "${config.xdg.stateHome}/bash/history";
     LESSHISTFILE = "${config.xdg.stateHome}/less/history";
     SQLITE_HISTORY = "${config.xdg.stateHome}/sqlite/history";

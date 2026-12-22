@@ -221,8 +221,7 @@ in
       ln -sfn ${pkgs.tel42verifier}/bin/tel42verifier /var/lib/asterisk/agi-bin/tel42verifier
     '';
     serviceConfig = {
-      # Upstream Asterisk preStart initializes /var/{lib,spool,log}/asterisk as root
-      # and drops privileges via `-U asterisk`.
+      # Upstream preStart initializes /var/{lib,spool,log}/asterisk as root before dropping via -U asterisk.
       ProtectSystem = "full";
       CapabilityBoundingSet = [
         "CAP_CHOWN"

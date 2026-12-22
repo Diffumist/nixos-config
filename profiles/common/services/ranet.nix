@@ -20,9 +20,7 @@ let
   local = active.${hostName};
   sshPorts = lib.optionals config.services.openssh.enable config.services.openssh.ports;
 
-  # Unique IPv6 link-local derived from the node's unique management IPv4
-  # (e.g. 10.203.0.2 -> fe80::10:203:0:2) so peers on an XFRM link never
-  # collide and neighbors stay readable in birdc output.
+  # Derive link-local from management IPv4 so XFRM peers never collide and stay readable in birdc.
   localLinkLocal = "fe80::${lib.replaceStrings [ "." ] [ ":" ] local.ipv4}";
 
   endpoints =
@@ -69,8 +67,6 @@ let
     ) (endpoints local);
   };
 
-  # XFRM links only carry IPv6 link-local addresses; bird-ranet runs Babel-RTT
-  # over them (with extended next hop for IPv4) and owns the host routes.
   updown = pkgs.writeShellApplication {
     name = "ranet-updown";
     runtimeInputs = [ pkgs.iproute2 ];
@@ -80,22 +76,17 @@ let
         *) exit 0 ;;
       esac
 
-      # Links are never deleted on down: a replaced SA can report down after
-      # its successor reported up, and deleting then would blackhole a live
-      # tunnel. Without a live SA Babel times out the neighbor and routes
-      # around it through surviving mesh peers.
+      # Never delete XFRM links on down: a replaced SA's late down event would blackhole its successor.
       link=${linkPrefix}$(printf '%08x' "$PLUTO_IF_ID_OUT")
       ip link add "$link" type xfrm if_id "$PLUTO_IF_ID_OUT" 2>/dev/null || true
-      # Set addrgenmode in a separate netlink message before UP so the kernel
-      # does not auto-generate a random link-local ahead of localLinkLocal.
+      # Set addrgenmode in a separate netlink message before UP so the kernel skips random link-local.
       ip link set "$link" addrgenmode none
       ip link set "$link" mtu ${toString mtu} multicast on up
       ip -6 addr replace "${localLinkLocal}/64" dev "$link" nodad
     '';
   };
 
-  # Ensure existing XFRM links (for example during live upgrade from static
-  # updown routes) have multicast, link-local, and no stale boot-proto routes.
+  # Normalize pre-existing XFRM links (e.g. live upgrade from static routes) before bird-ranet starts.
   birdPrepare = pkgs.writeShellApplication {
     name = "bird-ranet-prepare";
     runtimeInputs = [
@@ -143,8 +134,7 @@ let
       interface "${linkPrefix}*" {
         type tunnel;
         extended next hop on;
-        # ~2 metric per ms across 10..500 ms; with tunnel rxcost 96, transit
-        # must beat direct by ~50 ms (or replace a dead link) to win.
+        # ~2 metric/ms across 10..500 ms; with rxcost 96, transit must beat direct by ~50 ms to win.
         rtt cost 980;
         rtt min 10 ms;
         rtt max 500 ms;
@@ -383,8 +373,6 @@ in
         };
       };
 
-      # swanctl --list-sas and birdc -s /run/bird-ranet/bird.ctl are the first
-      # tools to run when inspecting ranet tunnels or Babel-RTT paths.
       environment.systemPackages = [
         config.services.strongswan-swanctl.package
         pkgs.bird2
@@ -396,8 +384,7 @@ in
           ''
             iifname "${linkPrefix}*" udp dport ${toString babelPort} accept
           ''
-          # Runs after every service allow rule in nixos-fw's input-allow chain,
-          # so any matching packet here is an unauthorized ranet connection about to be dropped.
+          # Runs after nixos-fw input-allow rules, logging unauthorized ranet probes before drop.
           (lib.mkAfter ''
             iifname "${linkPrefix}*" tcp flags & (fin|syn|rst|ack) == syn ip daddr != 224.0.0.0/4 ct state new limit rate 10/minute burst 20 packets log prefix "ranet-tripwire kind=probe: "
             iifname "${linkPrefix}*" tcp flags & (fin|syn|rst|ack) == syn ip6 daddr != ff00::/8 ct state new limit rate 10/minute burst 20 packets log prefix "ranet-tripwire kind=probe: "
@@ -416,9 +403,6 @@ in
         "net.ipv6.conf.all.forwarding" = lib.mkDefault 1;
       };
 
-      # Allow transit strictly between ranet XFRM links for the management
-      # prefixes (so Babel-RTT can route around slow or broken direct links),
-      # while still blocking forwarding to/from public, DN42, or containers.
       networking.nftables.tables.ranet = {
         family = "inet";
         content =
@@ -444,8 +428,7 @@ in
           '';
       };
 
-      # Holds the management addresses so services can bind them before any
-      # tunnel is up.
+      # Dummy interface holds management IPs so services can bind before tunnels come up.
       systemd.network.netdevs."20-${dummy}".netdevConfig = {
         Name = dummy;
         Kind = "dummy";
@@ -456,10 +439,7 @@ in
           "${local.ipv4}/32"
           "${local.ipv6}/128"
         ];
-        # Until Babel installs a host route, the default route would carry
-        # management traffic out the public interface with a public source
-        # address; sockets opened then keep that source and trip the forward
-        # tripwire on transit nodes once the mesh converges.
+        # Unreachable routes prevent early sockets from using the public default route before Babel converges.
         routes = [
           {
             Destination = "10.203.0.0/24";
@@ -473,10 +453,7 @@ in
         linkConfig.RequiredForOnline = "no";
       };
 
-      # Global networkd wait-online is disabled on servers and ranet has
-      # RequiredForOnline=no, so wait specifically for the dummy interface to
-      # finish configuring both management addresses before strongSwan or
-      # services binding the management IP start.
+      # Global wait-online is off on servers; wait specifically for the dummy interface's management IPs.
       systemd.services.ranet-ready = {
         description = "Wait for ranet management addresses";
         after = [ "systemd-networkd.service" ];
@@ -495,12 +472,7 @@ in
 
       services.strongswan-swanctl = {
         enable = true;
-        # ranet runs IKE and ESP on the NAT-T port alone; 0 keeps charon off
-        # UDP 500.
-        #
-        # charon loads every built plugin by default. With ranet's 0.0.0.0/0
-        # traffic selectors farp would answer ARP for any address on the
-        # provider LAN, so only the plugins this mesh uses are loaded.
+        # port=0 disables UDP 500 (NAT-T only); explicit plugin list avoids farp answering provider LAN ARP.
         strongswan.extraConfig = ''
           charon-systemd {
             journal {
@@ -532,9 +504,7 @@ in
         ];
         wants = [ "network-online.target" ];
         wantedBy = [ "multi-user.target" ];
-        # Reload reconciles in place; a restart would run ExecStop (`ranet down`)
-        # and drop every tunnel. With reloadIfChanged = true, both unit changes
-        # and restartTriggers invoke ExecReload instead of ExecStop+ExecStart.
+        # Reload reconciles in place; restarting would run ranet down and drop every tunnel.
         restartTriggers = [
           ranetConfig
           registry
@@ -551,8 +521,6 @@ in
         };
       };
 
-      # Dedicated BIRD instance for ranet Babel-RTT, completely separate from
-      # DN42's services.bird (separate process, config, socket, and prefixes).
       my.systemd.harden = [ "bird-ranet" ];
       systemd.services.bird-ranet = {
         description = "BIRD Babel-RTT daemon for ranet management mesh";
@@ -589,8 +557,7 @@ in
         };
       };
 
-      # ranet resolves endpoint names only when it runs, so re-run it to follow
-      # DNS changes and to dial peers that were unresolvable or down.
+      # ranet only resolves DNS on invocation; periodic reload tracks DNS changes and redials dead peers.
       systemd.services.ranet-reload = {
         startAt = "*:0/15";
         serviceConfig = {

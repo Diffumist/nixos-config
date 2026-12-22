@@ -52,11 +52,7 @@ let
       To = "fd00::/8";
       Table = dn42KernelRoutingTable;
     }
-    # An address in DN42 that DN42 has no route to is unreachable. Without
-    # these the lookup goes on to main and takes its default route: packets
-    # for DN42, forwarded ones and the looking glass's probes alike, would
-    # leave through the provider. Main is still asked, without its default
-    # route, for what is connected there, like a mesh link.
+    # Fall back to non-default main routes (mesh links), then reject unrouted DN42 traffic before default.
     {
       Priority = 10010;
       To = "172.20.0.0/14";
@@ -558,9 +554,6 @@ in
       systemd.network.networks = (lib.listToAttrs (map mkNetwork localLinks)) // {
         "10-dn42-dummy" = {
           routingPolicyRules = dn42RoutingPolicyRules;
-          # Being routed into DN42 does not make its names resolve: .dn42
-          # exists only on DN42's own recursive resolvers, so those names go
-          # there and every other name stays with the host's resolvers.
           dns = [
             "172.20.0.53"
             "fd42:d42:d42:54::1"

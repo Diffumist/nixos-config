@@ -13,8 +13,7 @@ let
     ipv6 = true;
     "log-level" = "info";
     mode = "direct";
-    # Clients send .dn42 names, not addresses, and the system resolver does
-    # not serve that zone.
+    # Clients send .dn42 names, which the system resolver does not serve.
     dns = {
       enable = true;
       ipv6 = true;
@@ -127,8 +126,7 @@ in
       environment.SAFE_PATHS = certificateDirectory;
       serviceConfig = {
         SupplementaryGroups = [ certificateGroup ];
-        # Relaying UDP makes mihomo list interfaces over netlink; the nixpkgs unit
-        # only allows that family in TUN mode.
+        # UDP relay lists interfaces via netlink; nixpkgs's unit only allows AF_NETLINK in TUN mode.
         RestrictAddressFamilies = lib.mkForce "AF_INET AF_INET6 AF_NETLINK";
         ExecStartPre = [
           "${lib.getExe config.services.mihomo.package} -t -d \${STATE_DIRECTORY} -f \${CREDENTIALS_DIRECTORY}/config.yaml"

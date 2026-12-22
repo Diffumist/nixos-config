@@ -185,8 +185,7 @@ in
         config.secretspec.secrets.cloudflare_api_token.path
         config.secretspec.secrets.singbox_passwd.path
       ];
-      # Reset upstream unit capabilities (which include CAP_SYS_PTRACE and CAP_DAC_READ_SEARCH)
-      # and keep only CAP_NET_BIND_SERVICE for binding port 443.
+      # Clear upstream CAP_SYS_PTRACE/CAP_DAC_READ_SEARCH and keep only CAP_NET_BIND_SERVICE.
       AmbientCapabilities = [
         ""
         "CAP_NET_BIND_SERVICE"

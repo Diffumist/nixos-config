@@ -18,9 +18,7 @@ let
   collectMetrics =
     config.my.services.dn42.metrics.enable && config.my.services.monitoring-agent.enable;
 
-  # StayRTR returns RTR "No Data Available" when the VRP set is empty, leaving the
-  # last active flap ROA stuck in BIRD until rtr.expire. Injecting a dummy RFC 5737
-  # prefix outside DN42 keeps the VRP set non-empty so cleared flaps withdraw immediately.
+  # Dummy RFC 5737 ROA keeps StayRTR's VRP set non-empty so cleared flaps withdraw immediately.
   slurmFile = pkgs.writeText "flapalerted-slurm.json" (
     builtins.toJSON {
       slurmVersion = 1;
@@ -236,8 +234,7 @@ in
         serviceConfig = {
           Type = "oneshot";
           ExecStart = lib.getExe flapMetrics;
-          # A fixed user, not DynamicUser: that would put the runtime directory
-          # under /run/private (0700 root), where node_exporter cannot read it.
+          # Fixed user instead of DynamicUser so node_exporter can read the runtime dir (not /run/private).
           User = "dn42-flap-metrics";
           Group = "dn42-flap-metrics";
           SupplementaryGroups = [ "bird" ];

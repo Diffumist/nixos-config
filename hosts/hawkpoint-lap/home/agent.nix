@@ -63,8 +63,7 @@ let
 
   tomlFormat = pkgs.formats.toml { };
 
-  # Mirror Home Manager's Codex MCP transformation while keeping CODEX_HOME
-  # under $XDG_DATA_HOME/codex (HM's programs.codex hardcodes $XDG_CONFIG_HOME/codex).
+  # HM's programs.codex hardcodes $XDG_CONFIG_HOME/codex; keep CODEX_HOME under $XDG_DATA_HOME/codex.
   codexMcpServers = lib.mapAttrs (
     name: server:
     (lib.hm.mcp.transformMcpServer {
@@ -180,14 +179,12 @@ in
   );
 
   home.packages = with pkgs; [
-    # mcp
     ssh-mcp
     sshMcpWrapper
     context7-mcp
     wayland-mcp
     github-mcp-server
     llm-agents.agent-browser
-    # agent TUI / CLI
     alint
     google-colab-cli
     llm-agents.pi

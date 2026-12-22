@@ -1,6 +1,3 @@
-# Autopeer frontend: other networks log in with their registry credentials,
-# get a peer on a node of ours and open a pull request against this repo.
-# The agents on the nodes are modules/services/dn42/autopeer.nix.
 {
   config,
   inputs,

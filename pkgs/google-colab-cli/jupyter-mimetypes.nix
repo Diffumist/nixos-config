@@ -46,10 +46,7 @@ buildPythonPackage (finalAttrs: {
     writableTmpDirAsHomeHook
   ];
 
-  # These tests expect pandas DataFrame and Series to be serialized with Arrow,
-  # but with pandas 3 they are serialized with pickle: jupyter-mimetypes picks
-  # Arrow by the type's module path ("pandas.core.frame", "pandas.core.series"),
-  # which pandas 3 changed to "pandas". Pickle still round-trips them correctly.
+  # pandas 3 changed DataFrame/Series module paths, so these fall back to pickle instead of Arrow.
   disabledTests = [
     "test_serialize_dataframe"
     "test_serialize_series"

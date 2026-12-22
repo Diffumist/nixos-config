@@ -48,7 +48,7 @@ in
       wantedBy = [ "multi-user.target" ];
       serviceConfig = {
         DynamicUser = true;
-        # ICMPing
+        # Needed for ICMP ping.
         AmbientCapabilities = [ "CAP_NET_RAW" ];
         CapabilityBoundingSet = [ "CAP_NET_RAW" ];
         # System telemetry reads /proc metrics, process counts, and netlink interface stats.
@@ -60,7 +60,7 @@ in
           "AF_INET6"
           "AF_NETLINK"
         ];
-        # Net static
+        # Persist cumulative network stats.
         StateDirectory = "komari-agent";
         WorkingDirectory = "/var/lib/komari-agent";
         ExecStart = "${lib.getExe pkgs.komari-agent} --include-mountpoint /nix";

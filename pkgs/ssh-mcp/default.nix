@@ -11,8 +11,7 @@ buildGoModule (finalAttrs: {
 
   vendorHash = pin.hashes.vendorHash;
 
-  # Mark sessions so remote shells can skip line editors (flyline's auto-pairing
-  # mangles commands typed into the PTY). Ignored by servers without AcceptEnv.
+  # Tag PTY sessions so remote shells skip line editors (flyline auto-pairing mangles typed commands).
   postPatch = ''
     substituteInPlace session.go --replace-fail \
       'if err := session.RequestPty(' \
