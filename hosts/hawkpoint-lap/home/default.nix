@@ -144,6 +144,7 @@
     vesktop
     gapless
     clapper
+    crychic
     fractal
     rimsort
     cargo-ftp

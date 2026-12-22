@@ -148,6 +148,9 @@ func DefaultRegistry() *Registry {
 	r.register("cargo-ftp", true, githubReleaseSource("hyprlab", "cargo", "v", false, []FODSpec{
 		{HashName: "cargoHash", Subpath: "cargoDeps.vendorStaging"},
 	}))
+	r.register("crychic", true, githubReleaseSource("crychic-dev", "crychic", "v", true, []FODSpec{
+		{HashName: "vendorHash", Subpath: "goModules"},
+	}))
 	r.register("grok2api", true, githubReleaseSource("chenyme", "grok2api", "v", false, []FODSpec{
 		{HashName: "pnpmDeps", Subpath: "pnpmDeps"},
 		{HashName: "vendorHash", Subpath: "goModules"},

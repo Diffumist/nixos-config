@@ -29,6 +29,9 @@ in
       port = [ port ];
       allow_registration = false;
       registration_token_file = config.secretspec.secrets.tuwunel_registration_token.path;
+      media.url_preview = {
+        domain_explicit_allowlist = [ "*" ];
+      };
       identity_provider = [
         {
           brand = "PocketID";

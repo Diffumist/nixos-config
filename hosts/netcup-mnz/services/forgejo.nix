@@ -55,7 +55,10 @@ in
     extraRules = [
       {
         name = "forgejo-heavy-operations";
-        conditions = [ "($is-forgejo-heavy)" ];
+        conditions = [
+          "($is-forgejo-heavy)"
+          ''host == "${domain}" && path.matches("^/[^/]+/[^/]+/archive(/|$)") && ($is-generic-browser)''
+        ];
         action = "challenge";
         settings.challenges = [
           "forgejo-cookie-check"
@@ -83,7 +86,7 @@ in
   };
   services.caddy.virtualHosts.${domain}.extraConfig = ''
     @forgejoClient `path('/api/*', '/v2', '/v2/*', '/twirp/github.actions.results.api.v1.ArtifactService/*', '/attachments/*') ||
-      path_regexp('^/[^/]+/[^/]+/(info/refs$|git-(upload|receive)-pack$|info/lfs/|raw/|media/|archive/|releases/(download|attachments)/)')`
+      path_regexp('^/[^/]+/[^/]+/(info/refs$|git-(upload|receive)-pack$|info/lfs/|raw/|media/|releases/(download|attachments)/)')`
     handle @forgejoClient {
       reverse_proxy 127.0.0.1:${toString port} {
         header_up X-Real-IP {client_ip}

@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "packages": {
     "alint": {
-      "version": "0.10.0",
+      "version": "0.11.0",
       "src": {
         "fetcher": "github",
         "owner": "alint-dev",
         "repo": "alint",
-        "tag": "v0.10.0",
-        "hash": "sha256-TEQ/LHnlWvjZXgsXZ4EkvKDhEVivvZk5eulhFGQ4iq0="
+        "tag": "v0.11.0",
+        "hash": "sha256-Ff8ZjKOPYeZoUK3KcgF3naj5P0z+/MPNkZK1pY4eHCo="
       },
       "hashes": {
-        "pnpmDeps": "sha256-VIBj8nQ+7ZglscPSAxgr+pSBbaAVd1OMrFqur9lgztw="
+        "pnpmDeps": "sha256-3NvX/uwRTjTfLi6Ee8lNgIUDzf3xevSK+qATd3H/XyA="
       }
     },
     "apple-emoji-font": {
@@ -50,6 +50,19 @@
         }
       }
     },
+    "crychic": {
+      "version": "0.1.0-beta.3",
+      "src": {
+        "fetcher": "github",
+        "owner": "crychic-dev",
+        "repo": "crychic",
+        "tag": "v0.1.0-beta.3",
+        "hash": "sha256-1jmLEAGHXutTJkw74HwbQw3D1YvPPkbsdlaBzp2/kxw="
+      },
+      "hashes": {
+        "vendorHash": "sha256-NMFEMpZ8LpXpgiYimlvSimnyx/pgFeJk2pyg4i2L+VY="
+      }
+    },
     "grok2api": {
       "version": "3.2.0",
       "src": {
@@ -79,32 +92,32 @@
       }
     },
     "komari-monitor": {
-      "version": "Snapshot-2612211704",
+      "version": "Snapshot-2612221423",
       "sources": {
         "aarch64-linux": {
           "fetcher": "url",
-          "url": "https://github.com/komari-monitor/komari/releases/download/Snapshot-2612211704/komari-linux-arm64",
-          "hash": "sha256-AGbLwj/yBJWyL3x6Qwm2UEyzIURKQFKWk5SC7xrA98M="
+          "url": "https://github.com/komari-monitor/komari/releases/download/Snapshot-2612221423/komari-linux-arm64",
+          "hash": "sha256-FprRVW0bfCarejslz3yxvcpcZqtgpCCCZgpM1ovyxhY="
         },
         "x86_64-linux": {
           "fetcher": "url",
-          "url": "https://github.com/komari-monitor/komari/releases/download/Snapshot-2612211704/komari-linux-amd64",
-          "hash": "sha256-ArVCx7R5eWi3Y6Vp4huPhVOn1OrUtgP/2cpspq2HK+4="
+          "url": "https://github.com/komari-monitor/komari/releases/download/Snapshot-2612221423/komari-linux-amd64",
+          "hash": "sha256-KlE6KuOCFdRNydrj/A8mtluTqss3RdEanPw2lqVgOjY="
         }
       }
     },
     "magpie": {
-      "version": "0.1.7036",
+      "version": "0.1.7076",
       "sources": {
         "aarch64-linux": {
           "fetcher": "url",
-          "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.7036/magpie-linux-arm64",
-          "hash": "sha256-F0RYbDk4hsZ8JhW1uvXNukZj6F1YP9F1nZY0XEpTZPk="
+          "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.7076/magpie-linux-arm64",
+          "hash": "sha256-LHkO42ebWm82ABjBINaNImKDcfQIRmT1pgvoXUylnEk="
         },
         "x86_64-linux": {
           "fetcher": "url",
-          "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.7036/magpie-linux-amd64",
-          "hash": "sha256-k0TyEulMhGM8tY8QM46iYN6uBreymsZJRCpz5iPRptk="
+          "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.7076/magpie-linux-amd64",
+          "hash": "sha256-Jtnuo//OPrGZjUFKX5DZiwXTDgIiTaT0/bTOXLGSOIQ="
         }
       }
     },
@@ -175,11 +188,11 @@
       }
     },
     "monworker": {
-      "version": "1.1.0",
+      "version": "1.1.1",
       "src": {
         "fetcher": "url",
-        "url": "https://github.com/monbooru/monworker/releases/download/v1.1.0/monworker_1.1.0_linux_amd64.tar.gz",
-        "hash": "sha256-nAZ/jHDaeu+RLBWzYaBoyHDw2RYS+cXi7fYqjFqRsik="
+        "url": "https://github.com/monbooru/monworker/releases/download/v1.1.1/monworker_1.1.1_linux_amd64.tar.gz",
+        "hash": "sha256-XB1a9d+YQPuwCJvz5eHdjs8WlhLAp9QyVm5OTnwzUiA="
       }
     },
     "mygo-music": {
@@ -219,19 +232,19 @@
       }
     },
     "repicturer": {
-      "version": "3.1",
+      "version": "3.2",
       "src": {
         "fetcher": "github",
         "owner": "Valdraath",
         "repo": "repicturer",
-        "tag": "v3.1",
-        "hash": "sha256-w8NIosL91FNY77A+Lc+gEkyr+0oA4dX+eGtJrC9+LHg="
+        "tag": "v3.2",
+        "hash": "sha256-Bv0TZXsNN0AydaLJrclCf+AaN5klmqAfCDWYEfB/TpY="
       },
       "extra": {
         "models": {
           "fetcher": "url",
-          "url": "https://github.com/Valdraath/repicturer/releases/download/v3.1/RePicturer-linux.zip",
-          "hash": "sha256-CL7J+7BuqJZNULNOIixSAwJ/tr6SQiNUCK1FgVnw9v0="
+          "url": "https://github.com/Valdraath/repicturer/releases/download/v3.2/RePicturer-linux.zip",
+          "hash": "sha256-gqzxD5wWrpxdmIc/cp5H3KaAVb7TklJ5lrU3psK9gA0="
         }
       }
     },
@@ -249,21 +262,21 @@
       }
     },
     "sshyard": {
-      "version": "1.14.0",
+      "version": "1.15.1",
       "src": {
         "fetcher": "url",
-        "url": "https://github.com/Licoy/sshyard/releases/download/v1.14.0/sshyard-1.14.0-linux-amd64.tar.gz",
-        "hash": "sha256-JGsFUO4z74owjnY/fTzVuwKuMRzdu1mN0L9FUcw9gFw="
+        "url": "https://github.com/Licoy/sshyard/releases/download/v1.15.1/sshyard-1.15.1-linux-amd64.tar.gz",
+        "hash": "sha256-B1fJLpY62epRxdXuL3OyauvpzzRT2ym6hBWvrwAAk3U="
       }
     },
     "tailremote": {
-      "version": "2.3.2",
+      "version": "2.4.0",
       "src": {
         "fetcher": "github",
         "owner": "LewisOrton",
         "repo": "tailremote",
-        "tag": "v2.3.2",
-        "hash": "sha256-wmYhktDyIIEjhTP82J9awHHMEsKNLo/ML1ynaA9uJhk="
+        "tag": "v2.4.0",
+        "hash": "sha256-c/jTMfn/e9LEkA/PY+hLlNkHVrm44jfH2gSisNoMhh0="
       }
     },
     "tel42verifier": {
@@ -307,16 +320,16 @@
       }
     },
     "weavon": {
-      "version": "0.3.1",
+      "version": "0.3.2",
       "src": {
         "fetcher": "github",
         "owner": "weavon",
         "repo": "weavon",
-        "tag": "v0.3.1",
-        "hash": "sha256-ewP8bJMkeHtR9SvGiU9QKZhrlG3qXNgPLr67Bbrclbg="
+        "tag": "v0.3.2",
+        "hash": "sha256-cuIw0bOMxrKeVCtTofP2co7o8T6DXD0bmcl1qQJH+dI="
       },
       "hashes": {
-        "cargoHash": "sha256-bN9hqzqZ2B6GrTUAe1hleY52cZIOqv6JtAU8wveXlNE="
+        "cargoHash": "sha256-O6f326+AtD8Shq3h+yzK8xBOXRJhdbJkUIkylfBxOxM="
       }
     },
     "winc": {
