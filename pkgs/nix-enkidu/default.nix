@@ -11,6 +11,8 @@ buildGoModule {
   src = lib.fileset.toSource {
     root = ./.;
     fileset = lib.fileset.unions [
+      ./embed.go
+      ./lib.nix
       ./go.mod
       ./go.sum
       ./cmd
@@ -23,8 +25,12 @@ buildGoModule {
 
   env.CGO_ENABLED = 0;
 
+  postInstall = ''
+    install -Dm644 lib.nix "$out/share/nix-enkidu/lib.nix"
+  '';
+
   meta = {
-    description = "Package pin checker and updater for nixos-config";
+    description = "Declarative package pin checker and updater for Nix repositories";
     license = lib.licenses.mit;
     mainProgram = "nix-enkidu";
     platforms = lib.platforms.linux;

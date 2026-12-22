@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 
+	enkidu "github.com/diffumist/nixos-config/pkgs/nix-enkidu"
 	"github.com/diffumist/nixos-config/pkgs/nix-enkidu/internal/pin"
 )
 
@@ -49,36 +50,32 @@ func runPrefetch(args ...string) (string, error) {
 
 // VerifyPackagesDrvPaths evaluates every candidate pin in a single `nix eval` call,
 // returning per-package errors only for candidates that fail evaluation.
-func VerifyPackagesDrvPaths(root string, candidates map[string]pin.Pin) (map[string]error, error) {
+func VerifyPackagesDrvPaths(root, evalExpr string, candidates map[string]pin.Pin) (map[string]error, error) {
 	if len(candidates) == 0 {
 		return nil, nil
 	}
 	body := `
-let
-  pkgs = flake.legacyPackages.${builtins.currentSystem};
-  enkidu = import (input.root + "/pkgs/nix-enkidu/lib.nix") { inherit (pkgs) lib; };
-in
 pkgs.lib.mapAttrs (name: rawPin:
   let
     pin = enkidu.mkPin pkgs rawPin;
   in
-  (builtins.tryEval (pkgs.${name}.override { inherit pin; }).drvPath).success
+  (builtins.tryEval ((getPkg name).override { inherit pin; }).drvPath).success
 ) args
 `
 	var results map[string]bool
-	if err := evalFlake(root, candidates, body, &results); err != nil {
+	if err := evalNix(root, evalExpr, candidates, body, &results); err != nil {
 		return nil, fmt.Errorf("batch evaluate drvPaths: %w", err)
 	}
 	errs := make(map[string]error)
 	for name, ok := range results {
 		if !ok {
-			errs[name] = evalSingleDrvError(root, name, candidates[name])
+			errs[name] = evalSingleDrvError(root, evalExpr, name, candidates[name])
 		}
 	}
 	return errs, nil
 }
 
-func evalSingleDrvError(root, pkgName string, candidate pin.Pin) error {
+func evalSingleDrvError(root, evalExpr, pkgName string, candidate pin.Pin) error {
 	args := struct {
 		Pkg string  `json:"pkg"`
 		Pin pin.Pin `json:"pin"`
@@ -88,20 +85,18 @@ func evalSingleDrvError(root, pkgName string, candidate pin.Pin) error {
 	}
 	body := `
 let
-  pkgs = flake.legacyPackages.${builtins.currentSystem};
-  enkidu = import (input.root + "/pkgs/nix-enkidu/lib.nix") { inherit (pkgs) lib; };
   pin = enkidu.mkPin pkgs args.pin;
 in
-(pkgs.${args.pkg}.override { inherit pin; }).drvPath
+((getPkg args.pkg).override { inherit pin; }).drvPath
 `
 	var drvPath string
-	if err := evalFlake(root, args, body, &drvPath); err != nil {
+	if err := evalNix(root, evalExpr, args, body, &drvPath); err != nil {
 		return fmt.Errorf("evaluate %s.drvPath: %w", pkgName, err)
 	}
 	return fmt.Errorf("evaluate %s.drvPath failed", pkgName)
 }
 
-func ComputeFODHash(root, pkgName, hashName, subpath string, candidate pin.Pin) (string, error) {
+func ComputeFODHash(root, evalExpr, pkgName, hashName, subpath string, candidate pin.Pin) (string, error) {
 	probe := candidate.Clone()
 	if probe.Hashes == nil {
 		probe.Hashes = make(map[string]string)
@@ -119,19 +114,18 @@ func ComputeFODHash(root, pkgName, hashName, subpath string, candidate pin.Pin) 
 	}
 	body := `
 let
-  pkgs = flake.legacyPackages.${builtins.currentSystem};
-  enkidu = import (input.root + "/pkgs/nix-enkidu/lib.nix") { inherit (pkgs) lib; };
   pin = enkidu.mkPin pkgs args.pin;
-  pkg = pkgs.${args.pkg}.override { inherit pin; };
+  pkg = (getPkg args.pkg).override { inherit pin; };
 in
 pkgs.lib.getAttrFromPath (pkgs.lib.splitString "." args.subpath) pkg
 `
-	inputJSON, expr, err := buildFlakeExpr(root, args, body)
+	inputJSON, expr, err := buildNixExpr(root, evalExpr, args, body)
 	if err != nil {
 		return "", err
 	}
 
 	buildCmd := exec.Command("nix", "build", "--no-link", "--log-format", "raw", "--impure", "--expr", expr)
+	buildCmd.Dir = root
 	buildCmd.Env = append(os.Environ(), evalInputEnv+"="+inputJSON)
 	var buildErr bytes.Buffer
 	buildCmd.Stderr = &buildErr
@@ -145,7 +139,7 @@ pkgs.lib.getAttrFromPath (pkgs.lib.splitString "." args.subpath) pkg
 	return pin.ParseSriHash(got)
 }
 
-func buildFlakeExpr(root string, args any, body string) (string, string, error) {
+func buildNixExpr(root, evalExpr string, args any, body string) (string, string, error) {
 	payload := struct {
 		Root string `json:"root"`
 		Args any    `json:"args"`
@@ -157,22 +151,49 @@ func buildFlakeExpr(root string, args any, body string) (string, string, error) 
 	if err != nil {
 		return "", "", fmt.Errorf("marshal nix eval input: %w", err)
 	}
+
+	var preamble string
+	if strings.TrimSpace(evalExpr) != "" {
+		preamble = fmt.Sprintf(`  pkgSet = (%s);
+  pkgs = if pkgSet ? fetchFromGitHub then pkgSet else import <nixpkgs> { system = builtins.currentSystem; };
+  getPkg = name:
+    if pkgSet ? ${name} then pkgSet.${name}
+    else throw "package ${name} not found in --eval-expr output";`, evalExpr)
+	} else {
+		preamble = `  flake = builtins.getFlake input.root;
+  system = builtins.currentSystem;
+  legacy = flake.legacyPackages.${system} or { };
+  packages = flake.packages.${system} or { };
+  pkgs =
+    if legacy ? fetchFromGitHub then legacy
+    else if flake ? inputs && flake.inputs ? nixpkgs then flake.inputs.nixpkgs.legacyPackages.${system}
+    else import <nixpkgs> { inherit system; };
+  getPkg = name:
+    if packages ? ${name} then packages.${name}
+    else if legacy ? ${name} then legacy.${name}
+    else throw "package ${name} not found in flake.packages.${system} or flake.legacyPackages.${system}";`
+	}
+
 	expr := fmt.Sprintf(`let
   input = builtins.fromJSON (builtins.getEnv %q);
-  flake = builtins.getFlake input.root;
+%s
+  enkidu = (
+%s
+  ) { inherit (pkgs) lib; };
   args = input.args;
 in
-%s`, evalInputEnv, body)
+%s`, evalInputEnv, preamble, enkidu.LibNix, body)
 	return string(encoded), expr, nil
 }
 
-func evalFlake(root string, args any, body string, out any) error {
-	inputJSON, expr, err := buildFlakeExpr(root, args, body)
+func evalNix(root, evalExpr string, args any, body string, out any) error {
+	inputJSON, expr, err := buildNixExpr(root, evalExpr, args, body)
 	if err != nil {
 		return err
 	}
 
 	cmd := exec.Command("nix", "eval", "--json", "--impure", "--expr", expr)
+	cmd.Dir = root
 	cmd.Env = append(os.Environ(), evalInputEnv+"="+inputJSON)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout

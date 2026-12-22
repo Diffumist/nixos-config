@@ -40,7 +40,7 @@ Managed via `secretspec` (`secretspec-nix`) backed by SOPS in the sibling repo `
 
 ## Local Packages & Checks
 
-- `nix-enkidu check [pkg...]` / `nix-enkidu update [--force] [pkg...]` (also `nix run .#nix-enkidu -- ...`) maintains package pins in `pkgs/_src.json` and `pkgs/cloudflare-ip-ranges/ips.json`; tracked package sources are declared in `pkgs/enkidu.toml`.
+- `nix-enkidu check [pkg...]` / `nix-enkidu update [--force] [pkg...]` (also `nix run .#nix-enkidu -- ...`) maintains package pins in `pkgs/_src.json`; tracked package sources are declared in `pkgs/enkidu.toml`.
 - Extra verification beyond building/evaluating touched hosts:
   - DN42 / Bird: parse-check the generated Bird config.
   - `sing-box`: validate decrypted config with `sing-box check`.

@@ -22,13 +22,9 @@ let
           ;
       }
     else if spec.fetcher == "url" then
-      pkgs.fetchurl (
-        {
-          inherit (spec) url;
-        }
-        // lib.optionalAttrs (spec ? hash) { inherit (spec) hash; }
-        // lib.optionalAttrs (spec ? sha256) { inherit (spec) sha256; }
-      )
+      pkgs.fetchurl {
+        inherit (spec) url hash;
+      }
     else
       throw "Unsupported pin fetcher: ${spec.fetcher}";
 
@@ -37,7 +33,6 @@ let
     {
       inherit (raw) version;
       hashes = raw.hashes or { };
-      meta = raw.meta or { };
     }
     // lib.optionalAttrs (raw ? src) { src = mkFetch pkgs raw.src; }
     // lib.optionalAttrs (raw ? sources) {

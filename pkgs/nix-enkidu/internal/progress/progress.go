@@ -96,11 +96,11 @@ func (t *Tracker) renderLocked() {
 	if !t.isTTY || t.total <= 0 {
 		return
 	}
-	line := FormatLine(t.label, t.done, t.total, formatActive(t.active))
+	line := formatLine(t.label, t.done, t.total, formatActive(t.active))
 	fmt.Fprintf(t.w, "\r\033[2K%s", line)
 }
 
-func FormatLine(label string, done, total int, activeSummary string) string {
+func formatLine(label string, done, total int, activeSummary string) string {
 	if total <= 0 {
 		return ""
 	}

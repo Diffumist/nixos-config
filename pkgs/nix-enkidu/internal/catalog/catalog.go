@@ -1,13 +1,11 @@
 package catalog
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -24,11 +22,9 @@ import (
 )
 
 const (
-	ManifestRelativePath  = "pkgs/enkidu.toml"
-	nixConcurrency        = 8
-	shortCommitLength     = 7
-	cloudflareIPsRelPath  = "pkgs/cloudflare-ip-ranges/ips.json"
-	cloudflareIPsEndpoint = "https://api.cloudflare.com/client/v4/ips"
+	DefaultManifestName = "enkidu.toml"
+	nixConcurrency      = 8
+	shortCommitLength   = 7
 )
 
 var (
@@ -51,15 +47,12 @@ const (
 	OutcomeUpToDate OutcomeKind = iota
 	OutcomeStale
 	OutcomeUpdatePin
-	OutcomeWriteFile
 )
 
 type Outcome struct {
-	Kind         OutcomeKind
-	Pin          pin.Pin
-	RelativePath string
-	Content      []byte
-	Change       Change
+	Kind   OutcomeKind
+	Pin    pin.Pin
+	Change Change
 }
 
 type Change struct {
@@ -77,7 +70,6 @@ type Handler func(ctx *Context) (Outcome, error)
 
 type Entry struct {
 	Name    string
-	InPins  bool
 	Handler Handler
 }
 
@@ -139,77 +131,54 @@ func buildEntry(name string, spec packageSpec) (Entry, error) {
 	if spec.TagPrefix != nil {
 		tagPrefix = *spec.TagPrefix
 	}
-	fods, err := ParseFODSpecs(spec.FODs)
+	fods, err := parseFODSpecs(spec.FODs)
 	if err != nil {
 		return Entry{}, err
 	}
 
+	owner, repo, err := splitRepo(spec.Repo)
+	if err != nil {
+		return Entry{}, err
+	}
 	switch spec.Source {
 	case "github-release":
-		owner, repo, err := splitRepo(spec.Repo)
-		if err != nil {
-			return Entry{}, err
-		}
 		return Entry{
 			Name:    name,
-			InPins:  true,
 			Handler: githubReleaseSource(owner, repo, tagPrefix, spec.Prerelease, spec.ExtraAssets, fods...),
 		}, nil
 
 	case "github-tag":
-		owner, repo, err := splitRepo(spec.Repo)
-		if err != nil {
-			return Entry{}, err
-		}
 		return Entry{
 			Name:    name,
-			InPins:  true,
 			Handler: githubTagSource(owner, repo, tagPrefix, fods...),
 		}, nil
 
 	case "github-binary":
-		owner, repo, err := splitRepo(spec.Repo)
-		if err != nil {
-			return Entry{}, err
-		}
 		if spec.Asset != "" && len(spec.Assets) > 0 {
 			return Entry{}, errors.New("specify either asset or assets, not both")
 		}
 		if spec.Asset != "" {
 			return Entry{
 				Name:    name,
-				InPins:  true,
 				Handler: githubBinaryRelease(owner, repo, tagPrefix, spec.Prerelease, spec.Asset),
 			}, nil
 		}
 		if len(spec.Assets) > 0 {
 			return Entry{
 				Name:    name,
-				InPins:  true,
 				Handler: githubMultiArchRelease(owner, repo, tagPrefix, spec.Prerelease, spec.Assets),
 			}, nil
 		}
 		return Entry{}, errors.New("github-binary requires asset or assets")
 
 	case "gitea-branch":
-		owner, repo, err := splitRepo(spec.Repo)
-		if err != nil {
-			return Entry{}, err
-		}
 		if spec.Domain == "" || spec.Branch == "" {
 			return Entry{}, errors.New("gitea-branch requires domain and branch")
 		}
 		return Entry{
 			Name:    name,
-			InPins:  true,
 			Handler: giteaBranchSource(spec.Domain, owner, repo, spec.Branch, fods...),
 		}, nil
-
-	case "monitor-hub":
-		return Entry{Name: name, InPins: true, Handler: updateMonitorHub}, nil
-
-	case "cloudflare-ips":
-		return Entry{Name: name, InPins: false, Handler: updateCloudflareIPRanges}, nil
 
 	default:
 		return Entry{}, fmt.Errorf("unknown source %q", spec.Source)
@@ -224,7 +193,7 @@ func splitRepo(raw string) (string, string, error) {
 	return owner, repo, nil
 }
 
-func ParseFODSpecs(names []string) ([]FODSpec, error) {
+func parseFODSpecs(names []string) ([]FODSpec, error) {
 	if len(names) == 0 {
 		return nil, nil
 	}
@@ -250,7 +219,7 @@ func ParseFODSpecs(names []string) ([]FODSpec, error) {
 	return specs, nil
 }
 
-func RenderAssetTemplate(tmpl, version string) string {
+func renderAssetTemplate(tmpl, version string) string {
 	r := strings.NewReplacer(
 		"{version}", version,
 		"{version_dot}", strings.ReplaceAll(version, "+", "."),
@@ -258,14 +227,8 @@ func RenderAssetTemplate(tmpl, version string) string {
 	return r.Replace(tmpl)
 }
 
-func (r *Registry) PinnedNames() []string {
-	var names []string
-	for _, name := range r.order {
-		if r.entries[name].InPins {
-			names = append(names, name)
-		}
-	}
-	return names
+func (r *Registry) Names() []string {
+	return slices.Clone(r.order)
 }
 
 type RunResult struct {
@@ -274,12 +237,7 @@ type RunResult struct {
 	Err     error
 }
 
-type CheckReport struct {
-	Changes []Change
-	Errors  []string
-}
-
-type UpdateReport struct {
+type Report struct {
 	Changes []Change
 	Errors  []string
 }
@@ -287,6 +245,7 @@ type UpdateReport struct {
 type Context struct {
 	Name     string
 	Root     string
+	EvalExpr string
 	Current  *pin.Pin
 	Force    bool
 	Mode     Mode
@@ -317,7 +276,7 @@ func (c *Context) checkVersion(latest, noteURL string) (Outcome, bool) {
 			Kind: OutcomeStale,
 			Change: Change{
 				Name:    c.Name,
-				Line:    FormatVersionChange(c.Name, current, latest),
+				Line:    formatVersionChange(c.Name, current, latest),
 				NoteURL: noteURL,
 			},
 		}, true
@@ -338,7 +297,7 @@ func (c *Context) checkCommit(latestCommit, noteURL string) (Outcome, bool) {
 			Kind: OutcomeStale,
 			Change: Change{
 				Name:    c.Name,
-				Line:    FormatVersionChange(c.Name, shortCommit(currentCommit), shortCommit(latestCommit)),
+				Line:    formatVersionChange(c.Name, shortCommit(currentCommit), shortCommit(latestCommit)),
 				NoteURL: noteURL,
 			},
 		}, true
@@ -396,7 +355,7 @@ func (c *Context) resolveFODs(candidate *pin.Pin, specs []FODSpec) error {
 		var resolved string
 		err := c.withNix(func() error {
 			var err error
-			resolved, err = nixcmd.ComputeFODHash(c.Root, c.Name, spec.HashName, spec.Subpath, *candidate)
+			resolved, err = nixcmd.ComputeFODHash(c.Root, c.EvalExpr, c.Name, spec.HashName, spec.Subpath, *candidate)
 			return err
 		})
 		if err != nil {
@@ -413,18 +372,18 @@ func (c *Context) updatePinOutcome(candidate pin.Pin, noteURL string) Outcome {
 		Pin:  candidate,
 		Change: Change{
 			Name:    c.Name,
-			Line:    FormatVersionChange(c.Name, pinVersionLabel(c.Current), pinVersionLabel(&candidate)),
+			Line:    formatVersionChange(c.Name, pinVersionLabel(c.Current), pinVersionLabel(&candidate)),
 			NoteURL: noteURL,
 		},
 	}
 }
 
-func RunCheck(r *Registry, root string, pinFile *pin.File, targets []string, progressOut io.Writer) (CheckReport, error) {
-	results, err := execute(r, root, pinFile, false, ModeCheck, targets, progressOut)
+func RunCheck(r *Registry, pinFile *pin.File, targets []string, progressOut io.Writer) (Report, error) {
+	results, err := execute(r, Context{Mode: ModeCheck}, pinFile, targets, progressOut)
 	if err != nil {
-		return CheckReport{}, err
+		return Report{}, err
 	}
-	var report CheckReport
+	var report Report
 	for _, res := range results {
 		if res.Err != nil {
 			report.Errors = append(report.Errors, fmt.Sprintf("%s: %v", res.Name, res.Err))
@@ -437,13 +396,13 @@ func RunCheck(r *Registry, root string, pinFile *pin.File, targets []string, pro
 	return report, nil
 }
 
-func RunUpdate(r *Registry, root string, pinFile *pin.File, force bool, targets []string, progressOut io.Writer) (UpdateReport, error) {
-	results, err := execute(r, root, pinFile, force, ModeUpdate, targets, progressOut)
+func RunUpdate(r *Registry, root, pinsPath, evalExpr string, pinFile *pin.File, force bool, targets []string, progressOut io.Writer) (Report, error) {
+	results, err := execute(r, Context{Mode: ModeUpdate, Root: root, EvalExpr: evalExpr, Force: force}, pinFile, targets, progressOut)
 	if err != nil {
-		return UpdateReport{}, err
+		return Report{}, err
 	}
 
-	var report UpdateReport
+	var report Report
 	verifyInput := make(map[string]pin.Pin)
 	for _, res := range results {
 		if res.Err != nil {
@@ -459,49 +418,32 @@ func RunUpdate(r *Registry, root string, pinFile *pin.File, force bool, targets 
 		}
 	}
 
-	var verifyErrs map[string]error
-	if len(verifyInput) > 0 {
-		verifyErrs, err = nixcmd.VerifyPackagesDrvPaths(root, verifyInput)
-		if err != nil {
-			return report, err
-		}
+	verifyErrs, err := nixcmd.VerifyPackagesDrvPaths(root, evalExpr, verifyInput)
+	if err != nil {
+		return report, err
 	}
 
-	pinsDirty := false
 	for _, res := range results {
-		if res.Err != nil {
+		if res.Err != nil || res.Outcome.Kind != OutcomeUpdatePin {
 			continue
 		}
-		switch res.Outcome.Kind {
-		case OutcomeUpdatePin:
-			if _, changed := verifyInput[res.Name]; !changed {
-				continue
-			}
-			if verr := verifyErrs[res.Name]; verr != nil {
-				report.Errors = append(report.Errors, fmt.Sprintf("%s: %v", res.Name, verr))
-				continue
-			}
-			pinFile.Packages[res.Name] = res.Outcome.Pin
-			pinsDirty = true
-			report.Changes = append(report.Changes, res.Outcome.Change)
-		case OutcomeWriteFile:
-			changed, err := pin.WriteAtomic(filepath.Join(root, res.Outcome.RelativePath), res.Outcome.Content)
-			if err != nil {
-				report.Errors = append(report.Errors, fmt.Sprintf("%s: %v", res.Name, err))
-				continue
-			}
-			if changed {
-				report.Changes = append(report.Changes, res.Outcome.Change)
-			}
+		if _, changed := verifyInput[res.Name]; !changed {
+			continue
 		}
+		if verr := verifyErrs[res.Name]; verr != nil {
+			report.Errors = append(report.Errors, fmt.Sprintf("%s: %v", res.Name, verr))
+			continue
+		}
+		pinFile.Packages[res.Name] = res.Outcome.Pin
+		report.Changes = append(report.Changes, res.Outcome.Change)
 	}
 
-	if pinsDirty {
+	if len(report.Changes) > 0 {
 		encoded, err := pin.MarshalPretty(pinFile)
 		if err != nil {
-			return report, fmt.Errorf("marshal %s: %w", pin.RelativePath, err)
+			return report, fmt.Errorf("marshal %s: %w", pinsPath, err)
 		}
-		if _, err := pin.WriteAtomic(filepath.Join(root, pin.RelativePath), encoded); err != nil {
+		if _, err := pin.WriteAtomic(pinsPath, encoded); err != nil {
 			return report, err
 		}
 	}
@@ -532,24 +474,23 @@ func FormatChanges(changes []Change) string {
 	return b.String()
 }
 
-func execute(r *Registry, root string, pinFile *pin.File, force bool, mode Mode, targets []string, progressOut io.Writer) ([]RunResult, error) {
+func execute(r *Registry, base Context, pinFile *pin.File, targets []string, progressOut io.Writer) ([]RunResult, error) {
 	selected, err := selectEntries(r, targets)
 	if err != nil {
 		return nil, err
 	}
 
 	label := "check"
-	if mode == ModeUpdate {
+	if base.Mode == ModeUpdate {
 		label = "update"
 	}
-	var tracker *progress.Tracker
 	if progressOut != nil {
-		tracker = progress.New(progressOut, label, len(selected))
-		defer tracker.Finish()
+		base.progress = progress.New(progressOut, label, len(selected))
+		defer base.progress.Finish()
 	}
 
 	results := make([]RunResult, len(selected))
-	nixSem := make(chan struct{}, nixConcurrency)
+	base.nixSem = make(chan struct{}, nixConcurrency)
 
 	var wg sync.WaitGroup
 	for i, entry := range selected {
@@ -557,29 +498,19 @@ func execute(r *Registry, root string, pinFile *pin.File, force bool, mode Mode,
 		go func(idx int, e Entry) {
 			defer wg.Done()
 
-			tracker.Start(e.Name, "")
-
-			var current *pin.Pin
+			ctx := base
+			ctx.Name = e.Name
+			ctx.progress.Start(e.Name, "")
 			if existing, ok := pinFile.Packages[e.Name]; ok {
-				copied := existing.Clone()
-				current = &copied
+				ctx.Current = &existing
 			}
-			ctx := &Context{
-				Name:     e.Name,
-				Root:     root,
-				Current:  current,
-				Force:    force,
-				Mode:     mode,
-				nixSem:   nixSem,
-				progress: tracker,
-			}
-			outcome, err := e.Handler(ctx)
+			outcome, err := e.Handler(&ctx)
 			results[idx] = RunResult{
 				Name:    e.Name,
 				Outcome: outcome,
 				Err:     err,
 			}
-			tracker.Done(e.Name)
+			ctx.progress.Done(e.Name)
 		}(i, entry)
 	}
 	wg.Wait()
@@ -644,7 +575,7 @@ func githubBinaryRelease(owner, repo, tagPrefix string, includePrerelease bool, 
 		if out, done := ctx.checkVersion(version, release.HTMLURL); done {
 			return out, nil
 		}
-		asset, err := release.ResolveAsset(RenderAssetTemplate(assetTmpl, version))
+		asset, err := release.ResolveAsset(renderAssetTemplate(assetTmpl, version))
 		if err != nil {
 			return Outcome{}, err
 		}
@@ -679,7 +610,7 @@ func githubMultiArchRelease(owner, repo, tagPrefix string, includePrerelease boo
 		}
 		sources := make(map[string]pin.Source, len(assetTmpls))
 		for arch, tmpl := range assetTmpls {
-			asset, err := release.ResolveAsset(RenderAssetTemplate(tmpl, version))
+			asset, err := release.ResolveAsset(renderAssetTemplate(tmpl, version))
 			if err != nil {
 				return Outcome{}, err
 			}
@@ -732,7 +663,7 @@ func githubSource(
 		if len(extraAssets) > 0 {
 			candidate.Extra = make(map[string]pin.Source, len(extraAssets))
 			for key, tmpl := range extraAssets {
-				asset, err := release.ResolveAsset(RenderAssetTemplate(tmpl, version))
+				asset, err := release.ResolveAsset(renderAssetTemplate(tmpl, version))
 				if err != nil {
 					return Outcome{}, err
 				}
@@ -846,151 +777,7 @@ func fetchGiteaCommitDate(domain, owner, repo, commit string) (string, error) {
 	return ts.UTC().Format("2006-01-02"), nil
 }
 
-// --- Custom updaters ---
-
-func updateMonitorHub(ctx *Context) (Outcome, error) {
-	release, err := github.LatestRelease("monitor-probe", "monitor")
-	if err != nil {
-		return Outcome{}, err
-	}
-	version, err := release.StripTag("v")
-	if err != nil {
-		return Outcome{}, err
-	}
-	if out, done := ctx.checkVersion(version, release.HTMLURL); done {
-		return out, nil
-	}
-	srcHash, err := ctx.prefetchGitHubTag("monitor-probe", "monitor", release.Tag)
-	if err != nil {
-		return Outcome{}, err
-	}
-	pinURL := fmt.Sprintf("https://raw.githubusercontent.com/monitor-probe/monitor/%s/web-theme.pin", release.Tag)
-	rawThemePin, err := httpx.Get(pinURL)
-	if err != nil {
-		return Outcome{}, fmt.Errorf("fetch web-theme.pin: %w", err)
-	}
-	themeVersion, themeSha256, err := ParseWebThemePin(string(rawThemePin))
-	if err != nil {
-		return Outcome{}, err
-	}
-
-	candidate := pin.Pin{
-		Version: version,
-		Src: &pin.Source{
-			Fetcher: "github",
-			Owner:   "monitor-probe",
-			Repo:    "monitor",
-			Tag:     release.Tag,
-			Hash:    srcHash,
-		},
-		Extra: map[string]pin.Source{
-			"defaultTheme": {
-				Fetcher: "url",
-				URL:     fmt.Sprintf("https://github.com/monitor-probe/monitor-theme-default/releases/download/%s/theme.tar.gz", themeVersion),
-				Sha256:  themeSha256,
-			},
-		},
-		Meta: map[string]string{
-			"themeVersion": themeVersion,
-			"themeSha256":  themeSha256,
-		},
-	}
-	if err := ctx.resolveFODs(&candidate, []FODSpec{fodNpm, fodCargo}); err != nil {
-		return Outcome{}, err
-	}
-	return ctx.updatePinOutcome(candidate, release.HTMLURL), nil
-}
-
-func ParseWebThemePin(raw string) (string, string, error) {
-	fields := strings.Fields(raw)
-	if len(fields) < 2 {
-		return "", "", fmt.Errorf("malformed web-theme.pin: %q", strings.TrimSpace(raw))
-	}
-	themeVersion, themeSha256 := fields[0], fields[1]
-	if _, err := pin.SriFromHex(themeSha256); err != nil {
-		return "", "", fmt.Errorf("invalid sha256 in web-theme.pin: %w", err)
-	}
-	return themeVersion, themeSha256, nil
-}
-
-type cloudflareIPResponse struct {
-	Success bool `json:"success"`
-	Result  struct {
-		IPv4CIDRs []string `json:"ipv4_cidrs"`
-		IPv6CIDRs []string `json:"ipv6_cidrs"`
-		Etag      string   `json:"etag"`
-	} `json:"result"`
-}
-
-func ValidateCloudflareIPs(raw []byte) (string, []byte, error) {
-	var parsed cloudflareIPResponse
-	if err := json.Unmarshal(raw, &parsed); err != nil {
-		return "", nil, fmt.Errorf("parse Cloudflare IPs JSON: %w", err)
-	}
-	if !parsed.Success || len(parsed.Result.IPv4CIDRs) == 0 || len(parsed.Result.IPv6CIDRs) == 0 || parsed.Result.Etag == "" {
-		return "", nil, errors.New("Cloudflare IPs response failed validation")
-	}
-	for _, cidr := range append(slices.Clone(parsed.Result.IPv4CIDRs), parsed.Result.IPv6CIDRs...) {
-		if cidr == "" {
-			return "", nil, errors.New("Cloudflare IPs response contains empty CIDR")
-		}
-	}
-	var pretty bytes.Buffer
-	if err := json.Indent(&pretty, raw, "", "  "); err != nil {
-		return "", nil, fmt.Errorf("format Cloudflare IPs JSON: %w", err)
-	}
-	pretty.WriteByte('\n')
-	return parsed.Result.Etag, pretty.Bytes(), nil
-}
-
-func updateCloudflareIPRanges(ctx *Context) (Outcome, error) {
-	targetPath := filepath.Join(ctx.Root, cloudflareIPsRelPath)
-	currentRaw, err := os.ReadFile(targetPath)
-	if err != nil {
-		return Outcome{}, fmt.Errorf("read %s: %w", cloudflareIPsRelPath, err)
-	}
-	currentEtag, _, err := ValidateCloudflareIPs(currentRaw)
-	if err != nil {
-		return Outcome{}, fmt.Errorf("existing %s invalid: %w", cloudflareIPsRelPath, err)
-	}
-
-	upstreamRaw, err := httpx.Get(cloudflareIPsEndpoint)
-	if err != nil {
-		return Outcome{}, err
-	}
-	latestEtag, formatted, err := ValidateCloudflareIPs(upstreamRaw)
-	if err != nil {
-		return Outcome{}, err
-	}
-
-	currentLabel := etagLabel(currentEtag)
-	latestLabel := etagLabel(latestEtag)
-	if !ctx.Force && currentEtag == latestEtag {
-		return Outcome{Kind: OutcomeUpToDate}, nil
-	}
-	change := Change{
-		Name: "cloudflare-ip-ranges",
-		Line: FormatVersionChange("cloudflare-ip-ranges", currentLabel, latestLabel),
-	}
-	if ctx.Mode == ModeCheck {
-		return Outcome{Kind: OutcomeStale, Change: change}, nil
-	}
-	return Outcome{
-		Kind:         OutcomeWriteFile,
-		RelativePath: cloudflareIPsRelPath,
-		Content:      formatted,
-		Change:       change,
-	}, nil
-}
-
-func etagLabel(etag string) string {
-	if len(etag) > 12 {
-		etag = etag[:12]
-	}
-	return "etag-" + etag
-}
-
-func FormatVersionChange(name, oldVer, newVer string) string {
+func formatVersionChange(name, oldVer, newVer string) string {
 	if oldVer == "" {
 		oldVer = "∅"
 	}

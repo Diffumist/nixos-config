@@ -12,8 +12,13 @@ in
     pkgs:
     lib.genAttrs packageNames (
       name:
-      pkgs.callPackage ./${name} (
-        lib.optionalAttrs (pinData ? ${name}) { pin = enkidu.mkPin pkgs pinData.${name}; }
+      let
+        package = import ./${name};
+      in
+      pkgs.callPackage package (
+        lib.optionalAttrs (builtins.functionArgs package ? pin) {
+          pin = enkidu.mkPin pkgs pinData.${name};
+        }
       )
     );
 }

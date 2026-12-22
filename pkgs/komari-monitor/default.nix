@@ -34,7 +34,10 @@ stdenvNoCC.mkDerivation {
     homepage = "https://github.com/komari-monitor/komari";
     license = lib.licenses.mit;
     mainProgram = "komari";
-    platforms = lib.attrNames pin.sources;
+    platforms = [
+      "x86_64-linux"
+      "aarch64-linux"
+    ];
     sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
   };
 }

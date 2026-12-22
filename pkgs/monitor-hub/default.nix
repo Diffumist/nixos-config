@@ -1,10 +1,13 @@
 {
   buildNpmPackage,
+  cacert,
+  curl,
   lib,
   makeWrapper,
   nodejs_24,
   pin,
   pkg-config,
+  runCommand,
   rustPlatform,
   sqlite,
   tzdata,
@@ -12,8 +15,32 @@
 
 let
   inherit (pin) version src;
-  inherit (pin.meta) themeVersion themeSha256;
-  inherit (pin.extra) defaultTheme;
+
+  theme =
+    runCommand "monitor-theme-default"
+      {
+        nativeBuildInputs = [
+          cacert
+          curl
+        ];
+        impureEnvVars = lib.fetchers.proxyImpureEnvVars;
+        outputHash = pin.hashes.theme;
+        outputHashAlgo = "sha256";
+        outputHashMode = "recursive";
+        meta = {
+          description = "Default web theme pinned by monitor-hub";
+          homepage = "https://github.com/monitor-probe/monitor-theme-default";
+          license = lib.licenses.mit;
+          platforms = lib.platforms.all;
+        };
+      }
+      ''
+        mkdir scripts
+        cp ${src}/scripts/theme.sh scripts/
+        cp ${src}/web-theme.pin .
+        sh scripts/theme.sh
+        mv target/theme "$out"
+      '';
 
   webAdmin = buildNpmPackage {
     pname = "monitor-hub-web-admin";
@@ -44,8 +71,7 @@ rustPlatform.buildRustPackage {
 
   preBuild = ''
     mkdir -p target/theme web-admin
-    tar -xzf "${defaultTheme}" -C target/theme
-    printf '%s %s\n' "${themeVersion}" "${themeSha256}" > target/theme/.pin
+    cp -r "${theme}/." target/theme/
     cp -r "${webAdmin}" web-admin/dist
   '';
 
@@ -57,6 +83,7 @@ rustPlatform.buildRustPackage {
   '';
 
   passthru = {
+    inherit theme;
     npmDeps = webAdmin.npmDeps;
   };
 

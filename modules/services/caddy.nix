@@ -8,30 +8,24 @@
 let
   cfg = config.my.services.caddy;
   caddyCfg = config.services.caddy;
-  cloudflareIpsData = builtins.fromJSON (builtins.readFile ../../pkgs/cloudflare-ip-ranges/ips.json);
-  cloudflareRanges = cloudflareIpsData.result.ipv4_cidrs ++ cloudflareIpsData.result.ipv6_cidrs;
+  cloudflareRanges = lib.concatStringsSep " " (
+    builtins.fromJSON (builtins.readFile ./cloudflare/ips.json)
+  );
   ranetRanges = lib.concatMap (node: [
     node.ipv4
     node.ipv6
   ]) (lib.attrValues (config.my.services.ranet.nodes or { }));
-  cloudflareAccessFile = pkgs.writeText "cloudflare-only.caddy" ''
-    @not_cloudflare_proxy not remote_ip ${
-      lib.concatStringsSep " " (
-        cloudflareRanges
-        ++ ranetRanges
-        ++ [
-          "127.0.0.1"
-          "::1"
-        ]
-      )
-    }
-    abort @not_cloudflare_proxy
-  '';
+  extraAllowedRanges = lib.concatStringsSep " " (
+    ranetRanges
+    ++ [
+      "127.0.0.1"
+      "::1"
+    ]
+  );
   ranetAccessFile = pkgs.writeText "ranet-only.caddy" ''
     @not_ranet not remote_ip 10.203.0.0/24 fd42:203::/64 127.0.0.1 ::1
     abort @not_ranet
   '';
-  cloudflareTrustedProxiesFile = "${pkgs.cloudflare-ip-ranges}/share/caddy/cloudflare-trusted-proxies.caddy";
   cloudflareACMEHosts = lib.filterAttrs (_: host: host.useCloudflareACME) cfg.virtualHosts;
   wildcardACMEZones = lib.unique (
     lib.filter (zone: zone != null) (
@@ -228,13 +222,16 @@ in
       globalConfig = ''
         order abort first
         servers {
-          import ${cloudflareTrustedProxiesFile}
+          trusted_proxies static ${cloudflareRanges}
+          trusted_proxies_strict
+          client_ip_headers CF-Connecting-IP X-Forwarded-For
         }
       '';
       virtualHosts = lib.mkMerge [
         (lib.genAttrs cloudflareOnlyHosts (_: {
           extraConfig = lib.mkBefore ''
-            import ${cloudflareAccessFile}
+            @not_cloudflare_proxy not remote_ip ${cloudflareRanges} ${extraAllowedRanges}
+            abort @not_cloudflare_proxy
           '';
         }))
         (lib.genAttrs ranetOnlyHosts (_: {
@@ -301,7 +298,6 @@ in
 
     my.systemd.harden = [ "caddy" ];
     systemd.services.caddy.confinement.enable = true;
-
     systemd.services.caddy.serviceConfig = {
       # Keep host user namespace so CAP_NET_BIND_SERVICE works on ports 80/443.
       PrivateUsers = false;

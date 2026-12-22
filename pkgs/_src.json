@@ -171,20 +171,10 @@
         "tag": "v1.6.1",
         "hash": "sha256-ulnbhoAoatWDKWfCs6pCBbNLZVMiMs94/9/pjAt/9y0="
       },
-      "extra": {
-        "defaultTheme": {
-          "fetcher": "url",
-          "url": "https://github.com/monitor-probe/monitor-theme-default/releases/download/v1.5.0/theme.tar.gz",
-          "sha256": "4b8bdb0464daacddf473cec30056d45a56035ff795f9cc3b388ce26718b946b8"
-        }
-      },
       "hashes": {
         "cargoHash": "sha256-CeEsGuNC5V6Vzl74+DS+qBykm20SshyqKk2if7iUEIA=",
-        "npmDeps": "sha256-Hc3y8X2UhHaQEbsdovZvTmXWOCb5AgCWONXLKRoNw/g="
-      },
-      "meta": {
-        "themeSha256": "4b8bdb0464daacddf473cec30056d45a56035ff795f9cc3b388ce26718b946b8",
-        "themeVersion": "v1.5.0"
+        "npmDeps": "sha256-Hc3y8X2UhHaQEbsdovZvTmXWOCb5AgCWONXLKRoNw/g=",
+        "theme": "sha256-OczGEM6rIPkqr5hU7D6Oroz0NY+7QQcWBajOJ79UqcE="
       }
     },
     "monworker": {

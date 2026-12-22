@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	userAgent  = "nixos-config-nix-enkidu"
+	userAgent  = "nix-enkidu"
 	maxRetries = 2
 )
 

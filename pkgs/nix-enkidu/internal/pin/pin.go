@@ -13,10 +13,10 @@ import (
 )
 
 const (
-	SchemaVersion = 1
-	RelativePath  = "pkgs/_src.json"
-	SriPrefix     = "sha256-"
-	ZeroSriHash   = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+	SchemaVersion   = 1
+	DefaultFileName = "_src.json"
+	SriPrefix       = "sha256-"
+	ZeroSriHash     = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 )
 
 type File struct {
@@ -30,7 +30,6 @@ type Pin struct {
 	Sources map[string]Source `json:"sources,omitempty"`
 	Extra   map[string]Source `json:"extra,omitempty"`
 	Hashes  map[string]string `json:"hashes,omitempty"`
-	Meta    map[string]string `json:"meta,omitempty"`
 }
 
 type Source struct {
@@ -42,7 +41,6 @@ type Source struct {
 	Rev     string `json:"rev,omitempty"`
 	URL     string `json:"url,omitempty"`
 	Hash    string `json:"hash,omitempty"`
-	Sha256  string `json:"sha256,omitempty"`
 }
 
 func (p Pin) Clone() Pin {
@@ -69,12 +67,6 @@ func (p Pin) Clone() Pin {
 		out.Hashes = make(map[string]string, len(p.Hashes))
 		for k, v := range p.Hashes {
 			out.Hashes[k] = v
-		}
-	}
-	if len(p.Meta) > 0 {
-		out.Meta = make(map[string]string, len(p.Meta))
-		for k, v := range p.Meta {
-			out.Meta[k] = v
 		}
 	}
 	return out
@@ -120,6 +112,12 @@ func SriFromHex(raw string) (string, error) {
 func LoadFile(path string) (*File, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
+		if os.IsNotExist(err) {
+			return &File{
+				SchemaVersion: SchemaVersion,
+				Packages:      make(map[string]Pin),
+			}, nil
+		}
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
 	var file File

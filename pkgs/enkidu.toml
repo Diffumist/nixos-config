@@ -18,9 +18,6 @@ source = "github-release"
 repo = "hyprlab/cargo"
 fods = ["cargo"]
 
-[cloudflare-ip-ranges]
-source = "cloudflare-ips"
-
 [concord]
 source = "github-binary"
 repo = "concord-net/concord"
@@ -78,7 +75,9 @@ repo = "monitor-probe/agent"
 fods = ["cargo"]
 
 [monitor-hub]
-source = "monitor-hub"
+source = "github-release"
+repo = "monitor-probe/monitor"
+fods = ["npm", "cargo", "theme=theme"]
 
 [monworker]
 source = "github-binary"
