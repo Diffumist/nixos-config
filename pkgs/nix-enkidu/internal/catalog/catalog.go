@@ -34,13 +34,6 @@ var (
 	fodPnpm  = FODSpec{HashName: "pnpmDeps", Subpath: "pnpmDeps"}
 )
 
-type Mode int
-
-const (
-	ModeCheck Mode = iota
-	ModeUpdate
-)
-
 type OutcomeKind int
 
 const (
@@ -248,7 +241,7 @@ type Context struct {
 	EvalExpr string
 	Current  *pin.Pin
 	Force    bool
-	Mode     Mode
+	Update   bool
 	nixSem   chan struct{}
 	progress *progress.Tracker
 }
@@ -271,7 +264,7 @@ func (c *Context) checkVersion(latest, noteURL string) (Outcome, bool) {
 	if !c.Force && current == latest {
 		return Outcome{Kind: OutcomeUpToDate}, true
 	}
-	if c.Mode == ModeCheck {
+	if !c.Update {
 		return Outcome{
 			Kind: OutcomeStale,
 			Change: Change{
@@ -292,7 +285,7 @@ func (c *Context) checkCommit(latestCommit, noteURL string) (Outcome, bool) {
 	if !c.Force && currentCommit == latestCommit {
 		return Outcome{Kind: OutcomeUpToDate}, true
 	}
-	if c.Mode == ModeCheck {
+	if !c.Update {
 		return Outcome{
 			Kind: OutcomeStale,
 			Change: Change{
@@ -378,26 +371,8 @@ func (c *Context) updatePinOutcome(candidate pin.Pin, noteURL string) Outcome {
 	}
 }
 
-func RunCheck(r *Registry, pinFile *pin.File, targets []string, progressOut io.Writer) (Report, error) {
-	results, err := execute(r, Context{Mode: ModeCheck}, pinFile, targets, progressOut)
-	if err != nil {
-		return Report{}, err
-	}
-	var report Report
-	for _, res := range results {
-		if res.Err != nil {
-			report.Errors = append(report.Errors, fmt.Sprintf("%s: %v", res.Name, res.Err))
-			continue
-		}
-		if res.Outcome.Kind == OutcomeStale {
-			report.Changes = append(report.Changes, res.Outcome.Change)
-		}
-	}
-	return report, nil
-}
-
-func RunUpdate(r *Registry, root, pinsPath, evalExpr string, pinFile *pin.File, force bool, targets []string, progressOut io.Writer) (Report, error) {
-	results, err := execute(r, Context{Mode: ModeUpdate, Root: root, EvalExpr: evalExpr, Force: force}, pinFile, targets, progressOut)
+func Run(r *Registry, base Context, pinFile *pin.File, pinsPath string, targets []string, progressOut io.Writer) (Report, error) {
+	results, err := execute(r, base, pinFile, targets, progressOut)
 	if err != nil {
 		return Report{}, err
 	}
@@ -409,24 +384,25 @@ func RunUpdate(r *Registry, root, pinsPath, evalExpr string, pinFile *pin.File, 
 			report.Errors = append(report.Errors, fmt.Sprintf("%s: %v", res.Name, res.Err))
 			continue
 		}
-		if res.Outcome.Kind != OutcomeUpdatePin {
-			continue
-		}
-		existing, exists := pinFile.Packages[res.Name]
-		if !exists || !existing.Equal(res.Outcome.Pin) {
-			verifyInput[res.Name] = res.Outcome.Pin
+		switch res.Outcome.Kind {
+		case OutcomeStale:
+			report.Changes = append(report.Changes, res.Outcome.Change)
+		case OutcomeUpdatePin:
+			if existing, ok := pinFile.Packages[res.Name]; !ok || !existing.Equal(res.Outcome.Pin) {
+				verifyInput[res.Name] = res.Outcome.Pin
+			}
 		}
 	}
+	if !base.Update {
+		return report, nil
+	}
 
-	verifyErrs, err := nixcmd.VerifyPackagesDrvPaths(root, evalExpr, verifyInput)
+	verifyErrs, err := nixcmd.VerifyPackagesDrvPaths(base.Root, base.EvalExpr, verifyInput)
 	if err != nil {
 		return report, err
 	}
 
 	for _, res := range results {
-		if res.Err != nil || res.Outcome.Kind != OutcomeUpdatePin {
-			continue
-		}
 		if _, changed := verifyInput[res.Name]; !changed {
 			continue
 		}
@@ -481,7 +457,7 @@ func execute(r *Registry, base Context, pinFile *pin.File, targets []string, pro
 	}
 
 	label := "check"
-	if base.Mode == ModeUpdate {
+	if base.Update {
 		label = "update"
 	}
 	if progressOut != nil {

@@ -38,7 +38,7 @@ jobs:
 
       - name: Update package pins
         run: |
-          if ! nix run .#nix-enkidu -- update; then
+          if ! nix run .#nix-enkidu -- --update; then
             echo "::warning::Some package pin updates failed; continuing with remaining updates."
           fi
 

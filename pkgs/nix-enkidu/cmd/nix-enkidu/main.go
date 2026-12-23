@@ -14,49 +14,22 @@ import (
 
 const staleExitCode = 3
 
-type commonFlags struct {
-	manifest string
-	pins     string
-}
-
-func bindCommonFlags(fs *flag.FlagSet, opts *commonFlags) {
-	fs.StringVar(&opts.manifest, "manifest", "", "path to enkidu.toml (auto-discovered by default)")
-	fs.StringVar(&opts.pins, "pins", "", "path to _src.json (defaults to _src.json next to manifest)")
-}
-
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
 
 func run(args []string, stdout, stderr io.Writer) int {
-	if len(args) == 0 {
-		printUsage(stderr)
-		return 2
-	}
-
-	switch args[0] {
-	case "-h", "--help", "help":
-		printUsage(stdout)
-		return 0
-	case "check":
-		return runCheck(args[1:], stdout, stderr)
-	case "update":
-		return runUpdate(args[1:], stdout, stderr)
-	default:
-		fmt.Fprintf(stderr, "nix-enkidu: unknown subcommand %q\n\n", args[0])
-		printUsage(stderr)
-		return 2
-	}
-}
-
-func runCheck(args []string, stdout, stderr io.Writer) int {
-	fs := flag.NewFlagSet("check", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nix-enkidu", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	var opts commonFlags
-	bindCommonFlags(fs, &opts)
+	manifest := fs.String("manifest", "", "path to enkidu.toml (auto-discovered by default)")
+	pins := fs.String("pins", "", "path to _src.json (defaults to _src.json next to manifest)")
+	var opts catalog.Context
+	fs.BoolVar(&opts.Update, "update", false, "write updated package pins")
+	fs.BoolVar(&opts.Force, "force", false, "recompute unchanged pins (requires --update)")
+	fs.StringVar(&opts.EvalExpr, "eval-expr", "", "Nix expression returning the package set for non-flake repos (requires --update)")
 	fs.Usage = func() {
-		fmt.Fprintln(stderr, "Usage: nix-enkidu check [flags] [pkg...]")
-		fmt.Fprintln(stderr, "\nCheck whether tracked packages are up to date (exits 3 when stale).")
+		fmt.Fprintln(stderr, "Usage: nix-enkidu [flags] [pkg...]")
+		fmt.Fprintln(stderr, "\nCheck tracked packages (exit 3 when stale) or write pins with --update.")
 		fs.PrintDefaults()
 	}
 	if err := fs.Parse(args); err != nil {
@@ -66,46 +39,18 @@ func runCheck(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 
-	ctx, err := loadContext(opts)
-	if err != nil {
-		fmt.Fprintf(stderr, "nix-enkidu: %v\n", err)
-		return 1
-	}
-
-	report, err := catalog.RunCheck(ctx.registry, ctx.pinFile, fs.Args(), stderr)
-	return printReport(stdout, stderr, report, err, staleExitCode)
-}
-
-func runUpdate(args []string, stdout, stderr io.Writer) int {
-	fs := flag.NewFlagSet("update", flag.ContinueOnError)
-	fs.SetOutput(stderr)
-	var opts commonFlags
-	bindCommonFlags(fs, &opts)
-	evalExpr := fs.String("eval-expr", "", "custom Nix expression returning the package set (for non-flake repos)")
-	force := fs.Bool("force", false, "recompute pins even when upstream version is unchanged")
-	fs.Usage = func() {
-		fmt.Fprintln(stderr, "Usage: nix-enkidu update [flags] [pkg...]")
-		fmt.Fprintln(stderr, "\nUpdate tracked package pins.")
-		fs.PrintDefaults()
-	}
-	if err := fs.Parse(args); err != nil {
-		if errors.Is(err, flag.ErrHelp) {
-			return 0
-		}
+	if !opts.Update && (opts.Force || opts.EvalExpr != "") {
+		fmt.Fprintln(stderr, "nix-enkidu: --force and --eval-expr require --update")
 		return 2
 	}
 
-	ctx, err := loadContext(opts)
+	ctx, err := loadContext(*manifest, *pins)
 	if err != nil {
 		fmt.Fprintf(stderr, "nix-enkidu: %v\n", err)
 		return 1
 	}
-
-	report, err := catalog.RunUpdate(ctx.registry, ctx.root, ctx.pinsPath, *evalExpr, ctx.pinFile, *force, fs.Args(), stderr)
-	return printReport(stdout, stderr, report, err, 0)
-}
-
-func printReport(stdout, stderr io.Writer, report catalog.Report, err error, changesExitCode int) int {
+	opts.Root = ctx.root
+	report, err := catalog.Run(ctx.registry, opts, ctx.pinFile, ctx.pinsPath, fs.Args(), stderr)
 	if err != nil {
 		fmt.Fprintf(stderr, "nix-enkidu: %v\n", err)
 		return 1
@@ -123,7 +68,10 @@ func printReport(stdout, stderr io.Writer, report catalog.Report, err error, cha
 		fmt.Fprintln(stdout, "Up to date")
 		return 0
 	}
-	return changesExitCode
+	if !opts.Update {
+		return staleExitCode
+	}
+	return 0
 }
 
 type runContext struct {
@@ -133,16 +81,15 @@ type runContext struct {
 	pinFile  *pin.File
 }
 
-func loadContext(opts commonFlags) (*runContext, error) {
+func loadContext(manifest, pinsPath string) (*runContext, error) {
 	cwd, err := os.Getwd()
 	if err != nil {
 		return nil, fmt.Errorf("get working directory: %w", err)
 	}
-	root, manifestPath, err := resolveManifest(cwd, opts.manifest)
+	root, manifestPath, err := resolveManifest(cwd, manifest)
 	if err != nil {
 		return nil, err
 	}
-	pinsPath := opts.pins
 	if pinsPath == "" {
 		pinsPath = filepath.Join(filepath.Dir(manifestPath), pin.DefaultFileName)
 	} else if !filepath.IsAbs(pinsPath) {
@@ -202,12 +149,4 @@ func findRepoRoot(start string) string {
 func pathExists(p string) bool {
 	_, err := os.Stat(p)
 	return err == nil
-}
-
-func printUsage(w io.Writer) {
-	fmt.Fprintln(w, `nix-enkidu maintains declarative package pins.
-
-Usage:
-  nix-enkidu check [--manifest PATH] [--pins PATH] [pkg...]
-  nix-enkidu update [--manifest PATH] [--pins PATH] [--eval-expr EXPR] [--force] [pkg...]`)
 }
