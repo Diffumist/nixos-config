@@ -100,6 +100,7 @@ in
         disable_gravatar = true;
         strict_transport_security = true;
       };
+      feature_toggles.sqlExpressions = false;
       users.allow_sign_up = false;
       auth.disable_login_form = true;
       "auth.basic".enabled = false;
@@ -131,6 +132,19 @@ in
       };
       # Scrapes are 30s apart, so refreshing faster only repeats queries.
       dashboards.min_refresh_interval = "30s";
+      time_picker.quick_ranges =
+        let
+          range = display: from: to: { inherit display from to; };
+        in
+        builtins.toJSON [
+          (range "Last 1 hour" "now-1h" "now")
+          (range "Last 6 hours" "now-6h" "now")
+          (range "Last 24 hours" "now-24h" "now")
+          (range "Last 7 days" "now-7d" "now")
+          (range "Last 30 days" "now-30d" "now")
+          (range "This month so far" "now/M" "now")
+          (range "Last month" "now-1M/M" "now-1M/M")
+        ];
       analytics = {
         reporting_enabled = false;
         check_for_updates = false;
