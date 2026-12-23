@@ -33,7 +33,6 @@
   environment.systemPackages = with pkgs; [
     duf
     btop
-    netfit
     binutils
     dnsutils
     man-pages
