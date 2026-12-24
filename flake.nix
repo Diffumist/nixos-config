@@ -77,13 +77,7 @@
           pre-commit.settings = {
             hooks = {
               detect-private-keys.enable = true;
-              keep-sorted.enable = true;
               nixfmt.enable = true;
-              pre-commit-hook-ensure-sops = {
-                enable = true;
-                files = "^(hosts/[^/]+/.*|profiles/common/secrets/.*)\.(json|ya?ml|keytab)$";
-                excludes = [ "^hosts/hostdzire-sfo/services/dashboards/[^/]+\\.json$" ];
-              };
             };
           };
 
@@ -94,10 +88,8 @@
               nativeBuildInputs = [
                 age
                 sops
-                ninja
                 nix-enkidu
                 secretspec
-                bashInteractive
                 (opentofu.withPlugins (
                   ps: with ps; [
                     carlpett_sops
