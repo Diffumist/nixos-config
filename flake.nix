@@ -102,6 +102,7 @@
                   ps: with ps; [
                     carlpett_sops
                     cloudflare_cloudflare
+                    trozz_pocketid
                   ]
                 ))
                 (pkgs.callPackage "${inputs.secretspec-nix}/nix/secretspec-push.nix" { })

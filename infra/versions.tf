@@ -21,6 +21,9 @@ terraform {
     cloudflare = {
       source = "cloudflare/cloudflare"
     }
+    pocketid = {
+      source = "Trozz/pocketid"
+    }
     sops = {
       source = "carlpett/sops"
     }
