@@ -28,7 +28,7 @@
   };
   systemd.services.ip-reputation = {
     description = "Check public IPv4 reputation";
-    startAt = "*-*-* 04:00:00 Asia/Shanghai";
+    startAt = "*-*-* 08:00:00 Asia/Shanghai";
     wants = [ "network-online.target" ];
     after = [ "network-online.target" ];
     serviceConfig = {

@@ -21,13 +21,7 @@
         "sd_mod"
       ];
     };
-    extraModulePackages = [
-      config.boot.kernelPackages.yt6801
-    ];
-    kernelModules = [
-      "kvm-amd"
-      "yt6801"
-    ];
+    kernelModules = [ "kvm-amd" ];
     kernelParams = lib.mkAfter [
       "acpi.ec_no_wakeup=1"
       "amdgpu.dcdebugmask=0x12"

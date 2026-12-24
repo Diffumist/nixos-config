@@ -121,10 +121,7 @@ in
 
   my.services.caddy = {
     enable = true;
-    virtualHosts.${domain} = {
-      useCloudflareOriginCert = true;
-      cloudflareOnly = true;
-    };
+    virtualHosts.${domain}.useCloudflareACME = true;
   };
   services.caddy.virtualHosts.${domain}.extraConfig = ''
     @legacyManagement path /management.html

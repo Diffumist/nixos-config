@@ -1,16 +1,17 @@
 locals {
-  # Mirrors the CF_D zones in ../nixos-secrets/zones/dnsconfig.js.
+  # Managed Cloudflare zones (excludes sla.qzz.io and nixos.bond).
   cloudflare_zones = toset([
     "diffumist.me",
-    "503418.xyz",
     "diffumist.io",
     "diffumist.moe",
     "diffumist.dev",
+    "503418.xyz",
     "mux.im",
     "418.cat",
-    "sla.qzz.io",
-    "nixos.bond",
   ])
+
+  # .im TLD does not support DNSSEC at the registry.
+  dnssec_zones = setsubtract(local.cloudflare_zones, ["mux.im"])
 
   # Own GCP subnets excluded from GCP scanner challenge.
   own_gcp_cidrs = [
@@ -135,31 +136,6 @@ locals {
       ])
     },
   ]
-
-  zone_extra_waf_rules = {
-    "sla.qzz.io" = [
-      {
-        ref         = "0ee913cf544b4213bb260157445d4cc6"
-        description = "Skip Komari Agent"
-        action      = "skip"
-        action_parameters = {
-          phases = [
-            "http_request_firewall_managed",
-            "http_request_sbfm",
-          ]
-          products = [
-            "securityLevel",
-            "bic",
-          ]
-        }
-        logging = {
-          enabled = true
-        }
-        enabled    = true
-        expression = "(http.host eq \"sla.qzz.io\" and starts_with(http.request.uri.path, \"/api/clients/\"))"
-      },
-    ]
-  }
 }
 
 data "cloudflare_zones" "all" {
@@ -176,11 +152,7 @@ resource "cloudflare_ruleset" "waf_custom" {
   name    = "default"
   kind    = "zone"
   phase   = "http_request_firewall_custom"
-
-  rules = concat(
-    lookup(local.zone_extra_waf_rules, each.key, []),
-    local.base_waf_rules,
-  )
+  rules   = local.base_waf_rules
 }
 
 # --- Bot Management ---
@@ -231,6 +203,28 @@ resource "cloudflare_security_txt" "all" {
   canonical           = ["https://${each.key}/.well-known/security.txt"]
   preferred_languages = "zh, en"
   expires             = "2027-12-22T00:00:00Z"
+}
+
+# --- DNSSEC ---
+
+resource "cloudflare_zone_dnssec" "all" {
+  for_each = local.dnssec_zones
+
+  zone_id = data.cloudflare_zones.all[each.key].result[0].id
+  status  = "active"
+}
+
+output "dnssec_ds" {
+  value = {
+    for z, r in cloudflare_zone_dnssec.all : z => {
+      status      = r.status
+      ds          = r.ds
+      key_tag     = r.key_tag
+      algorithm   = r.algorithm
+      digest_type = r.digest_type
+      digest      = r.digest
+    }
+  }
 }
 
 # --- WAF Rate Limiting Rules (http_ratelimit) ---
@@ -285,4 +279,75 @@ resource "cloudflare_ruleset" "waf_ratelimit_diffumist_dev" {
       }
     },
   ]
+}
+
+# --- Redirect Rules (http_request_dynamic_redirect) ---
+
+resource "cloudflare_ruleset" "redirect" {
+  for_each = local.cloudflare_zones
+
+  zone_id = data.cloudflare_zones.all[each.key].result[0].id
+  name    = "default"
+  kind    = "zone"
+  phase   = "http_request_dynamic_redirect"
+
+  rules = [
+    {
+      ref         = "redirect_www_to_apex"
+      description = "Redirect www to apex domain"
+      action      = "redirect"
+      enabled     = true
+      expression  = "(http.host eq \"www.${each.key}\")"
+      action_parameters = {
+        from_value = {
+          preserve_query_string = true
+          status_code           = 301
+          target_url = {
+            expression = "concat(\"https://${each.key}\", http.request.uri.path)"
+          }
+        }
+      }
+    },
+  ]
+}
+
+# --- Cloudflare Pages ---
+
+locals {
+  blog_account_id = data.cloudflare_zones.all["diffumist.me"].result[0].account.id
+  blog_env_vars = {
+    ZOLA_VERSION = { type = "plain_text", value = "0.23.6" }
+  }
+}
+
+import {
+  to = cloudflare_pages_project.blog
+  id = "${local.blog_account_id}/diffumist-github-io"
+}
+
+resource "cloudflare_pages_project" "blog" {
+  account_id        = local.blog_account_id
+  name              = "diffumist-github-io"
+  production_branch = "main"
+
+  source = {
+    type = "github"
+    config = {
+      owner     = "Diffumist"
+      repo_name = "diffumist.github.io"
+    }
+  }
+
+  build_config = {
+    build_command   = "zola build"
+    destination_dir = "dist"
+  }
+
+  deployment_configs = {
+    preview = { env_vars = local.blog_env_vars }
+    production = {
+      env_vars  = local.blog_env_vars
+      placement = { mode = "smart" }
+    }
+  }
 }

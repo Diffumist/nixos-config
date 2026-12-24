@@ -20,6 +20,16 @@ in
         providers = [ "sops-host" ];
         restartUnits = [ "autopeer-web.service" ];
       };
+      autopeer_kioubit_client_id = {
+        description = "Autopeer Kioubit OIDC client ID";
+        providers = [ "sops-host" ];
+        restartUnits = [ "autopeer-web.service" ];
+      };
+      autopeer_kioubit_client_secret = {
+        description = "Autopeer Kioubit OIDC client secret";
+        providers = [ "sops-host" ];
+        restartUnits = [ "autopeer-web.service" ];
+      };
       autopeer_forgejo_token = {
         description = "Autopeer Forgejo API token";
         providers = [ "sops-host" ];
@@ -44,8 +54,8 @@ in
       listen = "127.0.0.1:${toString port}";
       asn = 4242420642;
       link_local = "fe80::642";
-      # Kioubit login signs its answer for this name.
       domain = clearnetDomain;
+      kioubit_aliases = [ dn42Domain ];
       registry = "${registry}";
       registry_rev = registry.rev;
       registry_time = registry.lastModified;
@@ -92,6 +102,10 @@ in
     };
     secretFile = config.secretspec.secrets.autopeer_cookie_secret.path;
     agentTokenFile = config.secretspec.secrets.autopeer_agent_token.path;
+    kioubit = {
+      clientIdFile = config.secretspec.secrets.autopeer_kioubit_client_id.path;
+      clientSecretFile = config.secretspec.secrets.autopeer_kioubit_client_secret.path;
+    };
     forgejoTokenFile = config.secretspec.secrets.autopeer_forgejo_token.path;
     hookTokenFile = config.secretspec.secrets.autopeer_hook_token.path;
     notifySecretFile = config.secretspec.secrets."ntfy/in_pub_token".path;
