@@ -1,6 +1,7 @@
 # Package update sources for nix-enkidu.
 # Locked versions and hashes are written to pkgs/_src.json.
 # Default tag_prefix is "v"; set tag_prefix = "" for unprefixed tags.
+# Branch versions use <base_version>-unstable-YYYY-MM-DD (default base_version = "0").
 
 [alint]
 source = "github-release"
@@ -89,6 +90,20 @@ source = "github-binary"
 repo = "egoist/mygo-music"
 asset = "mygo-music-{version}-linux-amd64.tar.gz"
 
+[nix-diff-rs]
+source = "github-branch"
+repo = "Mic92/nix-diff-rs"
+branch = "main"
+base_version = "0.1.0"
+fods = ["cargo"]
+
+[nix-tree-rs]
+source = "github-branch"
+repo = "Mic92/nix-tree-rs"
+branch = "main"
+base_version = "0.1.0"
+fods = ["cargo"]
+
 [pail]
 source = "github-binary"
 repo = "DejavuMoe/Pail"
@@ -136,6 +151,7 @@ source = "gitea-branch"
 domain = "git.418.cat"
 repo = "DiftFork/wayland-mcp"
 branch = "fix/niri-virtual-keyboard-modifiers"
+base_version = "0.6.0"
 fods = ["cargo"]
 
 [weavon]

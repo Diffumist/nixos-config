@@ -45,6 +45,9 @@ Managed via `secretspec` (`secretspec-nix`) backed by SOPS in the sibling repo `
   - DN42 / Bird: parse-check the generated Bird config.
   - `sing-box`: validate decrypted config with `sing-box check`.
   - `ranet`: `nix-build tests/ranet.nix`.
+- Closure & derivation inspection (`nix-tree-rs` / `nix-diff-rs` on `hawkpoint-lap`):
+  - `nix-tree` (`--derivation`, `--diff <old> <new>`): inspect dependency trees, closure sizes, and size-sorted closure diffs.
+  - `nix-diff` (`--depth <N>`): explain why two derivations, store paths, or flake outputs differ.
 
 ## Docs Lookup
 

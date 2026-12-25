@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/diffumist/nixos-config/pkgs/nix-enkidu/internal/githttp"
 	"github.com/diffumist/nixos-config/pkgs/nix-enkidu/internal/httpx"
@@ -207,6 +208,39 @@ func LatestSemverTag(owner, repo, prefix string) (string, string, error) {
 	})
 	best := candidates[len(candidates)-1]
 	return best.tag, best.version, nil
+}
+
+// CommitDate uses the resolved SHA so the Atom feed and source refer to the same commit.
+func CommitDate(owner, repo, commit string) (string, error) {
+	atomURL := fmt.Sprintf("%s/%s/%s/commits/%s.atom", webOrigin, owner, repo, commit)
+	body, err := httpx.Get(atomURL)
+	if err != nil {
+		return "", fmt.Errorf("fetch commits feed for %s/%s@%s: %w", owner, repo, commit, err)
+	}
+	return ParseCommitAtomDate(body, commit)
+}
+
+func ParseCommitAtomDate(feedXML []byte, commit string) (string, error) {
+	var feed struct {
+		Entries []struct {
+			ID      string `xml:"id"`
+			Updated string `xml:"updated"`
+		} `xml:"entry"`
+	}
+	if err := xml.Unmarshal(feedXML, &feed); err != nil {
+		return "", fmt.Errorf("decode commits atom XML: %w", err)
+	}
+	for _, entry := range feed.Entries {
+		if !strings.HasSuffix(entry.ID, "/"+commit) {
+			continue
+		}
+		ts, err := time.Parse(time.RFC3339, strings.TrimSpace(entry.Updated))
+		if err != nil {
+			return "", fmt.Errorf("parse commit date %q: %w", entry.Updated, err)
+		}
+		return ts.UTC().Format(time.DateOnly), nil
+	}
+	return "", fmt.Errorf("commit %s not found in Atom feed", commit)
 }
 
 func parseNumericVersion(version string) ([]int, bool) {

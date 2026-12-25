@@ -365,6 +365,8 @@ in
       nix-init
       nixpkgs-review
       nix-output-monitor
+      nix-diff-rs
+      nix-tree-rs
     ]
     ++ sharedDevPackages;
 }

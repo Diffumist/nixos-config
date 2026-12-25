@@ -193,6 +193,32 @@
         "hash": "sha256-QIt7jaCBLZ3rFHHhbFapbGjytKaGgVCJF50ICjA5LI0="
       }
     },
+    "nix-diff-rs": {
+      "version": "0.1.0-unstable-2026-12-19",
+      "src": {
+        "fetcher": "github",
+        "owner": "Mic92",
+        "repo": "nix-diff-rs",
+        "rev": "74ed3dbb9f0909a486b81bc8515836d32d9792a5",
+        "hash": "sha256-zLUTTeb49AteSo/NPjQqxVhWKU6MQugUVhCu/DI7k7A="
+      },
+      "hashes": {
+        "cargoHash": "sha256-6efqacxO35aDCJQ0FR47ZA+0eJFgD9KvA565QpkbZxM="
+      }
+    },
+    "nix-tree-rs": {
+      "version": "0.1.0-unstable-2026-12-21",
+      "src": {
+        "fetcher": "github",
+        "owner": "Mic92",
+        "repo": "nix-tree-rs",
+        "rev": "2fd9c65b6ad35121f673c46ce7762fba6fac9431",
+        "hash": "sha256-/z2eL7Imd0/44DiUkdqKPUVR7TCrA4u0sd4dI4ALKsM="
+      },
+      "hashes": {
+        "cargoHash": "sha256-y/NpKykG71Z2f6p954LbQLCl/z+W7lYMSCiy2gYyq5U="
+      }
+    },
     "pail": {
       "version": "0.9.7",
       "sources": {

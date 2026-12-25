@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -76,6 +77,7 @@ type packageSpec struct {
 	Repo        string            `toml:"repo"`
 	Domain      string            `toml:"domain"`
 	Branch      string            `toml:"branch"`
+	BaseVersion string            `toml:"base_version"`
 	TagPrefix   *string           `toml:"tag_prefix"`
 	Prerelease  bool              `toml:"prerelease"`
 	Asset       string            `toml:"asset"`
@@ -146,6 +148,22 @@ func buildEntry(name string, spec packageSpec) (Entry, error) {
 			Handler: githubTagSource(owner, repo, tagPrefix, fods...),
 		}, nil
 
+	case "github-branch", "gitea-branch":
+		if spec.Branch == "" {
+			return Entry{}, fmt.Errorf("%s requires branch", spec.Source)
+		}
+		src := pin.Source{Fetcher: "github", Owner: owner, Repo: repo}
+		if spec.Source == "gitea-branch" {
+			if spec.Domain == "" {
+				return Entry{}, errors.New("gitea-branch requires domain")
+			}
+			src.Fetcher, src.Domain = "gitea", spec.Domain
+		}
+		return Entry{
+			Name:    name,
+			Handler: branchSource(src, spec.Branch, cmp.Or(spec.BaseVersion, "0"), fods...),
+		}, nil
+
 	case "github-binary":
 		if spec.Asset != "" && len(spec.Assets) > 0 {
 			return Entry{}, errors.New("specify either asset or assets, not both")
@@ -163,15 +181,6 @@ func buildEntry(name string, spec packageSpec) (Entry, error) {
 			}, nil
 		}
 		return Entry{}, errors.New("github-binary requires asset or assets")
-
-	case "gitea-branch":
-		if spec.Domain == "" || spec.Branch == "" {
-			return Entry{}, errors.New("gitea-branch requires domain and branch")
-		}
-		return Entry{
-			Name:    name,
-			Handler: giteaBranchSource(spec.Domain, owner, repo, spec.Branch, fods...),
-		}, nil
 
 	default:
 		return Entry{}, fmt.Errorf("unknown source %q", spec.Source)
@@ -277,13 +286,14 @@ func (c *Context) checkVersion(latest, noteURL string) (Outcome, bool) {
 	return Outcome{}, false
 }
 
-func (c *Context) checkCommit(latestCommit, noteURL string) (Outcome, bool) {
+func (c *Context) checkCommit(latestCommit, versionPrefix, noteURL string) (Outcome, bool) {
 	currentCommit := ""
 	if c.Current != nil {
 		currentCommit = c.Current.Commit()
-	}
-	if !c.Force && currentCommit == latestCommit {
-		return Outcome{Kind: OutcomeUpToDate}, true
+		if currentCommit == latestCommit {
+			_, date, _ := strings.Cut(c.Current.Version, "-unstable-")
+			return c.checkVersion(versionPrefix+date, noteURL)
+		}
 	}
 	if !c.Update {
 		return Outcome{
@@ -308,23 +318,12 @@ func (c *Context) prefetchAsset(asset github.Asset) (string, error) {
 	return httpx.HashURL(asset.URL)
 }
 
-func (c *Context) prefetchGitHubTag(owner, repo, tag string) (string, error) {
+func (c *Context) prefetchRev(repoURL, rev string) (string, error) {
 	c.setStage("prefetch")
 	var hash string
 	err := c.withNix(func() error {
 		var err error
-		hash, err = nixcmd.PrefetchGitHubTag(owner, repo, tag)
-		return err
-	})
-	return hash, err
-}
-
-func (c *Context) prefetchGiteaRev(domain, owner, repo, rev string) (string, error) {
-	c.setStage("prefetch")
-	var hash string
-	err := c.withNix(func() error {
-		var err error
-		hash, err = nixcmd.PrefetchGiteaRev(domain, owner, repo, rev)
+		hash, err = nixcmd.PrefetchRev(repoURL, rev)
 		return err
 	})
 	return hash, err
@@ -622,7 +621,7 @@ func githubSource(
 		if out, done := ctx.checkVersion(version, noteURL); done {
 			return out, nil
 		}
-		hash, err := ctx.prefetchGitHubTag(owner, repo, tag)
+		hash, err := ctx.prefetchRev(fmt.Sprintf("https://github.com/%s/%s", owner, repo), "refs/tags/"+tag)
 		if err != nil {
 			return Outcome{}, err
 		}
@@ -686,43 +685,37 @@ func githubTagSource(owner, repo, tagPrefix string, fods ...FODSpec) Handler {
 	}, nil, fods...)
 }
 
-func giteaBranchSource(domain, owner, repo, branch string, fods ...FODSpec) Handler {
+func branchSource(repo pin.Source, branch, baseVersion string, fods ...FODSpec) Handler {
+	repoURL := fmt.Sprintf("https://%s/%s/%s", cmp.Or(repo.Domain, "github.com"), repo.Owner, repo.Repo)
+	versionPrefix := baseVersion + "-unstable-"
 	return func(ctx *Context) (Outcome, error) {
-		commit, err := githttp.ResolveRef(fmt.Sprintf("https://%s/%s/%s", domain, owner, repo), "refs/heads/"+branch)
+		commit, err := githttp.ResolveRef(repoURL, "refs/heads/"+branch)
 		if err != nil {
 			return Outcome{}, err
 		}
-		commitURL := fmt.Sprintf("https://%s/%s/%s/commit/%s", domain, owner, repo, commit)
-		if out, done := ctx.checkCommit(commit, commitURL); done {
+		commitURL := repoURL + "/commit/" + commit
+		if out, done := ctx.checkCommit(commit, versionPrefix, commitURL); done {
 			return out, nil
 		}
-		dateStr, err := fetchGiteaCommitDate(domain, owner, repo, commit)
-		if err != nil {
-			return Outcome{}, err
-		}
-		baseVersion := "0"
-		if ctx.Current != nil {
-			if base, _, ok := strings.Cut(ctx.Current.Version, "-unstable-"); ok && base != "" {
-				baseVersion = base
-			}
-		}
-		version := fmt.Sprintf("%s-unstable-%s", baseVersion, dateStr)
 
-		srcHash, err := ctx.prefetchGiteaRev(domain, owner, repo, commit)
+		var date string
+		switch repo.Fetcher {
+		case "github":
+			date, err = github.CommitDate(repo.Owner, repo.Repo, commit)
+		case "gitea":
+			date, err = fetchGiteaCommitDate(repo.Domain, repo.Owner, repo.Repo, commit)
+		}
 		if err != nil {
 			return Outcome{}, err
 		}
-		candidate := pin.Pin{
-			Version: version,
-			Src: &pin.Source{
-				Fetcher: "gitea",
-				Domain:  domain,
-				Owner:   owner,
-				Repo:    repo,
-				Rev:     commit,
-				Hash:    srcHash,
-			},
+
+		src := repo
+		src.Rev = commit
+		src.Hash, err = ctx.prefetchRev(repoURL, commit)
+		if err != nil {
+			return Outcome{}, err
 		}
+		candidate := pin.Pin{Version: versionPrefix + date, Src: &src}
 		if err := ctx.resolveFODs(&candidate, fods); err != nil {
 			return Outcome{}, err
 		}

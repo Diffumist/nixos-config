@@ -21,17 +21,9 @@ const (
 
 var ansiEscapeRe = regexp.MustCompile(`\x1b\[[0-9;]*[a-zA-Z]`)
 
-func PrefetchGitHubTag(owner, repo, tag string) (string, error) {
-	url := fmt.Sprintf("https://github.com/%s/%s/archive/refs/tags/%s.tar.gz", owner, repo, tag)
-	return runPrefetch("store", "prefetch-file", "--unpack", "--name", "source", "--json", url)
-}
-
-func PrefetchGiteaRev(domain, owner, repo, rev string) (string, error) {
-	url := fmt.Sprintf("https://%s/%s/%s/archive/%s.tar.gz", domain, owner, repo, rev)
-	return runPrefetch("store", "prefetch-file", "--unpack", "--name", "source", "--json", url)
-}
-
-func runPrefetch(args ...string) (string, error) {
+func PrefetchRev(repoURL, rev string) (string, error) {
+	url := repoURL + "/archive/" + rev + ".tar.gz"
+	args := []string{"store", "prefetch-file", "--unpack", "--name", "source", "--json", url}
 	var stdout, stderr bytes.Buffer
 	cmd := exec.Command("nix", args...)
 	cmd.Stdout = &stdout
