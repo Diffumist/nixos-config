@@ -75,6 +75,7 @@
     bubblewrap
     attic-client
     android-tools
+    nix-search-tv
     (pkgs.writeShellApplication {
       name = "niri-single-monitor";
       runtimeInputs = [ config.wayland.windowManager.niri.package ];
@@ -141,7 +142,6 @@
     gapless
     clapper
     crychic
-    fractal
     rimsort
     cargo-ftp
     rclone-ui
@@ -149,7 +149,6 @@
     fragments
     repicturer
     mygo-music
-    apostrophe
     typesetter
     adwsteamgtk
     field-monitor

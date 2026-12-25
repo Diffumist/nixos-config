@@ -40,6 +40,15 @@
     wireguard-tools
   ];
 
+  system.activationScripts.system-diff = {
+    supportsDryActivation = true;
+    text = ''
+      if [[ "$NIXOS_ACTION" == dry-activate ]]; then
+        ${lib.getExe pkgs.dix} diff /run/current-system "$systemConfig"
+      fi
+    '';
+  };
+
   time.timeZone = lib.mkDefault "Asia/Shanghai";
 
   i18n = {

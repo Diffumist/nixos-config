@@ -4,6 +4,7 @@
   buildGoLatestModule,
   cairo,
   desktop-file-utils,
+  ffmpeg_9-full,
   fontconfig,
   freetype,
   gdk-pixbuf,
@@ -20,6 +21,7 @@
   libepoxy,
   libglycin,
   libnotify,
+  libopus,
   libpulseaudio,
   libsoup_3,
   libva,
@@ -45,6 +47,7 @@ let
   runtimeLibs = [
     alsa-lib
     cairo
+    ffmpeg_9-full
     fontconfig
     freetype
     gdk-pixbuf
@@ -60,6 +63,7 @@ let
     libepoxy
     libglycin
     libnotify
+    libopus
     libpulseaudio
     libsoup_3
     libva
@@ -109,6 +113,7 @@ buildGoLatestModule (finalAttrs: {
     "-X github.com/nsgo-dev/nsgo/core.appBuild=0"
     "-X github.com/nsgo-dev/nsgo/core.appRelease=1"
     "-X crychic.buildVersion=${finalAttrs.version}"
+    "-X crychic.buildCommit=${pin.src.rev}"
     "-X github.com/nsgo-dev/nsgo/internal/backend.singleInstance=strict"
     "-X crychic/internal/applog.glycinVersion=${libglycin.version}"
   ];
@@ -188,7 +193,7 @@ buildGoLatestModule (finalAttrs: {
   meta = {
     inherit description;
     homepage = "https://github.com/crychic-dev/crychic";
-    changelog = "https://github.com/crychic-dev/crychic/releases/tag/v${finalAttrs.version}";
+    changelog = "https://github.com/crychic-dev/crychic/commits/${pin.src.rev}";
     license = lib.licenses.agpl3Plus;
     mainProgram = "crychic";
     platforms = lib.platforms.linux;

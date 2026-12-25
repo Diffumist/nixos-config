@@ -44,6 +44,11 @@ let
       pytestCheckHook
     ];
 
+    pytestFlags = [
+      "-o"
+      "asyncio_default_fixture_loop_scope=function"
+    ];
+
     # Local ipykernel 7.0-7.3 can hang requests until timeout (ipython/ipykernel#1529, fixed in 7.4).
     disabledTestPaths = [
       "jupyter_kernel_client/tests/test_client.py"

@@ -27,9 +27,10 @@ x86_64-linux = "concord-v{version_dot}-x86_64-unknown-linux-gnu.tar.gz"
 aarch64-linux = "concord-v{version_dot}-aarch64-unknown-linux-gnu.tar.gz"
 
 [crychic]
-source = "github-release"
+source = "github-branch"
 repo = "crychic-dev/crychic"
-prerelease = true
+branch = "canary"
+base_version = "0.1.0"
 fods = ["gomod"]
 
 [grok2api]

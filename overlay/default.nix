@@ -9,6 +9,39 @@ importedPkgs
   microfetch = prev.microfetch.overrideAttrs (oldAttrs: {
     patches = (oldAttrs.patches or [ ]) ++ [ ./microfetch/storage.patch ];
   });
+  # Rust 1.100 infers ! for the unused SetSelection reply in ashpd 0.8.1.
+  fragments = prev.fragments.overrideAttrs (oldAttrs: {
+    postPatch =
+      (oldAttrs.postPatch or "")
+      + lib.optionalString (oldAttrs.version == "3.0.1") ''
+        substituteInPlace "$cargoDepsCopy"/source-registry-*/ashpd-0.8.1/src/desktop/clipboard.rs \
+          --replace-fail 'self.0.call("SetSelection"' 'self.0.call::<()>("SetSelection"'
+      '';
+  });
+  # PyOTP rejects the short OTP secret in both PyKeePass test databases.
+  pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+    (_: pyPrev: {
+      pykeepass = pyPrev.pykeepass.overridePythonAttrs (old: {
+        postPatch =
+          (old.postPatch or "")
+          + lib.optionalString (old.version == "4.2.0") ''
+            substituteInPlace tests/tests.py --replace-fail \
+              'pyotp.parse_uri(results[0].otp)' \
+              'pyotp.parse_uri(results[0].otp.replace("OTPSECRETT", "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"))'
+          '';
+      });
+    })
+  ];
+  # nixpkgs gives the bundled steamfiles module RimSort's version.
+  rimsort = prev.rimsort.overrideAttrs (oldAttrs: {
+    buildInputs = map (
+      dep:
+      if lib.getName dep == "steamfiles" && dep.version == "1.17.4" then
+        dep.overridePythonAttrs { version = "0.1.4"; }
+      else
+        dep
+    ) oldAttrs.buildInputs;
+  });
   # Cargo 1.100 added a directory level between the release directory and OUT_DIR.
   reaction = prev.reaction.overrideAttrs (oldAttrs: {
     postPatch = (oldAttrs.postPatch or "") + ''
