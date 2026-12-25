@@ -36,6 +36,11 @@
     bootvine.url = "git+https://codeberg.org/wvhulle/bootvine";
     gaze.url = "github:GunduLabs/gaze";
     nix-index-database.url = "github:nix-community/nix-index-database";
+    direnv-instant = {
+      url = "github:Mic92/direnv-instant";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-parts.follows = "flake-parts";
+    };
     nix-dn42.url = "git+https://git.418.cat/DiftFork/nix-dn42.git?ref=sing-tun";
     autopeer.url = "git+https://git.418.cat/DiftLab/e-peering.git";
     secretspec-nix.url = "git+https://git.418.cat/DiftLab/secretspec-nix.git";

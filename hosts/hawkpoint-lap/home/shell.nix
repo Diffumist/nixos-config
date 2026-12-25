@@ -143,6 +143,7 @@
         gtk-single-instance = true;
       };
     };
+    direnv-instant.enable = true;
     direnv = {
       enable = true;
       silent = true;

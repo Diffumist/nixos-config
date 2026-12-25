@@ -143,6 +143,29 @@
         "type": "github"
       }
     },
+    "direnv-instant": {
+      "inputs": {
+        "flake-parts": [
+          "flake-parts"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798095873,
+        "narHash": "sha256-A1wGpVFtVI1kt1WAwqqHqz2XnzNxOH4c1BJuvj79vKY=",
+        "owner": "Mic92",
+        "repo": "direnv-instant",
+        "rev": "059b13d114700b01d4eb9b8e200a783688000cd3",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Mic92",
+        "repo": "direnv-instant",
+        "type": "github"
+      }
+    },
     "disko": {
       "inputs": {
         "nixpkgs": "nixpkgs_3"
@@ -1118,6 +1141,7 @@
         "autopeer": "autopeer",
         "bootvine": "bootvine",
         "colmena": "colmena",
+        "direnv-instant": "direnv-instant",
         "disko": "disko",
         "dn42-registry": "dn42-registry",
         "flake-parts": "flake-parts_2",

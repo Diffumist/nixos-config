@@ -419,6 +419,7 @@ in
     };
     users.diffumist = import ./home;
     sharedModules = [
+      inputs.direnv-instant.homeModules.default
       inputs.nix-index-database.homeModules.default
       inputs.niri-nix.homeModules.default
       inputs.noctalia.homeModules.default
