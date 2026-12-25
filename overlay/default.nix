@@ -9,6 +9,12 @@ importedPkgs
   microfetch = prev.microfetch.overrideAttrs (oldAttrs: {
     patches = (oldAttrs.patches or [ ]) ++ [ ./microfetch/storage.patch ];
   });
+  # Cargo 1.100 added a directory level between the release directory and OUT_DIR.
+  reaction = prev.reaction.overrideAttrs (oldAttrs: {
+    postPatch = (oldAttrs.postPatch or "") + ''
+      substituteInPlace build.rs --replace-fail '.join("../../..")' '.join("../../../..")'
+    '';
+  });
   # Work around czerwonk/bird_exporter#169: BIRD2 prefixes the first OSPF Channel line with 1006-.
   prometheus-bird-exporter = prev.prometheus-bird-exporter.overrideAttrs (oldAttrs: {
     postPatch =

@@ -82,6 +82,7 @@ in
     confinement.enable = true;
     requires = [ "pocket-id.service" ];
     after = [ "pocket-id.service" ];
+    serviceConfig.RestartSec = "5s";
   };
 
   my.services.caddy = {

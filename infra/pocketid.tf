@@ -12,7 +12,6 @@ resource "pocketid_user" "diffumist" {
   email          = "me@diffumist.me"
   email_verified = true
   first_name     = "Diffumist"
-  last_name      = ""
   display_name   = "Diffumist"
   is_admin       = true
   disabled       = false

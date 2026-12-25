@@ -22,7 +22,7 @@ terraform {
       source = "cloudflare/cloudflare"
     }
     pocketid = {
-      source = "Trozz/pocketid"
+      source = "pocket-id/pocketid"
     }
     sops = {
       source = "carlpett/sops"

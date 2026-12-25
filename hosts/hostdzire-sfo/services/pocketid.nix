@@ -43,7 +43,6 @@ in
       HOST = "127.0.0.1";
       PORT = port;
       TRUST_PROXY = true;
-      UI_CONFIG_DISABLED = true;
       ALLOW_INSECURE_CALLBACK_URLS = false;
     };
   };
@@ -70,7 +69,7 @@ in
         enable = true;
         name = "pocketid-caddy";
         methods = [ "POST" ];
-        uriRegex = "/api/(?:webauthn/login/finish|one-time-access-token/[^\"?]+|one-time-access-email)";
+        uriRegex = "/api/(?:webauthn/login/finish|one-time-access-(?:token|email))";
         statuses = [
           401
           403
