@@ -73,3 +73,12 @@ resource "pocketid_client" "grafana" {
   pkce_enabled        = false
   allowed_user_groups = [pocketid_group.diffumist.id]
 }
+
+resource "pocketid_client" "headscale" {
+  client_id           = "headscale"
+  name                = "Headscale"
+  callback_urls       = ["https://scale.503418.xyz/oidc/callback"]
+  is_public           = false
+  pkce_enabled        = true
+  allowed_user_groups = [pocketid_group.diffumist.id]
+}

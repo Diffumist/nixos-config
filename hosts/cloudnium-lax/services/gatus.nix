@@ -217,6 +217,11 @@ in
           statusConditions = [ "[STATUS] == 403" ];
         }
         {
+          name = "Headscale";
+          group = "Infrastructure";
+          url = "https://scale.503418.xyz/health";
+        }
+        {
           name = "Bark";
           group = "Notifications";
           url = "https://bark.diffumist.me/healthz";
