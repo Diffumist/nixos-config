@@ -1,6 +1,8 @@
 {
   imports = [
+    ./services/derper.nix
     ./services/tailscale.nix
+    ./services/teamspeak3.nix
   ];
 
   nix.settings.substituters = [ "https://mirror.sjtu.edu.cn/nix-channels/store" ];

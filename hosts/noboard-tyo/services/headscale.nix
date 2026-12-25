@@ -26,13 +26,49 @@ in
 {
   secretspec = {
     enable = true;
-    secrets.headscale_oidc_client_secret = {
-      description = "Pocket ID OIDC client secret for Headscale";
-      providers = [ "sops-host" ];
+    secrets = {
+      headscale_oidc_client_secret = {
+        description = "Pocket ID OIDC client secret for Headscale";
+        providers = [ "sops-host" ];
+        owner = config.services.headscale.user;
+        group = config.services.headscale.group;
+        mode = "0400";
+        restartUnits = [ "headscale.service" ];
+      };
+      derp_pek_ipv4 = {
+        description = "tencent-pek public IPv4 for custom DERP node";
+        providers = [ "sops-host" ];
+      };
+      derp_pek_ipv6 = {
+        description = "tencent-pek public IPv6 for custom DERP node";
+        providers = [ "sops-host" ];
+      };
+      derp_pek_certname = {
+        description = "tencent-pek DERP self-signed cert sha256-raw pin";
+        providers = [ "sops-host" ];
+      };
+    };
+    templates."headscale-derp.yaml" = {
       owner = config.services.headscale.user;
       group = config.services.headscale.group;
-      mode = "0400";
+      mode = "0440";
       restartUnits = [ "headscale.service" ];
+      content = ''
+        regions:
+          900:
+            regionid: 900
+            regioncode: pek
+            regionname: Beijing (Tencent)
+            nodes:
+              - name: 900a
+                regionid: 900
+                hostname: ${config.secretspec.placeholder.derp_pek_ipv4}
+                certname: ${config.secretspec.placeholder.derp_pek_certname}
+                ipv4: ${config.secretspec.placeholder.derp_pek_ipv4}
+                ipv6: ${config.secretspec.placeholder.derp_pek_ipv6}
+                derpport: 8443
+                stunport: 3478
+      '';
     };
   };
 
@@ -62,6 +98,12 @@ in
       policy = {
         mode = "file";
         path = aclPolicy;
+      };
+      derp = {
+        urls = [ "https://controlplane.tailscale.com/derpmap/default" ];
+        paths = [ config.secretspec.templates."headscale-derp.yaml".path ];
+        auto_update_enabled = true;
+        update_frequency = "24h";
       };
     };
   };
