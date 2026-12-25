@@ -8,6 +8,7 @@
     ./services/twitter-likes.nix
     ./services/pixiv-bookmarks.nix
     ./services/monbooru.nix
+    ./services/headscale.nix
   ];
   my.networking.static = {
     enable = true;
