@@ -1,6 +1,5 @@
 {
   imports = [
-    ./services/rustdesk.nix
     ./services/tailscale.nix
   ];
 

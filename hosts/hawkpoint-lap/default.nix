@@ -11,6 +11,7 @@ let
   sambaNetbiosDatagramPort = 138;
   sambaNetbiosSessionPort = 139;
   sambaPort = 445;
+  sunshinePort = config.services.sunshine.settings.port;
 in
 {
   imports = [
@@ -294,6 +295,12 @@ in
   #     RestartSec = 5;
   #   };
   # };
+  services.sunshine = {
+    enable = true;
+    autoStart = false;
+    capSysAdmin = true;
+    openFirewall = false;
+  };
   users.users.mihomo = {
     isSystemUser = true;
     group = "mihomo";
@@ -423,10 +430,19 @@ in
       aria2-rpc = config.home-manager.users.diffumist.programs.aria2.settings.rpc-listen-port;
       samba-netbios-session = sambaNetbiosSessionPort;
       samba-smb = sambaPort;
+      sunshine-https = sunshinePort - 5;
+      sunshine-http = sunshinePort;
+      sunshine-web = sunshinePort + 1;
+      sunshine-rtsp = sunshinePort + 21;
     };
     usedUDPPorts = {
       samba-netbios-datagram = sambaNetbiosDatagramPort;
       samba-netbios-name = sambaNetbiosNamePort;
+      sunshine-video = sunshinePort + 9;
+      sunshine-control = sunshinePort + 10;
+      sunshine-audio = sunshinePort + 11;
+      sunshine-mic = sunshinePort + 13;
+      sunshine-rtsp = sunshinePort + 21;
     };
   };
 }
