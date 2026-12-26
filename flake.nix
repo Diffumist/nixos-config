@@ -2,16 +2,18 @@
   description = "diffumist's NixOS configuration";
   nixConfig = {
     extra-substituters = [
-      "https://attic.diffumist.me/nixos-config"
+      "https://attic.diffumist.me/diffumist"
       "https://cache.numtide.com?priority=50"
       "https://cache.lantian.pub/lantian"
       "https://noctalia.cachix.org"
+      "https://nix-community.cachix.org"
     ];
     extra-trusted-public-keys = [
-      "nixos-config:rU8MVfJPcTuFqpL7Ezl4oVthnMEkH1VGG0ctfM68ue4="
+      "diffumist:rU8MVfJPcTuFqpL7Ezl4oVthnMEkH1VGG0ctfM68ue4="
       "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
       "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="
       "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
+      "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
     ];
   };
   inputs = {
@@ -19,9 +21,18 @@
     flake-parts.url = "github:hercules-ci/flake-parts";
     nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
     preservation.url = "github:nix-community/preservation/main";
-    git-hooks-nix.url = "github:cachix/git-hooks.nix";
-    home-manager.url = "github:nix-community/home-manager";
-    disko.url = "github:nix-community/disko/latest";
+    git-hooks-nix = {
+      url = "github:cachix/git-hooks.nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    home-manager = {
+      url = "github:nix-community/home-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    disko = {
+      url = "github:nix-community/disko/latest";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     colmena = {
       url = "github:nix-community/colmena";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -35,15 +46,29 @@
     nur-xddxdd.url = "github:xddxdd/nur-packages";
     bootvine.url = "git+https://codeberg.org/wvhulle/bootvine";
     gaze.url = "github:GunduLabs/gaze";
-    nix-index-database.url = "github:nix-community/nix-index-database";
+    nix-index-database = {
+      url = "github:nix-community/nix-index-database";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     direnv-instant = {
       url = "github:Mic92/direnv-instant";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-parts.follows = "flake-parts";
     };
-    nix-dn42.url = "git+https://git.418.cat/DiftFork/nix-dn42.git?ref=sing-tun";
-    autopeer.url = "git+https://git.418.cat/DiftLab/e-peering.git";
-    secretspec-nix.url = "git+https://git.418.cat/DiftLab/secretspec-nix.git";
+    nix-dn42 = {
+      url = "git+https://git.418.cat/DiftFork/nix-dn42.git?ref=sing-tun";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-parts.follows = "flake-parts";
+    };
+    autopeer = {
+      url = "git+https://git.418.cat/DiftLab/e-peering.git";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    secretspec-nix = {
+      url = "git+https://git.418.cat/DiftLab/secretspec-nix.git";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-parts.follows = "flake-parts";
+    };
     dn42-registry = {
       url = "git+https://git.418.cat/DiftFork/registry.git";
       flake = false;

@@ -18,7 +18,7 @@ let
       }
     )
     ++ lib.optionals (hasRole "desktop" host) [
-      inputs.nur-xddxdd.overlays.default
+      inputs.nur-xddxdd.overlays.inSubTree-pinnedNixpkgs
       inputs.nix-cachyos-kernel.overlays.pinned
       # inputs.nix-vscode-extensions.overlays.default
     ]

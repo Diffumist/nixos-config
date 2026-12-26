@@ -53,9 +53,11 @@ in
     settings.builders-use-substitutes = true;
     settings.extra-substituters = [
       "https://noctalia.cachix.org"
+      "https://nix-community.cachix.org"
     ];
     settings.extra-trusted-public-keys = [
       "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
+      "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
     ];
   };
   networking = {
@@ -138,9 +140,9 @@ in
         (fcitx5-rime.override {
           rimeDataPkgs = [
             rime-data
-            uncategorized.rime-ice
-            uncategorized.rime-moegirl
-            uncategorized.rime-zhwiki
+            nur-xddxdd.rime-ice
+            nur-xddxdd.rime-moegirl
+            nur-xddxdd.rime-zhwiki
           ];
         })
         libsForQt5.fcitx5-qt

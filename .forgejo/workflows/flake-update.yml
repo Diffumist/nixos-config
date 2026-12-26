@@ -13,7 +13,7 @@ concurrency:
 env:
   ATTIC_SERVER: diffumist
   ATTIC_ENDPOINT: https://attic.diffumist.me
-  ATTIC_CACHE: nixos-config
+  ATTIC_CACHE: diffumist
   NIX_CONFIG: |
     experimental-features = nix-command flakes
     accept-flake-config = true

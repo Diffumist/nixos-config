@@ -14,12 +14,12 @@
         "cgroups"
       ];
       extra-substituters = [
-        "https://attic.diffumist.me/nixos-config"
+        "https://attic.diffumist.me/diffumist"
         "https://cache.numtide.com?priority=50"
         "https://cache.lantian.pub/lantian"
       ];
       extra-trusted-public-keys = [
-        "nixos-config:rU8MVfJPcTuFqpL7Ezl4oVthnMEkH1VGG0ctfM68ue4="
+        "diffumist:rU8MVfJPcTuFqpL7Ezl4oVthnMEkH1VGG0ctfM68ue4="
         "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
         "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="
       ];
