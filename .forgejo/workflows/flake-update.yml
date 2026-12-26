@@ -28,7 +28,8 @@ jobs:
     outputs:
       hosts: ${{ steps.handoff.outputs.hosts }}
     steps:
-      - name: Checkout repository
+      - &checkout
+        name: Checkout repository
         uses: https://data.forgejo.org/actions/checkout@v6.0.2
         with:
           fetch-depth: 0
@@ -58,7 +59,8 @@ jobs:
 
   build:
     name: ${{ matrix.host }}
-    needs: update
+    needs: [update, packages]
+    if: ${{ !cancelled() && needs.update.result == 'success' }}
     runs-on: nix
     timeout-minutes: 180
     strategy:
@@ -69,20 +71,20 @@ jobs:
       run:
         shell: bash
     steps:
-      - name: Checkout repository
-        uses: https://data.forgejo.org/actions/checkout@v6.0.2
-        with:
-          fetch-depth: 0
+      - *checkout
 
-      - name: Download the update
+      - &download
+        name: Download the update
         uses: https://data.forgejo.org/forgejo/download-artifact@v4
         with:
           name: flake-update
 
-      - name: Apply the update
+      - &apply
+        name: Apply the update
         run: git apply --allow-empty flake-update.patch
 
-      - name: Configure Attic
+      - &attic
+        name: Configure Attic
         env:
           ATTIC_TOKEN: ${{ secrets.ATTIC_TOKEN }}
         run: |
@@ -140,3 +142,49 @@ jobs:
             exit 1
           fi
           echo "Cached $HOST"
+
+  packages:
+    needs: update
+    runs-on: nix
+    timeout-minutes: 180
+    steps:
+      - *checkout
+      - *download
+      - *apply
+      - *attic
+      - name: Build and push local packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          nix-eval-jobs --workers 1 --flake .#packages.x86_64-linux |
+            jq -er '[.attr, .drvPath, .outputs.out] | @tsv' > "$RUNNER_TEMP/packages.tsv"
+
+          failed=()
+          while IFS=$'\t' read -r name drv out; do
+            if [[ -z "$drv" ]]; then
+              echo "::error::Evaluation failed for $name"
+              failed+=("$name(eval)")
+              continue
+            fi
+
+            store_name="${out##*/}"
+            if curl --fail --silent --head --output /dev/null \
+              "$ATTIC_ENDPOINT/$ATTIC_CACHE/${store_name%%-*}.narinfo"; then
+              echo "Cached $name ($out); skipping build"
+              continue
+            fi
+
+            echo "Build $name"
+            if ! nix build --no-link -L "$drv^out"; then
+              failed+=("$name(build)")
+              continue
+            fi
+            if ! attic push "$ATTIC_SERVER:$ATTIC_CACHE" "$out"; then
+              failed+=("$name(push)")
+            fi
+          done < "$RUNNER_TEMP/packages.tsv"
+
+          if (( ${#failed[@]} )); then
+            echo "::error::Failed packages: ${failed[*]}"
+            exit 1
+          fi

@@ -15,6 +15,7 @@ let
   ];
   hostTools = [
     "${config.nix.package}/bin/nix"
+    "${pkgs.nix-eval-jobs}/bin/nix-eval-jobs"
     "${pkgs.attic-client}/bin/attic"
     "${pkgs.jq}/bin/jq"
   ];

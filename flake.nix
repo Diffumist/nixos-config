@@ -73,10 +73,6 @@
             overlays = [ self.overlays.default ];
           };
           localPackages = import ./pkgs { lib = nixpkgs.lib; };
-          localPackageSet = nixpkgs.lib.getAttrs localPackages.packageNames pkgs;
-          availableLocalPackages = nixpkgs.lib.filterAttrs (
-            _: package: nixpkgs.lib.meta.availableOn pkgs.stdenv.hostPlatform package
-          ) localPackageSet;
         in
         {
           pre-commit.settings = {
@@ -109,7 +105,7 @@
             };
           formatter = pkgs.nixfmt;
           legacyPackages = pkgs;
-          packages = availableLocalPackages;
+          packages = nixpkgs.lib.getAttrs localPackages.packageNames pkgs;
         };
 
       flake =

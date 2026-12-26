@@ -126,7 +126,7 @@
         exit "$status"
       '';
     })
-    qq
+    # qq
     pail
     winc
     pods
