@@ -1,5 +1,6 @@
 {
   config,
+  hostName,
   lib,
   pkgs,
   ...
@@ -14,7 +15,8 @@ let
   tail = "${pkgs.coreutils}/bin/tail";
 
   hasSsh = config.services.openssh.enable && config.services.openssh.ports != [ ];
-  hasWeb = cfg.webRules != { };
+  hasLocalWeb = lib.any (rule: !rule.cloudflare) (lib.attrValues cfg.webRules);
+  hasCloudflareWeb = lib.any (rule: rule.cloudflare) (lib.attrValues cfg.webRules);
 
   sshPorts = config.services.openssh.ports;
   webTcpPorts =
@@ -60,7 +62,7 @@ let
         flags interval
       }
     ''
-    + lib.optionalString hasWeb ''
+    + lib.optionalString hasLocalWeb ''
       set web_v4 {
         type ipv4_addr
       }
@@ -87,7 +89,7 @@ let
       tcp dport ${fmtPortSet sshPorts} ip saddr @ssh_recidive_v4 drop
       tcp dport ${fmtPortSet sshPorts} ip6 saddr @ssh_recidive_v6 drop
     ''
-    + lib.optionalString hasWeb ''
+    + lib.optionalString hasLocalWeb ''
       tcp dport ${fmtPortSet webTcpPorts} ip saddr @web_v4 drop
       tcp dport ${fmtPortSet webTcpPorts} ip6 saddr @web_v6 drop
       tcp dport ${fmtPortSet webTcpPorts} ip saddr @web_recidive_v4 drop
@@ -173,6 +175,135 @@ let
       };
     };
 
+  reactionCf = pkgs.writeShellApplication {
+    name = "reaction-cf";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.curl
+      pkgs.gawk
+      pkgs.jq
+    ];
+    text = ''
+      op="$1"
+      tag="$2"
+      ip="$3"
+
+      # Cloudflare stores IPv6 rules in full zero-padded form and filters literally on configuration.value.
+      ip=$(gawk -v s="$ip" 'BEGIN {
+        if (index(s, ":") == 0) { print s; exit }
+        split(s, p, "/")
+        addr = p[1]; suffix = (p[2] != "" ? "/" p[2] : "")
+        if (index(addr, "::") > 0) {
+          split(addr, lr, "::")
+          nl = (lr[1] == "" ? 0 : split(lr[1], L, ":"))
+          nr = (lr[2] == "" ? 0 : split(lr[2], R, ":"))
+          n = 0
+          for (i = 1; i <= nl; i++) G[++n] = L[i]
+          for (i = 1; i <= 8 - nl - nr; i++) G[++n] = "0"
+          for (i = 1; i <= nr; i++) G[++n] = R[i]
+        } else {
+          n = split(addr, G, ":")
+        }
+        out = ""
+        for (i = 1; i <= n; i++) out = out (i > 1 ? ":" : "") sprintf("%04x", strtonum("0x" G[i]))
+        print out suffix
+      }')
+
+      token_file="''${CREDENTIALS_DIRECTORY:-/run/credentials/reaction.service}/cloudflare-firewall-token"
+      token=$(tr -d '\r\n' < "$token_file")
+      api="https://api.cloudflare.com/client/v4/accounts/${cfg.cloudflareAccountId}/firewall/access_rules/rules"
+      note="reaction:${hostName}:''${tag}"
+
+      cf_req() {
+        curl -sS --connect-timeout 10 --max-time 20 -K - "$@" <<EOF
+      header = "Authorization: Bearer $token"
+      EOF
+      }
+
+      if [ "$op" = "ban" ]; then
+        case "$ip" in
+          */*) target="ip_range" ;;
+          *:*) target="ip6" ;;
+          *) target="ip" ;;
+        esac
+
+        payload=$(jq -nc --arg t "$target" --arg v "$ip" --arg n "$note" \
+          '{mode: "block", configuration: {target: $t, value: $v}, notes: $n}')
+        resp=$(cf_req -X POST -H "Content-Type: application/json" --data "$payload" "$api")
+
+        if jq -e '.success == true' >/dev/null <<<"$resp"; then
+          exit 0
+        fi
+
+        # 10009 = duplicate_of_existing; upgrade a short cf ban to cf_recidive so 1h unban won't drop it.
+        if jq -e '.errors | any(.code == 10009)' >/dev/null <<<"$resp"; then
+          if [ "$tag" = "cf_recidive" ]; then
+            old_note="reaction:${hostName}:cf"
+            list=$(cf_req -G --data-urlencode "configuration.value=$ip" --data-urlencode "notes=$old_note" "$api")
+            id=$(jq -r --arg n "$old_note" '.result[] | select(.notes == $n) | .id' <<<"$list" | head -n1)
+            if [ -n "$id" ]; then
+              patch=$(jq -nc --arg n "$note" '{notes: $n}')
+              cf_req -X PATCH -H "Content-Type: application/json" --data "$patch" "$api/$id" >/dev/null
+            fi
+          fi
+          exit 0
+        fi
+
+        echo "reaction-cf ban $ip failed: $resp" >&2
+        exit 1
+      fi
+
+      if [ "$op" = "unban" ]; then
+        list=$(cf_req -G --data-urlencode "configuration.value=$ip" --data-urlencode "notes=$note" "$api")
+        while IFS= read -r id; do
+          [ -z "$id" ] && continue
+          cf_req -X DELETE "$api/$id" >/dev/null
+        done < <(jq -r --arg n "$note" '.result[] | select(.notes == $n) | .id' <<<"$list")
+        exit 0
+      fi
+
+      echo "reaction-cf: unknown op $op" >&2
+      exit 1
+    '';
+  };
+
+  mkCfBanActions =
+    {
+      bantime,
+      tag,
+      recidiveTag ? null,
+    }:
+    {
+      ban = {
+        cmd = [
+          (lib.getExe reactionCf)
+          "ban"
+          tag
+          "<ip>"
+        ];
+      };
+      unban = {
+        cmd = [
+          (lib.getExe reactionCf)
+          "unban"
+          tag
+          "<ip>"
+        ];
+        after = bantime;
+      };
+    }
+    // lib.optionalAttrs (recidiveTag != null) {
+      recidive = {
+        type = "virtual";
+        # Prevent reaction restart replays from double-counting the same ban.
+        oneshot = true;
+        options = {
+          to = "recidive";
+          send = "${recidiveTag} <ip>";
+        };
+      };
+    };
+
   webStreams = lib.mapAttrs (_: rule: {
     cmd =
       if rule.unit != null then
@@ -193,11 +324,19 @@ let
         ];
     filters.ban = {
       inherit (rule) regex retry retryperiod;
-      actions = mkNftBanActions {
-        setPrefix = "web";
-        inherit (rule) bantime;
-        recidiveTag = "web";
-      };
+      actions =
+        if rule.cloudflare then
+          mkCfBanActions {
+            inherit (rule) bantime;
+            tag = "cf";
+            recidiveTag = "cf";
+          }
+        else
+          mkNftBanActions {
+            setPrefix = "web";
+            inherit (rule) bantime;
+            recidiveTag = "web";
+          };
     };
   }) cfg.webRules;
 
@@ -213,7 +352,7 @@ let
         };
       };
     }
-    // lib.optionalAttrs hasWeb {
+    // lib.optionalAttrs hasLocalWeb {
       web = {
         regex = [ "^web <ip>(?:/64)?$" ];
         retry = 3;
@@ -223,10 +362,27 @@ let
           bantime = "7d";
         };
       };
+    }
+    // lib.optionalAttrs hasCloudflareWeb {
+      cf = {
+        regex = [ "^cf <ip>(?:/64)?$" ];
+        retry = 3;
+        retryperiod = "7d";
+        actions = mkCfBanActions {
+          bantime = "7d";
+          tag = "cf_recidive";
+        };
+      };
     };
 in
 {
   options.my.services.reaction = {
+    cloudflareAccountId = lib.mkOption {
+      type = lib.types.str;
+      default = "1ddb57c7f8266ea8489206984571fb77";
+      description = "Cloudflare account ID used for IP Access Rules bans.";
+    };
+
     webRules = lib.mkOption {
       type = lib.types.attrsOf (
         lib.types.submodule {
@@ -260,11 +416,16 @@ in
               default = "1h";
               description = "Initial ban duration before recidive escalation.";
             };
+            cloudflare = lib.mkOption {
+              type = lib.types.bool;
+              default = false;
+              description = "Ban via Cloudflare Account IP Access Rules instead of local nftables.";
+            };
           };
         }
       );
       default = { };
-      description = "Web-scoped (HTTP/HTTPS ports) reaction ban rules.";
+      description = "Web-scoped (HTTP/HTTPS ports or Cloudflare edge) reaction ban rules.";
     };
   };
 
@@ -366,6 +527,15 @@ in
       extraGroups = [ "systemd-journal" ];
     };
 
+    secretspec = lib.mkIf (reactionCfg.enable && hasCloudflareWeb) {
+      enable = true;
+      secrets.cloudflare_firewall_token = {
+        description = "Cloudflare Account Firewall Access Rules API token for reaction";
+        providers = [ "sops-common" ];
+        restartUnits = [ "reaction.service" ];
+      };
+    };
+
     my.systemd.harden = lib.mkIf reactionCfg.enable [ "reaction" ];
     systemd.services.reaction = lib.mkIf reactionCfg.enable {
       after = [ "nftables.service" ];
@@ -381,6 +551,11 @@ in
           "AF_INET"
           "AF_INET6"
           "AF_NETLINK"
+        ];
+      }
+      // lib.optionalAttrs hasCloudflareWeb {
+        LoadCredential = [
+          "cloudflare-firewall-token:${config.secretspec.secrets.cloudflare_firewall_token.path}"
         ];
       };
     };

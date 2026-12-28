@@ -368,6 +368,7 @@ in
             ''"request":\{[^{}]*"client_ip":"<ip>"${methodPart}${uriPart}.*"status":(?:${statusPart}),"resp_headers":''
           ];
           inherit (rule) retry retryperiod bantime;
+          cloudflare = host.cloudflareOnly;
         }
       ) reactionHosts
     );
