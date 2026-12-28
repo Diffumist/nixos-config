@@ -60,7 +60,6 @@ jobs:
   build:
     name: ${{ matrix.host }}
     needs: [update, packages]
-    if: ${{ !cancelled() && needs.update.result == 'success' }}
     runs-on: nix
     timeout-minutes: 180
     strategy:
@@ -147,12 +146,15 @@ jobs:
     needs: update
     runs-on: nix
     timeout-minutes: 180
+    outputs:
+      failed: ${{ steps.build.outputs.failed }}
     steps:
       - *checkout
       - *download
       - *apply
       - *attic
       - name: Build and push local packages
+        id: build
         shell: bash
         run: |
           set -euo pipefail
@@ -185,6 +187,20 @@ jobs:
           done < "$RUNNER_TEMP/packages.tsv"
 
           if (( ${#failed[@]} )); then
+            # Defer failure to packages-check so Forgejo still expands the dynamic host matrix.
             echo "::error::Failed packages: ${failed[*]}"
-            exit 1
+            echo "failed=${failed[*]}" >> "$FORGEJO_OUTPUT"
           fi
+
+  packages-check:
+    needs: packages
+    if: ${{ needs.packages.outputs.failed != '' }}
+    runs-on: nix
+    steps:
+      - name: Report failed packages
+        env:
+          FAILED_PACKAGES: ${{ needs.packages.outputs.failed }}
+        shell: bash
+        run: |
+          echo "::error::Failed packages: $FAILED_PACKAGES"
+          exit 1
