@@ -12,9 +12,12 @@ let
   ntfyPort = 2586;
 in
 {
+  imports = [
+    ../../../profiles/common/services/ntfy/bub.nix
+    ../../../profiles/common/services/ntfy/publisher.nix
+  ];
+
   secretspec = {
-    enable = true;
-    providers.sops-ntfy = "sops:../nixos-secrets/profiles/common/secrets/ntfy.yaml";
     secrets = {
       "ntfy/auth_users" = {
         description = "ntfy declarative user table (bcrypt hashes)";
@@ -22,14 +25,6 @@ in
       };
       "ntfy/admin_token" = {
         description = "ntfy admin access token for diffumist";
-        providers = [ "sops-ntfy" ];
-      };
-      "ntfy/bub_token" = {
-        description = "ntfy read-only access token for bub (in-*)";
-        providers = [ "sops-ntfy" ];
-      };
-      "ntfy/in_pub_token" = {
-        description = "ntfy write-only access token for in-* topics";
         providers = [ "sops-ntfy" ];
       };
     };

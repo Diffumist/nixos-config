@@ -20,6 +20,8 @@
   ];
 
   my.hardware.ephemeralBtrfs.enable = lib.mkDefault true;
+  my.services.komari-agent.enable = lib.mkDefault true;
+  my.services.monitoring-agent.enable = lib.mkDefault false;
 
   secretspec = {
     enable = true;

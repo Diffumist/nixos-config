@@ -12,6 +12,8 @@ let
   ranet = config.my.services.ranet.nodes;
 in
 {
+  imports = [ ../../../profiles/common/services/ntfy/publisher.nix ];
+
   secretspec = {
     enable = true;
     secrets = {

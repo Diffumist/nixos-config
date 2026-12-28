@@ -42,22 +42,16 @@ let
     };
 in
 {
-  secretspec = {
-    enable = true;
-    providers.sops-ntfy = "sops:../nixos-secrets/profiles/common/secrets/ntfy.yaml";
-    secrets."ntfy/in_pub_token" = {
-      description = "ntfy write-only access token for in-* topics";
-      providers = [ "sops-ntfy" ];
-    };
-    templates."gatus.env" = {
-      owner = "root";
-      group = "root";
-      mode = "0400";
-      restartUnits = [ "gatus.service" ];
-      content = ''
-        NTFY_IN_PUB_TOKEN=${config.secretspec.placeholder."ntfy/in_pub_token"}
-      '';
-    };
+  imports = [ ../../../profiles/common/services/ntfy/publisher.nix ];
+
+  secretspec.templates."gatus.env" = {
+    owner = "root";
+    group = "root";
+    mode = "0400";
+    restartUnits = [ "gatus.service" ];
+    content = ''
+      NTFY_IN_PUB_TOKEN=${config.secretspec.placeholder."ntfy/in_pub_token"}
+    '';
   };
 
   services.gatus = {

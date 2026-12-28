@@ -9,11 +9,7 @@ let
   cfg = config.my.services.komari-agent;
 in
 {
-  options.my.services.komari-agent.enable = lib.mkOption {
-    type = lib.types.bool;
-    default = true;
-    description = "the Komari monitoring agent";
-  };
+  options.my.services.komari-agent.enable = lib.mkEnableOption "the Komari monitoring agent";
 
   config = lib.mkIf cfg.enable {
     secretspec = {

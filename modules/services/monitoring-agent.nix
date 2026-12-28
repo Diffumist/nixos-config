@@ -13,11 +13,7 @@ let
 in
 {
   options.my.services.monitoring-agent = {
-    enable = lib.mkOption {
-      type = lib.types.bool;
-      default = true;
-      description = "the node metrics collection agent";
-    };
+    enable = lib.mkEnableOption "the node metrics collection agent";
 
     scrapeInterval = lib.mkOption {
       type = lib.types.str;

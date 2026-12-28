@@ -81,176 +81,7 @@ let
     "aarch64-linux"
     "x86_64-linux"
   ];
-  inventory = {
-    cloudnium-lax = {
-      roles = [
-        "server"
-        "container"
-      ];
-      tags = [
-        "us"
-        "web"
-      ];
-    };
-    dedirock-lax = {
-      roles = [
-        "server"
-        "container"
-        "dn42"
-      ];
-      tags = [
-        "us"
-        "web"
-      ];
-    };
-    google-east = {
-      roles = [
-        "server"
-        "container"
-      ];
-      tags = [
-        "google"
-        "us"
-      ];
-    };
-    google-west = {
-      roles = [
-        "server"
-        "container"
-      ];
-      tags = [
-        "google"
-        "us"
-      ];
-    };
-    hawkpoint-lap = {
-      roles = [ "desktop" ];
-      tags = [ ];
-      deploy = false;
-      ciBuild = true;
-      modules = [
-        inputs.home-manager.nixosModules.home-manager
-        inputs.gaze.nixosModules.default
-        inputs.bootvine.nixosModules.default
-        inputs.niri-nix.nixosModules.default
-        inputs.noctalia.nixosModules.default
-        inputs.luciole.nixosModules.default
-        inputs.iets.nixosModules.default
-      ];
-    };
-    hostdzire-sfo = {
-      roles = [
-        "server"
-        "container"
-        "dn42"
-      ];
-      tags = [
-        "us"
-        "web"
-      ];
-    };
-    liteserver-ams = {
-      roles = [
-        "server"
-        "container"
-        "dn42"
-      ];
-      tags = [
-        "eu"
-        "web"
-      ];
-    };
-    netcup-mnz = {
-      roles = [
-        "server"
-        "container"
-      ];
-      tags = [
-        "us"
-        "web"
-      ];
-    };
-    netcup-nue = {
-      roles = [
-        "server"
-        "container"
-        "dn42"
-      ];
-      tags = [ "eu" ];
-    };
-    berohost-fra = {
-      roles = [
-        "server"
-        "container"
-      ];
-      tags = [ "eu" ];
-    };
-    noboard-tyo = {
-      roles = [
-        "server"
-        "container"
-        "dn42"
-      ];
-      tags = [ "asia" ];
-    };
-    rabisu-tur = {
-      roles = [ "server" ];
-      tags = [ "asia" ];
-    };
-    raksmart-nyc = {
-      roles = [ "server" ];
-      tags = [
-        "us"
-        "tunnel"
-      ];
-    };
-    vmiss-lax = {
-      roles = [ "server" ];
-      tags = [
-        "us"
-        "web"
-        "tunnel"
-      ];
-    };
-    vmrack-lax = {
-      roles = [ "server" ];
-      tags = [
-        "us"
-        "tunnel"
-      ];
-    };
-    moecloud-sjc = {
-      roles = [ "server" ];
-      tags = [
-        "us"
-        "tunnel"
-      ];
-    };
-    wawo-hkg = {
-      roles = [
-        "server"
-        "dn42"
-      ];
-      tags = [ "asia" ];
-    };
-    tencent-pek = {
-      roles = [
-        "server"
-        "container"
-      ];
-      tags = [ "asia" ];
-    };
-    vpstown-hkg = {
-      roles = [
-        "server"
-        "container"
-      ];
-      tags = [
-        "asia"
-        "web"
-      ];
-    };
-  };
+  inventory = import ./inventory.nix { inherit inputs; };
 
   normalizeHost =
     name: host:
@@ -324,7 +155,6 @@ let
     };
 
   hosts = lib.mapAttrs normalizeHost inventory;
-  tagsOf = host: lib.unique (host.tags ++ lib.optional (lib.elem "dn42" host.roles) "dn42");
   roleProfiles = {
     container = "${self}/profiles/roles/container.nix";
     dn42 = "${self}/profiles/roles/dn42.nix";
@@ -373,67 +203,21 @@ let
       specialArgs = specialArgsFor name host;
     };
 
-  mkColmenaNode = name: host: {
-    imports = mkHostModules host ++ [
-      (
-        { config, ... }:
-        lib.mkIf (config.secretspec.enable or false && config.secretspec.secrets != { }) {
-          my.systemd.harden = lib.optional (lib.elem "server" host.roles) "secretspec.json-key";
-          secretspec.ingestFile = "/run/keys/secretspec.json";
-          deployment.keys."secretspec.json" = {
-            uploadAt = "pre-activation";
-            permissions = "0400";
-            keyCommand = [
-              "sh"
-              "-eu"
-              "-c"
-              ''
-                if [ -z "''${SOPS_AGE_KEY:-}" ] && [ -z "''${SOPS_AGE_KEY_FILE:-}" ]; then
-                  export SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt"
-                fi
-                manifest="./.secretspec.${name}.$$.toml"
-                trap 'rm -f "$manifest"' EXIT
-                nix build ".#nixosConfigurations.${name}.config.secretspec.manifestFile" -o "$manifest" >/dev/null
-                secretspec export -f "$manifest" -P "${name}" --format json
-              ''
-            ];
-          };
-        }
-      )
-    ];
-    deployment = {
-      inherit (host) buildOnTarget targetHost targetUser;
-      tags = tagsOf host;
-    }
-    // lib.optionalAttrs (host ? targetPort) {
-      inherit (host) targetPort;
-    };
-  };
-
-  mkColmenaHive =
-    selectedHosts:
-    {
-      meta = {
-        name = "nixos-config";
-        nixpkgs = mkPkgs {
-          system = defaultSystem;
-          roles = [ ];
-        };
-        nodeNixpkgs = lib.mapAttrs (_: mkPkgs) selectedHosts;
-        specialArgs = {
-          inherit inputs self;
-        };
-        nodeSpecialArgs = lib.mapAttrs specialArgsFor selectedHosts;
-      };
-    }
-    // lib.mapAttrs mkColmenaNode selectedHosts;
-
-  deployHosts = lib.filterAttrs (_: host: host.deploy) hosts;
   ciHosts = lib.filterAttrs (_: host: host.ciBuild) hosts;
 in
 {
   inherit hosts;
   ciHostNames = lib.attrNames ciHosts;
-  colmena = mkColmenaHive deployHosts;
+  colmena = import ./colmena.nix {
+    inherit
+      inputs
+      self
+      hosts
+      defaultSystem
+      mkPkgs
+      mkHostModules
+      specialArgsFor
+      ;
+  };
   nixosConfigurations = lib.mapAttrs mkHost hosts;
 }

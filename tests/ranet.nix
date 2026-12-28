@@ -29,7 +29,7 @@ let
       ../modules/system/used-ports.nix
       # Run under the server kernel baseline: it blocks modules, and once blocked ESP.
       ../profiles/common/kernel.nix
-      ../profiles/common/services/ranet.nix
+      ../modules/services/ranet.nix
       flake.inputs.secretspec-nix.nixosModules.default
     ];
     _module.args = {

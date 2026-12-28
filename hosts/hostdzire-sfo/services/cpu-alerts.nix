@@ -35,6 +35,8 @@ let
     };
 in
 {
+  imports = [ ../../../profiles/common/services/ntfy/publisher.nix ];
+
   my.systemd.harden = [
     "alertmanager"
     "vmalert-fleet"
@@ -184,20 +186,13 @@ in
     ];
   };
 
-  secretspec = {
-    enable = true;
-    providers.sops-ntfy = "sops:../nixos-secrets/profiles/common/secrets/ntfy.yaml";
-    secrets."ntfy/in_pub_token" = {
-      description = "ntfy write-only access token for in-* topics";
-      providers = [ "sops-ntfy" ];
-    };
-    templates."alertmanager.env" = {
-      restartUnits = [ "alertmanager.service" ];
-      content = ''
-        NTFY_IN_PUB_TOKEN=${config.secretspec.placeholder."ntfy/in_pub_token"}
-      '';
-    };
+  secretspec.templates."alertmanager.env" = {
+    restartUnits = [ "alertmanager.service" ];
+    content = ''
+      NTFY_IN_PUB_TOKEN=${config.secretspec.placeholder."ntfy/in_pub_token"}
+    '';
   };
+
   services.prometheus.alertmanager = {
     enable = true;
     listenAddress = "127.0.0.1";

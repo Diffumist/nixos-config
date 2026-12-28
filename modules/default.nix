@@ -12,6 +12,7 @@
     ./services/monitoring-agent.nix
     ./services/postgresql.nix
     ./services/prometheus-node.nix
+    ./services/ranet.nix
     ./services/sing-box.nix
   ];
 }

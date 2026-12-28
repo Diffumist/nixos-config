@@ -5,11 +5,11 @@ let
   frontendPort = 11791;
 in
 {
+  imports = [ ../../../profiles/common/services/ntfy/provider.nix ];
+
   my.services.dn42.flapDamping.runServer = true;
 
   secretspec = {
-    enable = true;
-    providers.sops-ntfy = "sops:../nixos-secrets/profiles/common/secrets/ntfy.yaml";
     secrets."ntfy/in_pub_auth_b64" = {
       description = "Base64-encoded Bearer auth query value for ntfy in-* topics";
       providers = [ "sops-ntfy" ];

@@ -148,12 +148,10 @@ let
   };
 in
 {
+  imports = [ ../../../profiles/common/services/ntfy/bub.nix ];
+
   secretspec = {
-    enable = true;
-    providers = {
-      sops-bub = "sops:../nixos-secrets/hosts/hostdzire-sfo/services/bub.yaml";
-      sops-ntfy = "sops:../nixos-secrets/profiles/common/secrets/ntfy.yaml";
-    };
+    providers.sops-bub = "sops:../nixos-secrets/hosts/hostdzire-sfo/services/bub.yaml";
     secrets = {
       "bub/api_key" = {
         description = "Bub LLM API key";
@@ -166,10 +164,6 @@ in
       "bub/bilibili_cookie" = {
         description = "Bilibili cookie for Bub skills";
         providers = [ "sops-bub" ];
-      };
-      "ntfy/bub_token" = {
-        description = "ntfy read-only access token for bub (in-*)";
-        providers = [ "sops-ntfy" ];
       };
       bark_device_key = {
         description = "Bark push notification device key";

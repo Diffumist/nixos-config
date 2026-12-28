@@ -1,5 +1,7 @@
 { config, pkgs, ... }:
 {
+  imports = [ ../../profiles/common/services/ntfy/publisher.nix ];
+
   my.hardware.ephemeralBtrfs.device = "/dev/vda";
   my.hardware.ephemeralBtrfs.firmware = "uefi";
 
@@ -19,13 +21,7 @@
   };
 
   secretspec = {
-    enable = true;
-    providers.sops-ntfy = "sops:../nixos-secrets/profiles/common/secrets/ntfy.yaml";
     secrets = {
-      "ntfy/in_pub_token" = {
-        description = "ntfy write-only access token for in-* topics";
-        providers = [ "sops-ntfy" ];
-      };
       abuseipdb_api_key = {
         description = "AbuseIPDB API v2 key";
         providers = [ "sops-host" ];

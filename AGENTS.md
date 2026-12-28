@@ -4,7 +4,7 @@ Flake-based multi-host NixOS repo: `hawkpoint-lap` (local Niri + Noctalia + Home
 
 ## Layout & Conventions
 
-- `hosts/default.nix`: single source of truth for host `inventory`, `nixosConfigurations`, and Colmena hive (`colmena` / `colmenaHive`).
+- `hosts/inventory.nix` lists hosts, roles, tags and per-host modules. `hosts/default.nix` validates the inventory and assembles NixOS configurations and CI targets. `hosts/colmena.nix` defines the deployment hive and key uploads.
 - `profiles/base/server.nix` & `profiles/roles/`: shared server baseline vs opt-in roles (`container`, `dn42`). Keep optional server behavior in explicit roles rather than the baseline.
 - `modules/default.nix`: repo-local `my.*` modules. Extract a shared module under `modules/{services,hardware}` when >=2 hosts need it; keep single-host config under `hosts/<host>`.
 - `fn/helpers`: pure helpers exposed via `specialArgs.helpers`.
@@ -35,7 +35,7 @@ Managed via `secretspec` (`secretspec-nix`) backed by SOPS in the sibling repo `
 ## Services & Networking
 
 - **DN42**: mesh topology lives in `profiles/common/services/dn42.nix` and `dn42-nodes.nix`; external peers live one-per-file in `profiles/common/services/peers/<node>/<peer>.nix` (`<node>` is the first label of the endpoint, e.g. `sjc-0`). Adding an external peer usually only adds one file there.
-- **ranet (`my.services.ranet`)**: strongSwan management mesh in `profiles/common/services/ranet.nix`. A host joins when its `nodes` entry has a `publicKey` and its secrets hold `ranet_private_key`. Redeploy every enrolled host after changing `nodes`.
+- **ranet (`my.services.ranet`)**: `modules/services/ranet.nix` implements the strongSwan management mesh. `profiles/common/services/ranet.nix` loads `ranet-nodes.nix`. A host joins when its `nodes` entry has a `publicKey` and its secrets hold `ranet_private_key`. Redeploy every enrolled host after changing `nodes`.
 - **go-away (`my.services.go-away`)**: single-instance loopback proxy; use its read-only `caddyProxy` in protected vhosts and route non-browser paths directly to the backend.
 
 ## Local Packages & Checks
