@@ -1,0 +1,54 @@
+--- a/src/util.rs
++++ b/src/util.rs
+@@ -14,6 +14,7 @@
+     env,
+     io::{self, Read},
+     path::Path,
++    time::Duration,
+ };
+ use url::Url;
+
+@@ -35,7 +36,9 @@
+         eprintln!("Replaced URL {url_} with {url}");
+     }
+
+-    let mut request = Request::get(url.as_str()).redirect_policy(RedirectPolicy::Limit(10));
++    let mut request = Request::get(url.as_str())
++        .redirect_policy(RedirectPolicy::Limit(10))
++        .low_speed_timeout(4096, Duration::from_secs(30));
+
+     // Respect SSL_CERT_FILE if environment variable exists
+     if let Ok(ssl_cert_file) = env::var("SSL_CERT_FILE") {
+@@ -75,24 +78,24 @@
+ }
+
+ pub fn get_url_body_with_retry(url: &Url) -> Result<Vec<u8>, anyhow::Error> {
++    let mut attempts = 0;
+     retry(ExponentialBackoff::default(), || {
++        attempts += 1;
+         get_url(url)
+             .and_then(|mut body| {
+                 let mut buf = Vec::new();
+
+-                body.read_to_end(&mut buf)?;
++                body.read_to_end(&mut buf).map_err(isahc::Error::from)?;
+
+                 Ok(buf)
+             })
+             .map_err(|err| match err.downcast_ref::<isahc::Error>() {
+-                Some(isahc_err) => {
+-                    if isahc_err.is_network() || isahc_err.is_timeout() {
+-                        backoff::Error::transient(err)
+-                    } else {
+-                        backoff::Error::permanent(err)
+-                    }
++                Some(e) if attempts < 3 && (e.is_network() || e.is_timeout()
++                    || e.kind() == &isahc::error::ErrorKind::ProtocolViolation) =>
++                {
++                    backoff::Error::transient(err)
+                 }
+-                None => backoff::Error::permanent(err),
++                _ => backoff::Error::permanent(err),
+             })
+     })
+     .map_err(|backoff_err| match backoff_err {

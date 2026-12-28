@@ -4,9 +4,13 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"go/parser"
+	"go/token"
+	"maps"
 	"os"
 	"os/exec"
 	"regexp"
+	"strconv"
 	"strings"
 
 	enkidu "github.com/diffumist/nixos-config/pkgs/nix-enkidu"
@@ -86,6 +90,88 @@ in
 		return fmt.Errorf("evaluate %s.drvPath: %w", pkgName, err)
 	}
 	return fmt.Errorf("evaluate %s.drvPath failed", pkgName)
+}
+
+func ReuseFODHashes(root, evalExpr, pkgName string, current pin.Pin, candidate *pin.Pin) error {
+	args := struct {
+		Pkg       string   `json:"pkg"`
+		Current   pin.Pin  `json:"current"`
+		Candidate *pin.Pin `json:"candidate"`
+	}{pkgName, current, candidate}
+	body := `
+let
+  inherit (pkgs) lib;
+  old = (enkidu.mkPin pkgs args.current).src;
+  pin = enkidu.mkPin pkgs args.candidate;
+  pkg = (getPkg args.pkg).override { inherit pin; };
+  hashes = builtins.intersectAttrs (args.current.hashes or {}) pin.hashes;
+  dir = d: lib.removePrefix d.src.name (d.sourceRoot or "");
+  hash = src: path: let file = toString src + path;
+    in if builtins.pathExists file then builtins.hashFile "sha256" file else null;
+  same = path: let h = hash pin.src path; in h != null && h == hash old path;
+  pnpm = dir pkg.pnpmDeps;
+  config = src: map (file: hash src (pnpm + "/" + file)) [ "pnpm-workspace.yaml" ".npmrc" ".pnpmfile.cjs" ];
+  go = "/" + pkg.goModules.modRoot;
+  goFiles = src: map builtins.readFile (builtins.filter (lib.hasSuffix ".go")
+    (lib.filesystem.listFilesRecursive (toString src + go)));
+in {
+  reusable = {
+    npmDeps = hashes ? npmDeps && same (dir pkg.npmDeps + "/package-lock.json");
+    cargoHash = hashes ? cargoHash && same ("/" + (pkg.cargoDeps.vendorStaging.cargoRoot or "") + "/Cargo.lock");
+    pnpmDeps = hashes ? pnpmDeps && same (pnpm + "/pnpm-lock.yaml") && config old == config pin.src;
+  };
+  go = if hashes ? vendorHash && same (go + "/go.mod") && same (go + "/go.sum") then {
+    mod = builtins.readFile (toString pin.src + go + "/go.mod");
+    before = goFiles old;
+    after = goFiles pin.src;
+  } else null;
+}
+`
+	var result struct {
+		Reusable map[string]bool
+		Go       *struct {
+			Mod           string
+			Before, After []string
+		}
+	}
+	if err := evalNix(root, evalExpr, args, body, &result); err != nil {
+		return err
+	}
+	if g := result.Go; g != nil {
+		if module := goModule.FindStringSubmatch(g.Mod); module != nil {
+			before := externalImports(module[1], g.Before)
+			result.Reusable["vendorHash"] = before != nil && maps.Equal(before, externalImports(module[1], g.After))
+		}
+	}
+	for name, reuse := range result.Reusable {
+		if reuse && current.Hashes[name] != "" {
+			candidate.Hashes[name] = current.Hashes[name]
+		}
+	}
+	return nil
+}
+
+var goModule = regexp.MustCompile(`(?m)^module\s+(\S+)`)
+
+// go mod vendor selects packages by imports, even when go.mod and go.sum stay identical.
+func externalImports(module string, sources []string) map[string]bool {
+	imports := make(map[string]bool)
+	for _, src := range sources {
+		file, err := parser.ParseFile(token.NewFileSet(), "", src, parser.ImportsOnly)
+		if err != nil {
+			return nil
+		}
+		for _, imp := range file.Imports {
+			path, err := strconv.Unquote(imp.Path.Value)
+			if err != nil {
+				return nil
+			}
+			if !strings.HasPrefix(path, module+"/") {
+				imports[path] = true
+			}
+		}
+	}
+	return imports
 }
 
 func ComputeFODHash(root, evalExpr, pkgName, hashName, subpath string, candidate pin.Pin) (string, error) {

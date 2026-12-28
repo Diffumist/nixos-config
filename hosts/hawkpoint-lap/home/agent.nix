@@ -114,6 +114,16 @@ in
       wayland-mcp = {
         command = lib.getExe pkgs.wayland-mcp;
       };
+      chrome-devtools = {
+        command = lib.getExe' pkgs.nodejs "npx";
+        args = [
+          "-y"
+          "chrome-devtools-mcp@latest"
+          "--autoConnect"
+          "--userDataDir"
+          "${config.xdg.configHome}/chromium"
+        ];
+      };
     };
   };
 

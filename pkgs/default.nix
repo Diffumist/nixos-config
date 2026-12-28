@@ -16,8 +16,15 @@ in
         package = import ./${name};
       in
       pkgs.callPackage package (
-        lib.optionalAttrs (builtins.functionArgs package ? pin) {
+        builtins.intersectAttrs (builtins.functionArgs package) {
           pin = enkidu.mkPin pkgs pinData.${name};
+          buildNpmPackage = pkgs.buildNpmPackage.override {
+            fetchNpmDeps = pkgs.fetchNpmDeps.override {
+              prefetch-npm-deps = pkgs.prefetch-npm-deps.overrideAttrs (old: {
+                patches = (old.patches or [ ]) ++ [ ./prefetch-npm-deps.patch ];
+              });
+            };
+          };
         }
       )
     );

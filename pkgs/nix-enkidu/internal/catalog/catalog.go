@@ -333,16 +333,24 @@ func (c *Context) resolveFODs(candidate *pin.Pin, specs []FODSpec) error {
 	if len(specs) == 0 {
 		return nil
 	}
-	if candidate.Hashes == nil {
-		candidate.Hashes = make(map[string]string, len(specs))
-	}
 	// Seed unknown hash keys with zero so nix eval succeeds while probing earlier FODs.
+	candidate.Hashes = make(map[string]string, len(specs))
 	for _, spec := range specs {
-		if candidate.Hashes[spec.HashName] == "" {
-			candidate.Hashes[spec.HashName] = pin.ZeroSriHash
+		candidate.Hashes[spec.HashName] = pin.ZeroSriHash
+	}
+	if !c.Force && c.Current != nil && c.Current.Src != nil {
+		c.setStage("compare FOD inputs")
+		err := c.withNix(func() error {
+			return nixcmd.ReuseFODHashes(c.Root, c.EvalExpr, c.Name, *c.Current, candidate)
+		})
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "%s: cannot compare FOD inputs, recomputing: %v\n", c.Name, err)
 		}
 	}
 	for _, spec := range specs {
+		if candidate.Hashes[spec.HashName] != pin.ZeroSriHash {
+			continue
+		}
 		c.setStage("FOD " + spec.HashName)
 		var resolved string
 		err := c.withNix(func() error {
