@@ -20,8 +20,9 @@
   ];
 
   my.hardware.ephemeralBtrfs.enable = lib.mkDefault true;
+  my.services.crowdsecBlocklist.enable = lib.mkDefault true;
   my.services.komari-agent.enable = lib.mkDefault true;
-  my.services.monitoring-agent.enable = lib.mkDefault false;
+  my.services.observability.enable = lib.mkDefault true;
 
   secretspec = {
     enable = true;

@@ -12,6 +12,8 @@
     device = "/dev/vda";
   };
 
+  my.services.crowdsecBlocklist.hub.enable = true;
+
   my.networking.static = {
     enable = true;
     macAddress = "18:7b:d5:43:49:d4";

@@ -42,23 +42,6 @@ importedPkgs
         dep
     ) oldAttrs.buildInputs;
   });
-  # Cargo 1.100 added a directory level between the release directory and OUT_DIR.
-  reaction = prev.reaction.overrideAttrs (oldAttrs: {
-    postPatch = (oldAttrs.postPatch or "") + ''
-      substituteInPlace build.rs --replace-fail '.join("../../..")' '.join("../../../..")'
-    '';
-  });
-  # Work around czerwonk/bird_exporter#169: BIRD2 prefixes the first OSPF Channel line with 1006-.
-  prometheus-bird-exporter = prev.prometheus-bird-exporter.overrideAttrs (oldAttrs: {
-    postPatch =
-      (oldAttrs.postPatch or "")
-      + lib.optionalString (oldAttrs.version == "1.7.1") ''
-        substituteInPlace parser/parser.go \
-          --replace-fail \
-            'channelRegex = regexp.MustCompile(`^\s+Channel (?:ipv|roa)(4|6)(?:\s|$)`)' \
-            'channelRegex = regexp.MustCompile(`^(?:\d{4}-)?\s+Channel (?:ipv|roa)(4|6)(?:\s|$)`)'
-      '';
-  });
   wemeet = prev.wemeet.overrideAttrs (oldAttrs: {
     postInstall = (oldAttrs.postInstall or "") + ''
       substituteInPlace $out/share/applications/wemeetapp.desktop \

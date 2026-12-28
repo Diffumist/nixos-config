@@ -17,7 +17,6 @@ let
       (
         { config, ... }:
         lib.mkIf (config.secretspec.enable or false && config.secretspec.secrets != { }) {
-          my.systemd.harden = lib.optional (lib.elem "server" host.roles) "secretspec.json-key";
           secretspec.ingestFile = "/run/keys/secretspec.json";
           deployment.keys."secretspec.json" = {
             uploadAt = "pre-activation";

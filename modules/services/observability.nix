@@ -6,14 +6,14 @@
   ...
 }:
 let
-  cfg = config.my.services.monitoring-agent;
+  cfg = config.my.services.observability;
   nodeExporter = config.my.services.prometheus-node;
   alloyPort = 12345;
   vmagentPort = 8429;
 in
 {
-  options.my.services.monitoring-agent = {
-    enable = lib.mkEnableOption "the node metrics collection agent";
+  options.my.services.observability = {
+    enable = lib.mkEnableOption "node metrics and log observability (vmagent + Alloy + node_exporter)";
 
     scrapeInterval = lib.mkOption {
       type = lib.types.str;

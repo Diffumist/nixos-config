@@ -1033,11 +1033,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797845926,
-        "narHash": "sha256-UHfPMclgBUHfLSIL0TFz7UrgZMV3Ey2xFcxVyeACgo8=",
+        "lastModified": 1798449277,
+        "narHash": "sha256-OW/rpnXPd1rDdJp9pqLUQ1AedIkqm8ejRrsiCjjYBIg=",
         "ref": "refs/heads/main",
-        "rev": "17647ba03f6ba01c92da00ab1781d23279119fb4",
-        "revCount": 14,
+        "rev": "d16248d0df3b3a1cae2dbb9a8c92a833e3f6188a",
+        "revCount": 16,
         "type": "git",
         "url": "https://git.418.cat/DiftLab/secretspec-nix.git"
       },

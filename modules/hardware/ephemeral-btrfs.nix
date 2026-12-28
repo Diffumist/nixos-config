@@ -85,6 +85,10 @@ in
             ];
             files = [
               {
+                file = "/etc/machine-id";
+                inInitrd = true;
+              }
+              {
                 file = "/etc/ssh/ssh_host_ed25519_key";
                 how = "symlink";
                 configureParent = true;
@@ -97,6 +101,14 @@ in
             ];
           };
         };
+
+        systemd.suppressedSystemUnits = [ "systemd-machine-id-commit.service" ];
+
+        system.activationScripts.persist-machine-id = ''
+          if [ ! -s /persist/etc/machine-id ] && [ -s /etc/machine-id ]; then
+            install -D -m 0444 /etc/machine-id /persist/etc/machine-id
+          fi
+        '';
       }
 
       (lib.mkIf isSingleDisk {

@@ -36,4 +36,5 @@
     limitGiB = 21;
     recoverGiB = 14;
   };
+  systemd.services.komari-agent.environment.AGENT_MONTH_ROTATE = "4";
 }

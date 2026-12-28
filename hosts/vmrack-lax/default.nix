@@ -13,4 +13,5 @@
     enable = true;
     domain = "nuttiness-bronzing-april-retorted-reclusive.503418.xyz";
   };
+  systemd.services.komari-agent.environment.AGENT_MONTH_ROTATE = "14";
 }

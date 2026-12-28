@@ -8,7 +8,7 @@ let
   cfg = config.my.services.dn42.metrics;
   dn42 = config.my.services.dn42;
   mesh = dn42.mesh;
-  monitoring = config.my.services.monitoring-agent;
+  observability = config.my.services.observability;
 
   nodeNames = builtins.attrNames mesh.nodes;
   localNodeName = lib.findFirst (name: mesh.nodes.${name}.hostName == hostName) null nodeNames;
@@ -134,13 +134,13 @@ in
 
     my.services.prometheus-node.textfiles.dn42_wg_info = textfileContent;
 
-    my.services.monitoring-agent.extraScrapeConfigs = lib.mkIf monitoring.enable [
+    my.services.observability.extraScrapeConfigs = lib.mkIf observability.enable [
       {
         job_name = "integrations/bird_exporter";
         static_configs = [
           {
             targets = [ "127.0.0.1:${toString cfg.birdExporterPort}" ];
-            labels = monitoring.extraLabels // {
+            labels = observability.extraLabels // {
               instance = config.networking.hostName;
             };
           }
@@ -155,7 +155,7 @@ in
       }
     ];
 
-    systemd.services.vmagent = lib.mkIf monitoring.enable {
+    systemd.services.vmagent = lib.mkIf observability.enable {
       wants = [ "prometheus-bird-exporter.service" ];
       after = [ "prometheus-bird-exporter.service" ];
     };

@@ -15,8 +15,7 @@ let
   metricsPort = 11793;
   roaUrl = "http://${formatHostPort cfg.serverAddress httpPort}/flaps/active/roa";
   dummyPrefix = "192.0.2.0/24";
-  collectMetrics =
-    config.my.services.dn42.metrics.enable && config.my.services.monitoring-agent.enable;
+  collectMetrics = config.my.services.dn42.metrics.enable && config.my.services.observability.enable;
 
   # Dummy RFC 5737 ROA keeps StayRTR's VRP set non-empty so cleared flaps withdraw immediately.
   slurmFile = pkgs.writeText "flapalerted-slurm.json" (

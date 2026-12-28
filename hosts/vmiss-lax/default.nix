@@ -23,4 +23,5 @@
     domain = "shun-pranker-pasture-molecular.503418.xyz";
     port = 8443;
   };
+  systemd.services.komari-agent.environment.AGENT_MONTH_ROTATE = "22";
 }

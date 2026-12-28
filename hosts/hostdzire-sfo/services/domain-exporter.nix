@@ -1,4 +1,5 @@
 {
+  config,
   helpers,
   lib,
   pkgs,
@@ -40,7 +41,7 @@ in
     };
   };
 
-  my.services.monitoring-agent.extraScrapeConfigs = [
+  my.services.observability.extraScrapeConfigs = [
     {
       job_name = "integrations/domain_exporter";
       scrape_interval = "5m";
@@ -52,7 +53,7 @@ in
     }
   ];
 
-  systemd.services.vmagent = {
+  systemd.services.vmagent = lib.mkIf config.my.services.observability.enable {
     wants = [ "prometheus-domain-exporter.service" ];
     after = [ "prometheus-domain-exporter.service" ];
   };
