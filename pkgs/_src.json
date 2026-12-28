@@ -51,16 +51,16 @@
       }
     },
     "crychic": {
-      "version": "0.1.0-unstable-2026-12-27",
+      "version": "0.1.0-unstable-2026-12-28",
       "src": {
         "fetcher": "github",
         "owner": "crychic-dev",
         "repo": "crychic",
-        "rev": "290d25728b1f0164bb16f4d427bd4f81e7cf63d2",
-        "hash": "sha256-5OTBgOEevEVzclGevgPpNbYQvXbR59h8Q3823UWJeFY="
+        "rev": "98318c5e4efdaae218fab75060ebdf194f589e08",
+        "hash": "sha256-FxdH61TsuRgynVSIxT1okkdipsW/TNSF+USY6Z8osG0="
       },
       "hashes": {
-        "vendorHash": "sha256-CwyPGrOQXBjxZtmw53YFKpldMejkgq0zqIFCh48YrlM="
+        "vendorHash": "sha256-q2Di1PFuA3ZWfUhO64wiKLMc8UTxKL5QI6vNr9sNeNg="
       }
     },
     "grok2api": {
@@ -78,13 +78,13 @@
       }
     },
     "kikoto": {
-      "version": "0.13.1",
+      "version": "0.13.2",
       "src": {
         "fetcher": "github",
         "owner": "yexca",
         "repo": "kikoto",
-        "tag": "v0.13.1",
-        "hash": "sha256-+N2BqC548CI2NV2FW+FKxZXHkVHcGgIQjTwP9o5Xwoo="
+        "tag": "v0.13.2",
+        "hash": "sha256-or69Ins4CM9k9GDxzm8zJbGv7i+tdDkgxkDqmIo7014="
       },
       "hashes": {
         "npmDeps": "sha256-RpKzA/5lQAg9R2m4GRRpnc/1TIy20rACuwdNpMdJ5eU=",
@@ -107,17 +107,17 @@
       }
     },
     "magpie": {
-      "version": "0.1.7898",
+      "version": "0.1.7901",
       "sources": {
         "aarch64-linux": {
           "fetcher": "url",
-          "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.7898/magpie-linux-arm64",
-          "hash": "sha256-ISYtUVpYrKK9fO4/eUR2viaEVDe7Rp4kCRRydvEtmBc="
+          "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.7901/magpie-linux-arm64",
+          "hash": "sha256-GvCE1RvDUchu8U0prbQ3IVlKcjQyOmv2ieu4sbJPXC8="
         },
         "x86_64-linux": {
           "fetcher": "url",
-          "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.7898/magpie-linux-amd64",
-          "hash": "sha256-EFFMOkLOaCiypR9337h/qyiwB+012nqC1iEXJ1YdCJ8="
+          "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.7901/magpie-linux-amd64",
+          "hash": "sha256-h7eOxlKvzEqJpU7IuqVeWpZwl2u83jv4D6SzlsGHT7s="
         }
       }
     },

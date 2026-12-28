@@ -78,6 +78,13 @@
           geometry-corner-radius = 4;
           clip-to-geometry = true;
         }
+        {
+          match._props = {
+            app-id = "^crychic[.]moe$";
+            is-floating = false;
+          };
+          tiled-state = true;
+        }
       ];
       binds = {
         "Mod+Shift+Slash".show-hotkey-overlay = [ ];
