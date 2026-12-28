@@ -2,14 +2,19 @@
   cairo,
   cmake,
   coreutils,
+  ctestCheckHook,
   curl,
+  dbus,
   glib,
   iproute2,
   lib,
+  libdrm,
+  libei,
   libgbm,
   libnotify,
   libva,
   libxkbcommon,
+  linux-pam,
   makeWrapper,
   ninja,
   openssl,
@@ -19,10 +24,12 @@
   pkg-config,
   python3,
   stdenv,
+  systemd,
   wayland,
   wayland-protocols,
   wayland-scanner,
   wl-clipboard,
+  x264,
   xdg-utils,
 }:
 
@@ -38,9 +45,13 @@ stdenv.mkDerivation (finalAttrs: {
     substituteInPlace linux/packaging/tailremote.desktop \
       --replace-fail /usr/bin/tailremote tailremote
     patchShebangs linux/packaging/waybar-tailremote.sh
-    # The sandbox has no /usr/bin or /bin/mv.
+    substituteInPlace linux/src/host/tr_update.c \
+      --replace-fail $'    const char *argv[] = {\n        "curl",' $'    const char *argv[] = {\n        "${lib.getExe curl}",'
+    # The sandbox has no /usr/bin or /bin/mv, and /tmp lacks root+sticky.
     substituteInPlace linux/tests/test_proc.c \
       --replace-fail ":/usr/bin:/bin" ":${coreutils}/bin"
+    substituteInPlace linux/tests/test_wol.c \
+      --replace-fail '"/tmp/tr_test_wol_cache_%ld.json"' '"/tmp/tr_test_wol_%ld/cache.json"'
   '';
 
   nativeBuildInputs = [
@@ -53,10 +64,20 @@ stdenv.mkDerivation (finalAttrs: {
   ];
 
   buildInputs = [
+    libdrm
+    libei
+    linux-pam
     openssl
     pipewire
+    systemd
     wayland
     wayland-protocols
+  ];
+
+  nativeCheckInputs = [
+    ctestCheckHook
+    curl
+    dbus
   ];
 
   cmakeDir = "../linux";
@@ -71,6 +92,22 @@ stdenv.mkDerivation (finalAttrs: {
   env.NIX_CFLAGS_COMPILE = "-Wno-format-truncation";
 
   doCheck = true;
+  dontUseNinjaCheck = true;
+  disabledTests = [
+    # Requires UDP multicast and Debian packaging /usr/bin/env stubs unavailable in the sandbox.
+    "test_mdns"
+    "test_deb_packaging_contract"
+  ];
+  preCheck = ''
+    export HOME="$(mktemp -d)"
+    export LD_LIBRARY_PATH="${
+      lib.makeLibraryPath [
+        curl
+        libxkbcommon
+        x264
+      ]
+    }''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+  '';
 
   # Upstream CMake has no install rules; mirror linux/packaging/arch/PKGBUILD.
   installPhase = ''
@@ -99,6 +136,7 @@ stdenv.mkDerivation (finalAttrs: {
         libgbm
         libva
         libxkbcommon
+        linux-pam
         pango
         wayland
       ]
