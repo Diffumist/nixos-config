@@ -212,11 +212,58 @@ in
         "luciole"
         "gtk"
       ];
-      "org.freedesktop.impl.portal.Secret" = [ "gnome-keyring" ];
+      "org.freedesktop.impl.portal.Secret" = [ "oo7-portal" ];
     };
   };
   services.gnome.at-spi2-core.enable = true;
-  services.gnome.gnome-keyring.enable = true;
+  services.gnome.gnome-keyring.enable = false;
+  services.oo7.enable = true;
+  # oo7-daemon needs org.gnome.keyring.SystemPrompter on non-Plasma desktops (missing from nixpkgs oo7 module).
+  services.dbus.packages = [ pkgs.gcr_3 ];
+  systemd.paths.oo7-tpm2-unlock = {
+    description = "Watch oo7-daemon PAM socket for TPM2 auto-unlock";
+    wantedBy = [ "multi-user.target" ];
+    pathConfig.PathChanged = "/run/user/1000/oo7-pam.sock";
+  };
+  systemd.services.oo7-tpm2-unlock = {
+    description = "Unlock oo7 keyring via TPM2-encrypted systemd credential";
+    unitConfig.ConditionPathExists = [
+      "/var/lib/oo7-unlock.cred"
+      "/run/user/1000/oo7-pam.sock"
+    ];
+    serviceConfig = {
+      Type = "oneshot";
+      User = "diffumist";
+      LoadCredentialEncrypted = "oo7-unlock:/var/lib/oo7-unlock.cred";
+      NoNewPrivileges = true;
+      PrivateTmp = true;
+      ProtectSystem = "full";
+      ExecStart = pkgs.writers.writePython3 "oo7-tpm2-unlock" { } ''
+        import os
+        import socket
+        import struct
+        from pathlib import Path
+
+        cred = Path(os.environ["CREDENTIALS_DIRECTORY"], "oo7-unlock")
+        secret = cred.read_bytes().rstrip(b"\r\n")
+        user = b"diffumist\x00"
+        body = b"\x00" + user + secret
+        off = 1 + len(user)
+        width = next(w for w in (1, 2, 4, 8) if len(body) + 2 * w < (1 << (8 * w)))
+        payload = body + off.to_bytes(width, "little") * 2
+
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+            s.settimeout(5.0)
+            s.connect("/run/user/1000/oo7-pam.sock")
+            s.sendall(struct.pack("<I", len(payload)) + payload)
+            n = struct.unpack("<I", s.recv(4))[0]
+            resp = s.recv(n)
+            if not resp or resp[0] != 1:
+                msg = resp[1:].rstrip(b"\x00").decode("utf-8", "replace")
+                raise SystemExit(msg or "oo7 unlock failed")
+      '';
+    };
+  };
   services.envfs.enable = true;
   environment.systemPackages = with pkgs; [
     duf
@@ -354,7 +401,6 @@ in
     RestrictAddressFamilies = lib.mkForce "AF_UNIX AF_INET AF_INET6 AF_NETLINK AF_PACKET";
     RestrictNamespaces = lib.mkForce false;
   };
-  security.pam.services.login.enableGnomeKeyring = true;
   services.angrr = {
     enable = true;
     settings = {
