@@ -147,6 +147,14 @@ source = "github-release"
 repo = "iebb/termgram"
 fods = ["cargo"]
 
+[tgfetch-bot]
+source = "gitea-branch"
+domain = "git.418.cat"
+repo = "DiftLab/tgfetch_bot"
+branch = "main"
+base_version = "0.1.0"
+fods = ["gomod"]
+
 [wayland-mcp]
 source = "gitea-branch"
 domain = "git.418.cat"

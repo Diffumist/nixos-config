@@ -51,16 +51,16 @@
       }
     },
     "crychic": {
-      "version": "0.1.0-unstable-2026-12-28",
+      "version": "0.1.0-unstable-2026-12-29",
       "src": {
         "fetcher": "github",
         "owner": "crychic-dev",
         "repo": "crychic",
-        "rev": "98318c5e4efdaae218fab75060ebdf194f589e08",
-        "hash": "sha256-FxdH61TsuRgynVSIxT1okkdipsW/TNSF+USY6Z8osG0="
+        "rev": "771f90211b79b5c85aa08f4720063032f999d476",
+        "hash": "sha256-o7Qz5OnP0zdlfKfoloZEINSIjkQztg2foyIDTT+8NE0="
       },
       "hashes": {
-        "vendorHash": "sha256-q2Di1PFuA3ZWfUhO64wiKLMc8UTxKL5QI6vNr9sNeNg="
+        "vendorHash": "sha256-k1R2gCCaAVLwC4quP6X+PGoO+y7xI9pHgx18KZKD/q0="
       }
     },
     "grok2api": {
@@ -92,32 +92,32 @@
       }
     },
     "komari-monitor": {
-      "version": "Snapshot-2612241653",
+      "version": "1.7.1",
       "sources": {
         "aarch64-linux": {
           "fetcher": "url",
-          "url": "https://github.com/komari-monitor/komari/releases/download/Snapshot-2612241653/komari-linux-arm64",
-          "hash": "sha256-BNdbnmNBtZrTb9GiPZ96Ekpww1Cqh2WfYm2Ze6ChqzY="
+          "url": "https://github.com/komari-monitor/komari/releases/download/1.7.1/komari-linux-arm64",
+          "hash": "sha256-bvKPyl5+5IYaFHD1t12jYBD1bLW4ZZlPzhw3hcx3zFk="
         },
         "x86_64-linux": {
           "fetcher": "url",
-          "url": "https://github.com/komari-monitor/komari/releases/download/Snapshot-2612241653/komari-linux-amd64",
-          "hash": "sha256-qz6ID11rvIPyKGVre8rLyKAvmYw8RaRPuAQAylWgBrs="
+          "url": "https://github.com/komari-monitor/komari/releases/download/1.7.1/komari-linux-amd64",
+          "hash": "sha256-acuhc7CHk+2w11BrECPo5wl9e6VPXzCsYcRz+Rfptm0="
         }
       }
     },
     "magpie": {
-      "version": "0.1.7901",
+      "version": "0.1.7973",
       "sources": {
         "aarch64-linux": {
           "fetcher": "url",
-          "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.7901/magpie-linux-arm64",
-          "hash": "sha256-GvCE1RvDUchu8U0prbQ3IVlKcjQyOmv2ieu4sbJPXC8="
+          "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.7973/magpie-linux-arm64",
+          "hash": "sha256-QUln9U+pzw5UKHCXUe91nV23Z6pxz/8Xsg7FHku3gL8="
         },
         "x86_64-linux": {
           "fetcher": "url",
-          "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.7901/magpie-linux-amd64",
-          "hash": "sha256-h7eOxlKvzEqJpU7IuqVeWpZwl2u83jv4D6SzlsGHT7s="
+          "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.7973/magpie-linux-amd64",
+          "hash": "sha256-7nQB3G3OA/OPBkIZleGRLPxfKUClA8JXEhr8YZQkOIM="
         }
       }
     },
@@ -319,6 +319,20 @@
       },
       "hashes": {
         "cargoHash": "sha256-2Cubzok+BEsd9BIyuS6YWC1KN3cC+Ys49xmb9Jq3Ts4="
+      }
+    },
+    "tgfetch-bot": {
+      "version": "0.1.0-unstable-2026-12-18",
+      "src": {
+        "fetcher": "gitea",
+        "domain": "git.418.cat",
+        "owner": "DiftLab",
+        "repo": "tgfetch_bot",
+        "rev": "4ed37a49bbdf60ede664443a80f7ac2afc76ad59",
+        "hash": "sha256-TGkzd+kl4/Ymx3G90C3YjLIE20FoxUq7sbiTLU0HJIk="
+      },
+      "hashes": {
+        "vendorHash": "sha256-evFGwCPbx9ZlQVDydkT7MMOrhyxOSKihvk3O7A5E7vk="
       }
     },
     "wayland-mcp": {

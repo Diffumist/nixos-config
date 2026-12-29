@@ -67,7 +67,7 @@ in
 
   systemd.tmpfiles.rules = [
     "d ${storageDir} 2770 openlist openlist -"
-    "d ${storageDir}/files 0700 openlist openlist -"
+    "d ${storageDir}/files 2770 openlist openlist -"
   ];
 
   systemd.services.openlist = {

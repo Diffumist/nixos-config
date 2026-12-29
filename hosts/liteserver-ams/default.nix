@@ -1,11 +1,15 @@
+{ pkgs, ... }:
 {
   imports = [
     ./services/http418-cat.nix
     ./services/immich.nix
     ./services/kikoto.nix
     ./services/openlist.nix
+    ./services/tgfetch-bot.nix
     ./services/transmission.nix
   ];
+
+  environment.systemPackages = [ pkgs.unrar ];
 
   my.hardware.ephemeralBtrfs = {
     device = "/dev/vda";
