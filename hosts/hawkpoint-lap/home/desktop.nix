@@ -89,7 +89,7 @@
       binds = {
         "Mod+Shift+Slash".show-hotkey-overlay = [ ];
         "Mod+Return".spawn = "ghostty";
-        "Mod+Print" = {
+        "Print" = {
           _props.repeat = false;
           spawn = [
             "noctalia"
@@ -205,6 +205,65 @@
         "Mod+W".toggle-column-tabbed-display = [ ];
 
         "Mod+Shift+E".quit = [ ];
+
+        "XF86AudioMute" = {
+          _props = {
+            allow-when-locked = true;
+            repeat = false;
+          };
+          spawn = [
+            "noctalia"
+            "msg"
+            "volume-mute"
+          ];
+        };
+        "XF86AudioLowerVolume" = {
+          _props.allow-when-locked = true;
+          spawn = [
+            "noctalia"
+            "msg"
+            "volume-down"
+          ];
+        };
+        "XF86AudioRaiseVolume" = {
+          _props.allow-when-locked = true;
+          spawn = [
+            "noctalia"
+            "msg"
+            "volume-up"
+          ];
+        };
+        "XF86MonBrightnessDown" = {
+          _props.allow-when-locked = true;
+          spawn = [
+            "noctalia"
+            "msg"
+            "brightness-down"
+          ];
+        };
+        "XF86MonBrightnessUp" = {
+          _props.allow-when-locked = true;
+          spawn = [
+            "noctalia"
+            "msg"
+            "brightness-up"
+          ];
+        };
+        "XF86Launch5" = {
+          _props = {
+            allow-when-locked = true;
+            repeat = false;
+          };
+          spawn = [
+            "noctalia"
+            "msg"
+            "power-cycle"
+          ];
+        };
+        "XF86TouchpadToggle" = {
+          _props.repeat = false;
+          toggle-touchpad = [ ];
+        };
       };
     };
     extraConfig = ''

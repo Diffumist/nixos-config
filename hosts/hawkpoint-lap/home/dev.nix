@@ -309,6 +309,15 @@ in
       settings = {
         user.name = "Diffumist";
         user.email = "git@diffumist.me";
+        sendemail = {
+          smtpserver = "smtppro.zoho.com";
+          smtpserverport = 587;
+          smtpencryption = "tls";
+          smtpuser = "me@diffumist.me";
+          from = "Diffumist <git@diffumist.me>";
+        };
+        credential."smtp://smtppro.zoho.com:587".helper =
+          "!f() { test \"$1\" = get && printf 'password=%s\\n' \"$(rbw get smtppro.zoho.com)\"; }; f";
       };
       signing = {
         signByDefault = true;
