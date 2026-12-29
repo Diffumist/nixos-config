@@ -58,17 +58,20 @@ in
     # peer.nix skips filters when dn42.peers is empty, but runtime peers still need them.
     services.bird.config = lib.mkIf (dn42.peers == { }) (lib.mkAfter dn42.peerBird.filters);
 
-    my.systemd.harden = [ "autopeer-agent" ];
-    # Looking-glass ping drops privileges via capset/setuid (denied by @privileged).
+    my.systemd.harden = [
+      "autopeer-agent"
+      "autopeer-lg"
+    ];
     systemd.services.autopeer-agent = {
       after = [ "ranet-ready.service" ];
       wants = [ "ranet-ready.service" ];
-      serviceConfig.SystemCallFilter = [
-        "@system-service"
-        "~@clock @cpu-emulation @debug @module @mount @obsolete @privileged @raw-io @reboot @swap"
-        "capset setuid"
-      ];
     };
+    # Looking-glass ping drops privileges via capset/setuid (denied by @privileged).
+    systemd.services.autopeer-lg.serviceConfig.SystemCallFilter = [
+      "@system-service"
+      "~@clock @cpu-emulation @debug @module @mount @obsolete @privileged @raw-io @reboot @swap"
+      "capset setuid"
+    ];
 
     networking.firewall.extraInputRules = ''
       ip6 saddr ${frontend} tcp dport ${toString port} accept
