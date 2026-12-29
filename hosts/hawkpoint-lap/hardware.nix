@@ -5,9 +5,11 @@
 }:
 {
   boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
-  boot.extraModulePackages = [ config.boot.kernelPackages.acpi_call ];
-  boot.kernelModules = [ "acpi_call" ];
-  environment.systemPackages = [ pkgs.wujie14x-cc ];
+  boot.extraModulePackages = [
+    (pkgs.uniwill-laptop-wujie14x.override {
+      inherit (config.boot) kernelPackages;
+    })
+  ];
 
   hardware = {
     bluetooth.enable = true;
@@ -61,6 +63,8 @@
   services.udev.extraRules = ''
     # Disable wakeup for 2.4G mouse receiver
     ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="2023", ATTR{idProduct}=="f013", TEST=="power/wakeup", ATTR{power/wakeup}="disabled"
+    # Set default battery charge threshold once uniwill-laptop binds on boot
+    ACTION=="bind", SUBSYSTEM=="platform", DRIVER=="uniwill", RUN+="${pkgs.runtimeShell} -c 'echo 90 > /sys/class/power_supply/BAT0/charge_control_end_threshold'"
   '';
 
   services.udev.packages = [ pkgs.yubikey-personalization ];

@@ -1,0 +1,256 @@
+From: diffumist <diffumist@local>
+Subject: [PATCH 3/3] platform/x86: uniwill: Add platform_profile (25W/45W/65W) for WUJIE14XA
+
+Expose EC 0x0751 TDP mode control (25W=low-power, 45W=balanced,
+65W=performance) via the standard Linux platform_profile interface,
+with suspend/resume restoration and Fn+X change notification.
+
+--- a/drivers/platform/x86/uniwill/uniwill-acpi.c
++++ b/drivers/platform/x86/uniwill/uniwill-acpi.c
+@@ -39,6 +39,7 @@
+ #include <linux/mutex.h>
+ #include <linux/notifier.h>
+ #include <linux/platform_device.h>
++#include <linux/platform_profile.h>
+ #include <linux/pm.h>
+ #include <linux/printk.h>
+ #include <linux/regmap.h>
+@@ -186,6 +187,10 @@
+ #define FAN_MODE_HIGH			BIT(5)
+ #define FAN_MODE_BOOST			BIT(6)
+ #define FAN_MODE_USER			BIT(7)
++#define TDP_MODE_MASK			(FAN_MODE_USER | FAN_MODE_HIGH | FAN_MODE_TURBO)
++#define TDP_MODE_LOW_POWER		(FAN_MODE_USER | FAN_MODE_HIGH)
++#define TDP_MODE_BALANCED		0x00
++#define TDP_MODE_PERFORMANCE		FAN_MODE_TURBO
+ 
+ #define EC_ADDR_PWM_1			0x075B
+ 
+@@ -375,6 +380,7 @@
+ #define UNIWILL_FEATURE_AC_AUTO_BOOT		BIT(13)
+ #define UNIWILL_FEATURE_USB_POWERSHARE		BIT(14)
+ #define UNIWILL_FEATURE_CHARGE_LIMIT_QUIRK	BIT(15)
++#define UNIWILL_FEATURE_PLATFORM_PROFILE	BIT(16)
+ 
+ enum usb_c_power_priority_options {
+ 	USB_C_POWER_PRIORITY_CHARGING = 0,
+@@ -428,6 +434,8 @@
+ 	struct notifier_block nb;
+ 	struct mutex usb_c_power_priority_lock; /* Protects dependent bit write and state safe */
+ 	enum usb_c_power_priority_options last_usb_c_power_priority_option;
++	struct device *ppdev;
++	enum platform_profile_option last_platform_profile;
+ };
+ 
+ struct uniwill_battery_entry {
+@@ -615,6 +623,7 @@
+ 	case EC_ADDR_LIGHTBAR_AC_GREEN:
+ 	case EC_ADDR_LIGHTBAR_AC_BLUE:
+ 	case EC_ADDR_BIOS_OEM:
++	case EC_ADDR_MANUAL_FAN_CTRL:
+ 	case EC_ADDR_TRIGGER:
+ 	case EC_ADDR_RGB_RED:
+ 	case EC_ADDR_RGB_GREEN:
+@@ -658,6 +667,7 @@
+ 	case EC_ADDR_LIGHTBAR_AC_GREEN:
+ 	case EC_ADDR_LIGHTBAR_AC_BLUE:
+ 	case EC_ADDR_BIOS_OEM:
++	case EC_ADDR_MANUAL_FAN_CTRL:
+ 	case EC_ADDR_PWM_1:
+ 	case EC_ADDR_PWM_2:
+ 	case EC_ADDR_SUPPORT_1:
+@@ -699,6 +709,7 @@
+ 	case EC_ADDR_SECOND_FAN_RPM_2:
+ 	case EC_ADDR_BAT_ALERT:
+ 	case EC_ADDR_BIOS_OEM:
++	case EC_ADDR_MANUAL_FAN_CTRL:
+ 	case EC_ADDR_PWM_1:
+ 	case EC_ADDR_PWM_2:
+ 	case EC_ADDR_SUPPORT_1:
+@@ -2298,6 +2309,95 @@
+ 	return devm_battery_hook_register(data->dev, &data->hook);
+ }
+ 
++static int uniwill_read_platform_profile(struct uniwill_data *data,
++					 enum platform_profile_option *profile)
++{
++	unsigned int value;
++	int ret;
++
++	ret = regmap_read(data->regmap, EC_ADDR_MANUAL_FAN_CTRL, &value);
++	if (ret < 0)
++		return ret;
++
++	switch (value & TDP_MODE_MASK) {
++	case TDP_MODE_LOW_POWER:
++		*profile = PLATFORM_PROFILE_LOW_POWER;
++		return 0;
++	case TDP_MODE_BALANCED:
++		*profile = PLATFORM_PROFILE_BALANCED;
++		return 0;
++	case TDP_MODE_PERFORMANCE:
++		*profile = PLATFORM_PROFILE_PERFORMANCE;
++		return 0;
++	default:
++		return -EINVAL;
++	}
++}
++
++static int uniwill_write_platform_profile(struct uniwill_data *data,
++					  enum platform_profile_option profile)
++{
++	unsigned int value;
++
++	switch (profile) {
++	case PLATFORM_PROFILE_LOW_POWER:
++		value = TDP_MODE_LOW_POWER;
++		break;
++	case PLATFORM_PROFILE_BALANCED:
++		value = TDP_MODE_BALANCED;
++		break;
++	case PLATFORM_PROFILE_PERFORMANCE:
++		value = TDP_MODE_PERFORMANCE;
++		break;
++	default:
++		return -EOPNOTSUPP;
++	}
++
++	return regmap_update_bits(data->regmap, EC_ADDR_MANUAL_FAN_CTRL, TDP_MODE_MASK, value);
++}
++
++static int uniwill_platform_profile_probe(void *drvdata, unsigned long *choices)
++{
++	set_bit(PLATFORM_PROFILE_LOW_POWER, choices);
++	set_bit(PLATFORM_PROFILE_BALANCED, choices);
++	set_bit(PLATFORM_PROFILE_PERFORMANCE, choices);
++
++	return 0;
++}
++
++static int uniwill_platform_profile_get(struct device *dev,
++					enum platform_profile_option *profile)
++{
++	struct uniwill_data *data = dev_get_drvdata(dev);
++
++	return uniwill_read_platform_profile(data, profile);
++}
++
++static int uniwill_platform_profile_set(struct device *dev,
++					enum platform_profile_option profile)
++{
++	struct uniwill_data *data = dev_get_drvdata(dev);
++
++	return uniwill_write_platform_profile(data, profile);
++}
++
++static const struct platform_profile_ops uniwill_platform_profile_ops = {
++	.probe = uniwill_platform_profile_probe,
++	.profile_get = uniwill_platform_profile_get,
++	.profile_set = uniwill_platform_profile_set,
++};
++
++static int uniwill_platform_profile_init(struct uniwill_data *data)
++{
++	if (!uniwill_device_supports(data, UNIWILL_FEATURE_PLATFORM_PROFILE))
++		return 0;
++
++	data->ppdev = devm_platform_profile_register(data->dev, DRIVER_NAME, data,
++						     &uniwill_platform_profile_ops);
++
++	return PTR_ERR_OR_ZERO(data->ppdev);
++}
++
+ static int uniwill_notifier_call(struct notifier_block *nb, unsigned long action, void *dummy)
+ {
+ 	struct uniwill_data *data = container_of(nb, struct uniwill_data, nb);
+@@ -2337,6 +2437,15 @@
+ 		}
+ 
+ 		return NOTIFY_OK;
++	case UNIWILL_OSD_PERFORMANCE_MODE_TOGGLE:
++		if (uniwill_device_supports(data, UNIWILL_FEATURE_PLATFORM_PROFILE))
++			platform_profile_notify(data->ppdev);
++
++		mutex_lock(&data->input_lock);
++		sparse_keymap_report_event(data->input_device, action, 1, true);
++		mutex_unlock(&data->input_lock);
++
++		return NOTIFY_OK;
+ 	case UNIWILL_OSD_FN_LOCK:
+ 		if (!uniwill_device_supports(data, UNIWILL_FEATURE_FN_LOCK))
+ 			return NOTIFY_DONE;
+@@ -2505,6 +2614,10 @@
+ 	if (ret < 0)
+ 		return ret;
+ 
++	ret = uniwill_platform_profile_init(data);
++	if (ret < 0)
++		return ret;
++
+ 	return uniwill_input_init(data);
+ }
+ 
+@@ -2610,6 +2723,14 @@
+ 				 CTGP_DB_DB_ENABLE | CTGP_DB_CTGP_ENABLE);
+ }
+ 
++static int uniwill_suspend_platform_profile(struct uniwill_data *data)
++{
++	if (!uniwill_device_supports(data, UNIWILL_FEATURE_PLATFORM_PROFILE))
++		return 0;
++
++	return uniwill_read_platform_profile(data, &data->last_platform_profile);
++}
++
+ static int uniwill_suspend(struct device *dev)
+ {
+ 	struct uniwill_data *data = dev_get_drvdata(dev);
+@@ -2643,6 +2764,10 @@
+ 	if (ret < 0)
+ 		return ret;
+ 
++	ret = uniwill_suspend_platform_profile(data);
++	if (ret < 0)
++		return ret;
++
+ 	regcache_cache_only(data->regmap, true);
+ 	regcache_mark_dirty(data->regmap);
+ 
+@@ -2728,6 +2853,14 @@
+ 	return usb_c_power_priority_restore(data);
+ }
+ 
++static int uniwill_resume_platform_profile(struct uniwill_data *data)
++{
++	if (!uniwill_device_supports(data, UNIWILL_FEATURE_PLATFORM_PROFILE))
++		return 0;
++
++	return uniwill_write_platform_profile(data, data->last_platform_profile);
++}
++
+ static int uniwill_resume(struct device *dev)
+ {
+ 	struct uniwill_data *data = dev_get_drvdata(dev);
+@@ -2767,7 +2900,11 @@
+ 	if (ret < 0)
+ 		return ret;
+ 
+-	return uniwill_resume_usb_c_power_priority(data);
++	ret = uniwill_resume_usb_c_power_priority(data);
++	if (ret < 0)
++		return ret;
++
++	return uniwill_resume_platform_profile(data);
+ }
+ 
+ static DEFINE_SIMPLE_DEV_PM_OPS(uniwill_pm_ops, uniwill_suspend, uniwill_resume);
+@@ -3154,7 +3291,8 @@
+ 		    UNIWILL_FEATURE_SECONDARY_FAN |
+ 		    UNIWILL_FEATURE_KEYBOARD_BACKLIGHT |
+ 		    UNIWILL_FEATURE_AC_AUTO_BOOT |
+-		    UNIWILL_FEATURE_USB_POWERSHARE,
++		    UNIWILL_FEATURE_USB_POWERSHARE |
++		    UNIWILL_FEATURE_PLATFORM_PROFILE,
+ 	.kbd_led_single_color = true,
+ 	.kbd_led_max_brightness = 2,
+ };

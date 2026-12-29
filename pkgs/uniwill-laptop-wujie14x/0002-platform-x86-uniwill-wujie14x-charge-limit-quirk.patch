@@ -1,0 +1,186 @@
+From: diffumist <diffumist@local>
+Subject: [PATCH 2/3] platform/x86: uniwill: Add MECHREVO WUJIE14XA charge limit gate quirk
+
+Switch MECHREVO WUJIE14XA to percentage charge_control_end_threshold and
+add a quirk that pulses EC register 0x07C3=0x04 only when the EC charge
+limit gate (0x0742 bit 2) is inactive.
+
+--- a/drivers/platform/x86/uniwill/uniwill-acpi.c
++++ b/drivers/platform/x86/uniwill/uniwill-acpi.c
+@@ -148,6 +148,7 @@
+ #define FAN_ABNORMAL			BIT(5)
+ 
+ #define EC_ADDR_SUPPORT_5		0x0742
++#define CHARGE_LIMIT_ENABLED		BIT(2)
+ #define FAN_TURBO_SUPPORTED		BIT(4)
+ #define FAN_SUPPORT			BIT(5)
+ 
+@@ -296,6 +297,9 @@
+ #define CHARGE_CTRL_MASK		GENMASK(6, 0)
+ #define CHARGE_CTRL_REACHED		BIT(7)
+ 
++#define EC_ADDR_CHARGE_STATE_1		0x07C3
++#define CHARGE_STATE_TRIGGER		0x04
++
+ #define EC_ADDR_UNIVERSAL_FAN_CTRL	0x07C5
+ #define SPLIT_TABLES			BIT(7)
+ 
+@@ -370,6 +374,7 @@
+ #define UNIWILL_FEATURE_KEYBOARD_BACKLIGHT	BIT(12)
+ #define UNIWILL_FEATURE_AC_AUTO_BOOT		BIT(13)
+ #define UNIWILL_FEATURE_USB_POWERSHARE		BIT(14)
++#define UNIWILL_FEATURE_CHARGE_LIMIT_QUIRK	BIT(15)
+ 
+ enum usb_c_power_priority_options {
+ 	USB_C_POWER_PRIORITY_CHARGING = 0,
+@@ -390,7 +395,11 @@
+ 			struct mutex charge_type_lock;
+ 			enum power_supply_charge_type last_charge_type;
+ 		};
+-		unsigned int last_charge_ctrl;
++		struct {
++			/* Protects charge limit writes and EC gate trigger pulse */
++			struct mutex charge_limit_lock;
++			unsigned int last_charge_ctrl;
++		};
+ 	};
+ 	bool last_fn_lock_state;
+ 	bool last_super_key_enable_state;
+@@ -614,6 +623,7 @@
+ 	case EC_ADDR_KBD_STATUS:
+ 	case EC_ADDR_OEM_4:
+ 	case EC_ADDR_CHARGE_CTRL:
++	case EC_ADDR_CHARGE_STATE_1:
+ 	case EC_ADDR_LIGHTBAR_BAT_CTRL:
+ 	case EC_ADDR_LIGHTBAR_BAT_RED:
+ 	case EC_ADDR_LIGHTBAR_BAT_GREEN:
+@@ -642,6 +652,7 @@
+ 	case EC_ADDR_OEM_9:
+ 	case EC_ADDR_PROJECT_ID:
+ 	case EC_ADDR_AP_OEM:
++	case EC_ADDR_SUPPORT_5:
+ 	case EC_ADDR_LIGHTBAR_AC_CTRL:
+ 	case EC_ADDR_LIGHTBAR_AC_RED:
+ 	case EC_ADDR_LIGHTBAR_AC_GREEN:
+@@ -660,6 +671,7 @@
+ 	case EC_ADDR_KBD_STATUS:
+ 	case EC_ADDR_OEM_4:
+ 	case EC_ADDR_CHARGE_CTRL:
++	case EC_ADDR_CHARGE_STATE_1:
+ 	case EC_ADDR_LIGHTBAR_BAT_CTRL:
+ 	case EC_ADDR_LIGHTBAR_BAT_RED:
+ 	case EC_ADDR_LIGHTBAR_BAT_GREEN:
+@@ -695,7 +707,9 @@
+ 	case EC_ADDR_SWITCH_STATUS:
+ 	case EC_ADDR_KBD_STATUS:
+ 	case EC_ADDR_OEM_4:
++	case EC_ADDR_SUPPORT_5:
+ 	case EC_ADDR_CHARGE_CTRL:
++	case EC_ADDR_CHARGE_STATE_1:
+ 	case EC_ADDR_USB_C_POWER_PRIORITY:
+ 		return true;
+ 	default:
+@@ -2051,6 +2065,60 @@
+ 	return uniwill_write_charge_type(data, data->last_charge_type);
+ }
+ 
++static int uniwill_write_charge_limit(struct uniwill_data *data, unsigned int limit)
++{
++	unsigned int gate, saved_state;
++	int ret, restore_ret, i;
++
++	guard(mutex)(&data->charge_limit_lock);
++
++	ret = regmap_update_bits(data->regmap, EC_ADDR_CHARGE_CTRL, CHARGE_CTRL_MASK, limit);
++	if (ret < 0)
++		return ret;
++
++	if (!uniwill_device_supports(data, UNIWILL_FEATURE_CHARGE_LIMIT_QUIRK))
++		return 0;
++
++	ret = regmap_read(data->regmap, EC_ADDR_SUPPORT_5, &gate);
++	if (ret < 0)
++		return ret;
++
++	if (gate & CHARGE_LIMIT_ENABLED)
++		return 0;
++
++	/*
++	 * Stock MECHREVO EC initializes the stored limit to an invalid value,
++	 * leaving limit_enabled (0x0742 bit2) cleared. Briefly pulsing 0x07C3=4
++	 * lets the EC's 1 Hz loop latch the live limit from 0x07B9.
++	 */
++	ret = regmap_read(data->regmap, EC_ADDR_CHARGE_STATE_1, &saved_state);
++	if (ret < 0)
++		return ret;
++
++	ret = regmap_write(data->regmap, EC_ADDR_CHARGE_STATE_1, CHARGE_STATE_TRIGGER);
++	if (ret < 0)
++		return ret;
++
++	for (i = 0; i < 10; i++) {
++		msleep(200);
++		ret = regmap_read(data->regmap, EC_ADDR_SUPPORT_5, &gate);
++		if (ret < 0 || (gate & CHARGE_LIMIT_ENABLED))
++			break;
++	}
++
++	restore_ret = regmap_write(data->regmap, EC_ADDR_CHARGE_STATE_1, saved_state);
++	if (restore_ret < 0)
++		return restore_ret;
++
++	if (ret < 0)
++		return ret;
++
++	if (!(gate & CHARGE_LIMIT_ENABLED))
++		return -EIO;
++
++	return 0;
++}
++
+ static int uniwill_set_property(struct power_supply *psy, const struct power_supply_ext *ext,
+ 				void *drvdata, enum power_supply_property psp,
+ 				const union power_supply_propval *val)
+@@ -2073,8 +2141,7 @@
+ 		if (val->intval < 0 || val->intval > 100)
+ 			return -EINVAL;
+ 
+-		return regmap_update_bits(data->regmap, EC_ADDR_CHARGE_CTRL, CHARGE_CTRL_MASK,
+-					  max(val->intval, 1));
++		return uniwill_write_charge_limit(data, max(val->intval, 1));
+ 	default:
+ 		return -EINVAL;
+ 	}
+@@ -2183,6 +2250,10 @@
+ 	int ret;
+ 
+ 	if (uniwill_device_supports(data, UNIWILL_FEATURE_BATTERY_CHARGE_LIMIT)) {
++		ret = devm_mutex_init(data->dev, &data->charge_limit_lock);
++		if (ret < 0)
++			return ret;
++
+ 		ret = regmap_read(data->regmap, EC_ADDR_CHARGE_CTRL, &value);
+ 		if (ret < 0)
+ 			return ret;
+@@ -2608,8 +2679,9 @@
+ 		return uniwill_restore_charge_type(data);
+ 
+ 	if (uniwill_device_supports(data, UNIWILL_FEATURE_BATTERY_CHARGE_LIMIT))
+-		return regmap_update_bits(data->regmap, EC_ADDR_CHARGE_CTRL, CHARGE_CTRL_MASK,
+-					  data->last_charge_ctrl);
++		return uniwill_write_charge_limit(data,
++			uniwill_sanitize_battery_threshold(FIELD_GET(CHARGE_CTRL_MASK,
++								     data->last_charge_ctrl)));
+ 
+ 	return 0;
+ }
+@@ -3075,7 +3147,8 @@
+ static struct uniwill_device_descriptor mechrevo_wujie14x_descriptor __initdata = {
+ 	.features = UNIWILL_FEATURE_FN_LOCK |
+ 		    UNIWILL_FEATURE_TOUCHPAD_TOGGLE |
+-		    UNIWILL_FEATURE_BATTERY_CHARGE_MODES |
++		    UNIWILL_FEATURE_BATTERY_CHARGE_LIMIT |
++		    UNIWILL_FEATURE_CHARGE_LIMIT_QUIRK |
+ 		    UNIWILL_FEATURE_CPU_TEMP |
+ 		    UNIWILL_FEATURE_PRIMARY_FAN |
+ 		    UNIWILL_FEATURE_SECONDARY_FAN |
