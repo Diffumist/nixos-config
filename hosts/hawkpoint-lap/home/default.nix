@@ -29,6 +29,7 @@
   };
   programs = {
     home-manager.enable = true;
+    nix-search-tv.enable = true;
     aria2 = {
       enable = true;
       settings = {
@@ -66,6 +67,7 @@
   };
   home.packages = with pkgs; [
     fff
+    rbw
     mosh
     weavon
     sing-box
@@ -75,7 +77,7 @@
     bubblewrap
     attic-client
     android-tools
-    nix-search-tv
+    (pkgs.writeShellScriptBin "ns" (builtins.readFile "${pkgs.nix-search-tv.src}/nixpkgs.sh"))
     (pkgs.writeShellApplication {
       name = "niri-single-monitor";
       runtimeInputs = [ config.wayland.windowManager.niri.package ];

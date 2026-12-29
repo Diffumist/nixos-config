@@ -31,6 +31,13 @@ in
         providers = [ "sops-host" ];
         neededForUsers = true;
       };
+      github_access_token = {
+        description = "GitHub access token snippet for nix.conf";
+        providers = [ "sops-host" ];
+        owner = "root";
+        group = "wheel";
+        mode = "0440";
+      };
       sshosts = {
         description = "Personal SSH hosts config";
         key = "data";
@@ -59,6 +66,9 @@ in
       "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
       "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
     ];
+    extraOptions = ''
+      !include ${config.secretspec.secrets.github_access_token.path}
+    '';
   };
   networking = {
     nftables.enable = true;
