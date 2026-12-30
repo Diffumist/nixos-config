@@ -165,22 +165,23 @@ func buildEntry(name string, spec packageSpec) (Entry, error) {
 		}, nil
 
 	case "github-binary":
-		if spec.Asset != "" && len(spec.Assets) > 0 {
-			return Entry{}, errors.New("specify either asset or assets, not both")
-		}
-		if spec.Asset != "" {
-			return Entry{
-				Name:    name,
-				Handler: githubBinaryRelease(owner, repo, tagPrefix, spec.Prerelease, spec.Asset),
+		return buildBinaryEntry(name, tagPrefix, spec, func() (github.Release, error) {
+			return fetchGitHubRelease(owner, repo, spec.Prerelease)
+		})
+
+	case "github-tag-binary":
+		return buildBinaryEntry(name, tagPrefix, spec, func() (github.Release, error) {
+			tag, _, err := github.LatestSemverTag(owner, repo, tagPrefix)
+			if err != nil {
+				return github.Release{}, err
+			}
+			return github.Release{
+				Owner:   owner,
+				Repo:    repo,
+				Tag:     tag,
+				HTMLURL: fmt.Sprintf("https://github.com/%s/%s/releases/tag/%s", owner, repo, tag),
 			}, nil
-		}
-		if len(spec.Assets) > 0 {
-			return Entry{
-				Name:    name,
-				Handler: githubMultiArchRelease(owner, repo, tagPrefix, spec.Prerelease, spec.Assets),
-			}, nil
-		}
-		return Entry{}, errors.New("github-binary requires asset or assets")
+		})
 
 	default:
 		return Entry{}, fmt.Errorf("unknown source %q", spec.Source)
@@ -545,42 +546,51 @@ func extractVersion(release github.Release, tagPrefix string) (string, error) {
 	return release.StripTag(tagPrefix)
 }
 
-func githubBinaryRelease(owner, repo, tagPrefix string, includePrerelease bool, assetTmpl string) Handler {
-	return func(ctx *Context) (Outcome, error) {
-		release, err := fetchGitHubRelease(owner, repo, includePrerelease)
-		if err != nil {
-			return Outcome{}, err
-		}
-		version, err := extractVersion(release, tagPrefix)
-		if err != nil {
-			return Outcome{}, err
-		}
-		if out, done := ctx.checkVersion(version, release.HTMLURL); done {
-			return out, nil
-		}
-		asset, err := release.ResolveAsset(renderAssetTemplate(assetTmpl, version))
-		if err != nil {
-			return Outcome{}, err
-		}
-		hash, err := ctx.prefetchAsset(asset)
-		if err != nil {
-			return Outcome{}, err
-		}
-		candidate := pin.Pin{
-			Version: version,
-			Src: &pin.Source{
-				Fetcher: "url",
-				URL:     asset.URL,
-				Hash:    hash,
-			},
-		}
-		return ctx.updatePinOutcome(candidate, release.HTMLURL), nil
+func buildBinaryEntry(name, tagPrefix string, spec packageSpec, resolve func() (github.Release, error)) (Entry, error) {
+	if spec.Asset != "" && len(spec.Assets) > 0 {
+		return Entry{}, errors.New("specify either asset or assets, not both")
 	}
+	if spec.Asset == "" && len(spec.Assets) == 0 {
+		return Entry{}, fmt.Errorf("%s requires asset or assets", spec.Source)
+	}
+	return Entry{
+		Name:    name,
+		Handler: githubBinaryHandler(tagPrefix, resolve, spec.Asset, spec.Assets, spec.ExtraAssets),
+	}, nil
 }
 
-func githubMultiArchRelease(owner, repo, tagPrefix string, includePrerelease bool, assetTmpls map[string]string) Handler {
+func resolveExtraAssets(ctx *Context, release *github.Release, version string, extraAssets map[string]string) (map[string]pin.Source, error) {
+	if len(extraAssets) == 0 {
+		return nil, nil
+	}
+	extra := make(map[string]pin.Source, len(extraAssets))
+	for key, tmpl := range extraAssets {
+		asset, err := release.ResolveAsset(renderAssetTemplate(tmpl, version))
+		if err != nil {
+			return nil, err
+		}
+		assetHash, err := ctx.prefetchAsset(asset)
+		if err != nil {
+			return nil, err
+		}
+		extra[key] = pin.Source{
+			Fetcher: "url",
+			URL:     asset.URL,
+			Hash:    assetHash,
+		}
+	}
+	return extra, nil
+}
+
+func githubBinaryHandler(
+	tagPrefix string,
+	resolve func() (github.Release, error),
+	assetTmpl string,
+	assetTmpls map[string]string,
+	extraAssets map[string]string,
+) Handler {
 	return func(ctx *Context) (Outcome, error) {
-		release, err := fetchGitHubRelease(owner, repo, includePrerelease)
+		release, err := resolve()
 		if err != nil {
 			return Outcome{}, err
 		}
@@ -591,9 +601,9 @@ func githubMultiArchRelease(owner, repo, tagPrefix string, includePrerelease boo
 		if out, done := ctx.checkVersion(version, release.HTMLURL); done {
 			return out, nil
 		}
-		sources := make(map[string]pin.Source, len(assetTmpls))
-		for arch, tmpl := range assetTmpls {
-			asset, err := release.ResolveAsset(renderAssetTemplate(tmpl, version))
+		candidate := pin.Pin{Version: version}
+		if assetTmpl != "" {
+			asset, err := release.ResolveAsset(renderAssetTemplate(assetTmpl, version))
 			if err != nil {
 				return Outcome{}, err
 			}
@@ -601,16 +611,35 @@ func githubMultiArchRelease(owner, repo, tagPrefix string, includePrerelease boo
 			if err != nil {
 				return Outcome{}, err
 			}
-			sources[arch] = pin.Source{
+			candidate.Src = &pin.Source{
 				Fetcher: "url",
 				URL:     asset.URL,
 				Hash:    hash,
 			}
+		} else {
+			sources := make(map[string]pin.Source, len(assetTmpls))
+			for arch, tmpl := range assetTmpls {
+				asset, err := release.ResolveAsset(renderAssetTemplate(tmpl, version))
+				if err != nil {
+					return Outcome{}, err
+				}
+				hash, err := ctx.prefetchAsset(asset)
+				if err != nil {
+					return Outcome{}, err
+				}
+				sources[arch] = pin.Source{
+					Fetcher: "url",
+					URL:     asset.URL,
+					Hash:    hash,
+				}
+			}
+			candidate.Sources = sources
 		}
-		candidate := pin.Pin{
-			Version: version,
-			Sources: sources,
+		extra, err := resolveExtraAssets(ctx, &release, version, extraAssets)
+		if err != nil {
+			return Outcome{}, err
 		}
+		candidate.Extra = extra
 		return ctx.updatePinOutcome(candidate, release.HTMLURL), nil
 	}
 }
@@ -643,24 +672,11 @@ func githubSource(
 				Hash:    hash,
 			},
 		}
-		if len(extraAssets) > 0 {
-			candidate.Extra = make(map[string]pin.Source, len(extraAssets))
-			for key, tmpl := range extraAssets {
-				asset, err := release.ResolveAsset(renderAssetTemplate(tmpl, version))
-				if err != nil {
-					return Outcome{}, err
-				}
-				assetHash, err := ctx.prefetchAsset(asset)
-				if err != nil {
-					return Outcome{}, err
-				}
-				candidate.Extra[key] = pin.Source{
-					Fetcher: "url",
-					URL:     asset.URL,
-					Hash:    assetHash,
-				}
-			}
+		extra, err := resolveExtraAssets(ctx, release, version, extraAssets)
+		if err != nil {
+			return Outcome{}, err
 		}
+		candidate.Extra = extra
 		if err := ctx.resolveFODs(&candidate, fods); err != nil {
 			return Outcome{}, err
 		}

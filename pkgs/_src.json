@@ -23,16 +23,16 @@
       }
     },
     "cargo-ftp": {
-      "version": "1.4.1",
+      "version": "1.4.2",
       "src": {
         "fetcher": "github",
         "owner": "hyprlab",
         "repo": "cargo",
-        "tag": "v1.4.1",
-        "hash": "sha256-2aHyCXXaAL7uJrMJ7Zs8McnNuxfjvxvX/5K014laqso="
+        "tag": "v1.4.2",
+        "hash": "sha256-tQFFWCLGLy+PXOtwAD5jmWb+IGB+DwGBFaxB8rCJfGA="
       },
       "hashes": {
-        "cargoHash": "sha256-Chla0c7n1f7Lvd0ugfGky0ndj0pjLwPnyR6WYiqE77c="
+        "cargoHash": "sha256-FiZQ3St5XznGkUyBqbbeqP16y3hVNv1w5xuVxY+cFhk="
       }
     },
     "concord": {
@@ -51,16 +51,65 @@
       }
     },
     "crychic": {
-      "version": "0.1.0-unstable-2026-12-29",
+      "version": "0.1.0-unstable-2026-12-30",
       "src": {
         "fetcher": "github",
         "owner": "crychic-dev",
         "repo": "crychic",
-        "rev": "771f90211b79b5c85aa08f4720063032f999d476",
-        "hash": "sha256-o7Qz5OnP0zdlfKfoloZEINSIjkQztg2foyIDTT+8NE0="
+        "rev": "ec690ed605e371ab2f796ef83f949e3b21d3b954",
+        "hash": "sha256-pcrBk332Ib6BFyBlmeKR+9qPViYLXjmLZ7CwSbfKSlU="
       },
       "hashes": {
-        "vendorHash": "sha256-k1R2gCCaAVLwC4quP6X+PGoO+y7xI9pHgx18KZKD/q0="
+        "vendorHash": "sha256-76ysh6CNH13UZOkOoQhw05putk0F5Vn8+IUvSCNM7Y4="
+      }
+    },
+    "dn42-page": {
+      "version": "0-unstable-2026-12-30",
+      "src": {
+        "fetcher": "gitea",
+        "domain": "git.418.cat",
+        "owner": "DiftLab",
+        "repo": "dn42-page",
+        "rev": "91b22fc56335e8cb52771e385b17c8838067173c",
+        "hash": "sha256-if+FuT2q64MVq8tvqDJ9ePuZzaW9XvtYx16hWyJpfzs="
+      }
+    },
+    "eta": {
+      "version": "0.6.2",
+      "src": {
+        "fetcher": "url",
+        "url": "https://github.com/0xfe-project/eta/releases/download/v0.6.2/eta-host-linux-x64",
+        "hash": "sha256-xtvQQEGAs0o+oU40cqBpQg5aX8E8Wm/kRHTJ4BBFyEk="
+      },
+      "extra": {
+        "tui": {
+          "fetcher": "url",
+          "url": "https://github.com/0xfe-project/eta/releases/download/v0.6.2/eta-linux-x64.gz",
+          "hash": "sha256-F4QOqCZvXSlYLnrDZBMLgjbf/VVrh5rb8JGBDvlq4vE="
+        }
+      }
+    },
+    "eta-daemon": {
+      "version": "0.6.2",
+      "sources": {
+        "aarch64-linux": {
+          "fetcher": "url",
+          "url": "https://github.com/0xfe-project/eta/releases/download/v0.6.2/eta-daemon-linux-arm64.gz",
+          "hash": "sha256-L8ouWP2XY2hRkM9BDOrhBUNUu00Pxvfu/RswMlR0Tx4="
+        },
+        "x86_64-linux": {
+          "fetcher": "url",
+          "url": "https://github.com/0xfe-project/eta/releases/download/v0.6.2/eta-daemon-linux-x64.gz",
+          "hash": "sha256-OkxQqmQ+iN8c5aQFckkcp8LbSiVntnoqicTGTizFu4k="
+        }
+      }
+    },
+    "eta-desktop": {
+      "version": "0.6.1",
+      "src": {
+        "fetcher": "url",
+        "url": "https://github.com/0xfe-project/eta/releases/download/desktop-v0.6.1/eta-desktop-linux-x64.tar.gz",
+        "hash": "sha256-NlDNjiTkjgDvxuXiMKElUeknzuZbwyBqPqwpqln7hG8="
       }
     },
     "grok2api": {
@@ -75,6 +124,20 @@
       "hashes": {
         "pnpmDeps": "sha256-Y0op7RQelWlup5hdaR7BQLiSbnA1tLNUcYDfx0SqdPw=",
         "vendorHash": "sha256-Q5ajtqSpwA0boYFSuP6k/7grwZOFnXl4yOmIy2nGcjA="
+      }
+    },
+    "homepage": {
+      "version": "0-unstable-2026-12-30",
+      "src": {
+        "fetcher": "gitea",
+        "domain": "git.418.cat",
+        "owner": "DiftLab",
+        "repo": "homepage",
+        "rev": "12f6e56cc540027a6e42df633aba8478a1a5acfc",
+        "hash": "sha256-/5ux6QdABVNvwzGyD8OFaxSWJdYIoFt/gvhx0aoDHH0="
+      },
+      "hashes": {
+        "npmDeps": "sha256-57KztFsa+Ps35yKlIkYlBt74P9S6p6XHqhKFNoqJHzk="
       }
     },
     "kikoto": {
@@ -92,32 +155,32 @@
       }
     },
     "komari-monitor": {
-      "version": "1.7.1",
+      "version": "Snapshot-2612301141",
       "sources": {
         "aarch64-linux": {
           "fetcher": "url",
-          "url": "https://github.com/komari-monitor/komari/releases/download/1.7.1/komari-linux-arm64",
-          "hash": "sha256-bvKPyl5+5IYaFHD1t12jYBD1bLW4ZZlPzhw3hcx3zFk="
+          "url": "https://github.com/komari-monitor/komari/releases/download/Snapshot-2612301141/komari-linux-arm64",
+          "hash": "sha256-foyR547pMEnZRawgpcwLODqLrfjOLTTxtKUAp+MxszM="
         },
         "x86_64-linux": {
           "fetcher": "url",
-          "url": "https://github.com/komari-monitor/komari/releases/download/1.7.1/komari-linux-amd64",
-          "hash": "sha256-acuhc7CHk+2w11BrECPo5wl9e6VPXzCsYcRz+Rfptm0="
+          "url": "https://github.com/komari-monitor/komari/releases/download/Snapshot-2612301141/komari-linux-amd64",
+          "hash": "sha256-ujQeO8iOzXslcbkgeoGyPTz/tNDyel0u4eAWBfglbPg="
         }
       }
     },
     "magpie": {
-      "version": "0.1.7973",
+      "version": "0.1.8060",
       "sources": {
         "aarch64-linux": {
           "fetcher": "url",
-          "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.7973/magpie-linux-arm64",
-          "hash": "sha256-QUln9U+pzw5UKHCXUe91nV23Z6pxz/8Xsg7FHku3gL8="
+          "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.8060/magpie-linux-arm64",
+          "hash": "sha256-+SIoxLSAZVEUkzHpENONuKpKEguY8pTF1LdJRg4RD58="
         },
         "x86_64-linux": {
           "fetcher": "url",
-          "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.7973/magpie-linux-amd64",
-          "hash": "sha256-7nQB3G3OA/OPBkIZleGRLPxfKUClA8JXEhr8YZQkOIM="
+          "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.8060/magpie-linux-amd64",
+          "hash": "sha256-QHC+34PNGhJQ8kA2Et7dTNU1KGu5fFBAb/VgL8UW4RY="
         }
       }
     },
@@ -278,11 +341,11 @@
       }
     },
     "sshyard": {
-      "version": "1.19.0",
+      "version": "1.20.1",
       "src": {
         "fetcher": "url",
-        "url": "https://github.com/Licoy/sshyard/releases/download/v1.19.0/sshyard-1.19.0-linux-amd64.tar.gz",
-        "hash": "sha256-IiB4Pv67xwEA0iASAbsC/sSt0PP9OfF/529Oto0giIk="
+        "url": "https://github.com/Licoy/sshyard/releases/download/v1.20.1/sshyard-1.20.1-linux-amd64.tar.gz",
+        "hash": "sha256-eck+FYE+urody4Oe2Ddre/b1yYFPWtcLGLJ+twv+Kks="
       }
     },
     "tailremote": {

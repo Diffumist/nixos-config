@@ -351,3 +351,9 @@ resource "cloudflare_pages_project" "blog" {
     }
   }
 }
+
+resource "cloudflare_pages_domain" "blog" {
+  account_id   = local.blog_account_id
+  project_name = cloudflare_pages_project.blog.name
+  name         = "blog.diffumist.me"
+}

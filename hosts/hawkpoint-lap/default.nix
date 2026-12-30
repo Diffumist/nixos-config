@@ -217,6 +217,7 @@ in
   };
   services.gnome.at-spi2-core.enable = true;
   services.gnome.gnome-keyring.enable = false;
+  services.gnome.gcr-ssh-agent.enable = true;
   services.oo7.enable = true;
   # oo7-daemon needs org.gnome.keyring.SystemPrompter on non-Plasma desktops (missing from nixpkgs oo7 module).
   services.dbus.packages = [ pkgs.gcr_3 ];

@@ -7,6 +7,7 @@
   pin,
   pkg-config,
   rustPlatform,
+  shared-mime-info,
   wrapGAppsHook4,
 }:
 
@@ -27,6 +28,10 @@ rustPlatform.buildRustPackage (finalAttrs: {
     gtk4
     libadwaita
   ];
+
+  preCheck = ''
+    export XDG_DATA_DIRS="${shared-mime-info}/share''${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
+  '';
 
   postInstall = ''
     sh tools/install-data.sh "$out"

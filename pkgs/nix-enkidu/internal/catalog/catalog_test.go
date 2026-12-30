@@ -50,3 +50,26 @@ prelease = true
 		t.Fatal("expected error for unknown TOML key")
 	}
 }
+
+func TestParseRegistryAcceptsBinaryExtraAndTagBinary(t *testing.T) {
+	reg, err := catalog.ParseRegistry([]byte(`
+[eta]
+source = "github-binary"
+repo = "0xfe-project/eta"
+asset = "eta-host-linux-x64"
+[eta.extra_assets]
+tui = "eta-linux-x64.gz"
+
+[eta-desktop]
+source = "github-tag-binary"
+repo = "0xfe-project/eta"
+tag_prefix = "desktop-v"
+asset = "eta-desktop-linux-x64.tar.gz"
+`))
+	if err != nil {
+		t.Fatalf("ParseRegistry: %v", err)
+	}
+	if !slices.Equal(reg.Names(), []string{"eta", "eta-desktop"}) {
+		t.Fatalf("got %v", reg.Names())
+	}
+}

@@ -2,6 +2,7 @@
   imports = [
     ./services/autopeer.nix
     ./services/dn42-page.nix
+    ./services/homepage.nix
     ./services/notifications.nix
     ./services/stalwart.nix
   ];

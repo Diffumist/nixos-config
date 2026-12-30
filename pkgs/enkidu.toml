@@ -33,10 +33,23 @@ branch = "canary"
 base_version = "0.1.0"
 fods = ["gomod"]
 
+[dn42-page]
+source = "gitea-branch"
+domain = "git.418.cat"
+repo = "DiftLab/dn42-page"
+branch = "main"
+
 [grok2api]
 source = "github-release"
 repo = "chenyme/grok2api"
 fods = ["pnpm", "gomod"]
+
+[homepage]
+source = "gitea-branch"
+domain = "git.418.cat"
+repo = "DiftLab/homepage"
+branch = "main"
+fods = ["npm"]
 
 [kikoto]
 source = "github-release"

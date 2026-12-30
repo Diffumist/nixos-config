@@ -1,7 +1,7 @@
 {
   cacert,
-  fetchFromGitea,
   lib,
+  pin,
   stdenvNoCC,
   zola,
   networkJson ? null,
@@ -9,15 +9,7 @@
 
 stdenvNoCC.mkDerivation {
   pname = "dn42-page";
-  version = "0-unstable-2026-12-11";
-
-  src = fetchFromGitea {
-    domain = "git.418.cat";
-    owner = "DiftLab";
-    repo = "dn42-page";
-    rev = "b4646f4f7f4460b5e026cd7d0ab972b2cd2893d2";
-    hash = "sha256-+6eTtz+4cj0eN62DzYPoK6P4InXQ/FiGF3N1i+iDQQ4=";
-  };
+  inherit (pin) version src;
 
   nativeBuildInputs = [
     cacert
