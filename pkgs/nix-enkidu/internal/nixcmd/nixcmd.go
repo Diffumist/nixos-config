@@ -105,7 +105,7 @@ let
   pin = enkidu.mkPin pkgs args.candidate;
   pkg = (getPkg args.pkg).override { inherit pin; };
   hashes = builtins.intersectAttrs (args.current.hashes or {}) pin.hashes;
-  dir = d: lib.removePrefix d.src.name (d.sourceRoot or "");
+  dir = d: if (d.sourceRoot or null) == null then "" else lib.removePrefix d.src.name d.sourceRoot;
   hash = src: path: let file = toString src + path;
     in if builtins.pathExists file then builtins.hashFile "sha256" file else null;
   same = path: let h = hash pin.src path; in h != null && h == hash old path;

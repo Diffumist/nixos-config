@@ -40,7 +40,8 @@ Managed via `secretspec` (`secretspec-nix`) backed by SOPS in the sibling repo `
 
 ## Local Packages & Checks
 
-- `nix-enkidu [pkg...]` checks packages declared in `pkgs/enkidu.toml` and exits 3 when updates are available. Use `nix-enkidu --update [--force] [pkg...]` or `nix run .#nix-enkidu -- --update [pkg...]` to write `pkgs/_src.json`.
+- `nix-enkidu [pkg...]` checks packages declared in `pkgs/enkidu.toml` and exits 3 when updates are available. Use `nix-enkidu --update [--force] [pkg...]` or `nix run .#nix-enkidu -- --update [pkg...]` to write `pkgs/_src.json`. Only updates without package arguments remove pins absent from the manifest.
+- For private Forgejo/Gitea branches, set `private = true` on a `gitea-branch` entry and run `nix-enkidu --update <pkg>`. The updater and cold Nix evaluations use Nix's `netrc-file` (`machine <domain> login <user> password <read-token>`). The flake-update workflow accepts the same file contents as the optional `ENKIDU_NETRC` Actions secret.
 - Extra verification beyond building/evaluating touched hosts:
   - DN42 / Bird: parse-check the generated Bird config.
   - `sing-box`: validate decrypted config with `sing-box check`.

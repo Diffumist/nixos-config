@@ -71,7 +71,7 @@ func ParseRefs(body []byte) ([]Ref, error) {
 		if !ok {
 			continue
 		}
-		if !isHexOID(commit) {
+		if !IsHexOID(commit) {
 			return nil, fmt.Errorf("invalid commit OID %q for ref %q", commit, name)
 		}
 		refs = append(refs, Ref{Commit: commit, Name: name})
@@ -79,7 +79,7 @@ func ParseRefs(body []byte) ([]Ref, error) {
 	return refs, nil
 }
 
-func isHexOID(s string) bool {
+func IsHexOID(s string) bool {
 	if len(s) != gitSHA1HexLength {
 		return false
 	}

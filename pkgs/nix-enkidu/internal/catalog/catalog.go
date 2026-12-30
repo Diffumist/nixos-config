@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
+	"net/url"
 	"os"
 	"slices"
 	"strings"
@@ -76,6 +78,7 @@ type packageSpec struct {
 	Source      string            `toml:"source"`
 	Repo        string            `toml:"repo"`
 	Domain      string            `toml:"domain"`
+	Private     bool              `toml:"private"`
 	Branch      string            `toml:"branch"`
 	BaseVersion string            `toml:"base_version"`
 	TagPrefix   *string           `toml:"tag_prefix"`
@@ -122,6 +125,9 @@ func ParseRegistry(raw []byte) (*Registry, error) {
 }
 
 func buildEntry(name string, spec packageSpec) (Entry, error) {
+	if spec.Private && spec.Source != "gitea-branch" {
+		return Entry{}, errors.New("private requires gitea-branch")
+	}
 	tagPrefix := "v"
 	if spec.TagPrefix != nil {
 		tagPrefix = *spec.TagPrefix
@@ -158,6 +164,9 @@ func buildEntry(name string, spec packageSpec) (Entry, error) {
 				return Entry{}, errors.New("gitea-branch requires domain")
 			}
 			src.Fetcher, src.Domain = "gitea", spec.Domain
+			if spec.Private {
+				src.Fetcher = "gitea-private"
+			}
 		}
 		return Entry{
 			Name:    name,
@@ -287,11 +296,11 @@ func (c *Context) checkVersion(latest, noteURL string) (Outcome, bool) {
 	return Outcome{}, false
 }
 
-func (c *Context) checkCommit(latestCommit, versionPrefix, noteURL string) (Outcome, bool) {
-	currentCommit := ""
-	if c.Current != nil {
-		currentCommit = c.Current.Commit()
-		if currentCommit == latestCommit {
+func (c *Context) checkCommit(src pin.Source, versionPrefix, noteURL string) (Outcome, bool) {
+	current := ""
+	if c.Current != nil && c.Current.Src != nil {
+		current = commitLabel(*c.Current.Src)
+		if c.Current.Src.Rev == src.Rev && c.Current.Src.Fetcher == src.Fetcher {
 			_, date, _ := strings.Cut(c.Current.Version, "-unstable-")
 			return c.checkVersion(versionPrefix+date, noteURL)
 		}
@@ -301,7 +310,7 @@ func (c *Context) checkCommit(latestCommit, versionPrefix, noteURL string) (Outc
 			Kind: OutcomeStale,
 			Change: Change{
 				Name:    c.Name,
-				Line:    formatVersionChange(c.Name, shortCommit(currentCommit), shortCommit(latestCommit)),
+				Line:    formatVersionChange(c.Name, current, commitLabel(src)),
 				NoteURL: noteURL,
 			},
 		}, true
@@ -420,6 +429,17 @@ func Run(r *Registry, base Context, pinFile *pin.File, pinsPath string, targets 
 		}
 		pinFile.Packages[res.Name] = res.Outcome.Pin
 		report.Changes = append(report.Changes, res.Outcome.Change)
+	}
+
+	if len(targets) == 0 {
+		for _, name := range slices.Sorted(maps.Keys(pinFile.Packages)) {
+			if _, tracked := r.entries[name]; tracked {
+				continue
+			}
+			line := formatVersionChange(name, pinFile.Packages[name].Version, "∅")
+			delete(pinFile.Packages, name)
+			report.Changes = append(report.Changes, Change{Name: name, Line: line})
+		}
 	}
 
 	if len(report.Changes) > 0 {
@@ -711,31 +731,40 @@ func githubTagSource(owner, repo, tagPrefix string, fods ...FODSpec) Handler {
 
 func branchSource(repo pin.Source, branch, baseVersion string, fods ...FODSpec) Handler {
 	repoURL := fmt.Sprintf("https://%s/%s/%s", cmp.Or(repo.Domain, "github.com"), repo.Owner, repo.Repo)
+	apiURL := fmt.Sprintf("https://%s/api/v1/repos/%s/%s", repo.Domain, repo.Owner, repo.Repo)
+	ref := "refs/heads/" + branch
 	versionPrefix := baseVersion + "-unstable-"
 	return func(ctx *Context) (Outcome, error) {
-		commit, err := githttp.ResolveRef(repoURL, "refs/heads/"+branch)
+		src := repo
+		archiveBase := repoURL
+		var date string
+		var err error
+		switch repo.Fetcher {
+		case "gitea-private":
+			archiveBase = apiURL
+			src.Rev, date, err = fetchGiteaCommit(apiURL, ref, httpx.GetWithNetrc)
+		default:
+			src.Rev, err = githttp.ResolveRef(repoURL, ref)
+		}
 		if err != nil {
 			return Outcome{}, err
 		}
-		commitURL := repoURL + "/commit/" + commit
-		if out, done := ctx.checkCommit(commit, versionPrefix, commitURL); done {
+		commitURL := repoURL + "/commit/" + src.Rev
+		if out, done := ctx.checkCommit(src, versionPrefix, commitURL); done {
 			return out, nil
 		}
 
-		var date string
 		switch repo.Fetcher {
 		case "github":
-			date, err = github.CommitDate(repo.Owner, repo.Repo, commit)
+			date, err = github.CommitDate(repo.Owner, repo.Repo, src.Rev)
 		case "gitea":
-			date, err = fetchGiteaCommitDate(repo.Domain, repo.Owner, repo.Repo, commit)
+			_, date, err = fetchGiteaCommit(apiURL, src.Rev, httpx.Get)
 		}
 		if err != nil {
 			return Outcome{}, err
 		}
 
-		src := repo
-		src.Rev = commit
-		src.Hash, err = ctx.prefetchRev(repoURL, commit)
+		src.Hash, err = ctx.prefetchRev(archiveBase, src.Rev)
 		if err != nil {
 			return Outcome{}, err
 		}
@@ -747,13 +776,13 @@ func branchSource(repo pin.Source, branch, baseVersion string, fods ...FODSpec) 
 	}
 }
 
-func fetchGiteaCommitDate(domain, owner, repo, commit string) (string, error) {
-	url := fmt.Sprintf("https://%s/api/v1/repos/%s/%s/git/commits/%s", domain, owner, repo, commit)
-	body, err := httpx.Get(url)
+func fetchGiteaCommit(apiURL, ref string, get func(string) ([]byte, error)) (string, string, error) {
+	body, err := get(apiURL + "/git/commits/" + url.PathEscape(ref))
 	if err != nil {
-		return "", fmt.Errorf("fetch Gitea commit %s: %w", commit, err)
+		return "", "", fmt.Errorf("fetch Gitea commit %s: %w", ref, err)
 	}
 	var parsed struct {
+		SHA    string `json:"sha"`
 		Commit struct {
 			Committer struct {
 				Date string `json:"date"`
@@ -761,13 +790,16 @@ func fetchGiteaCommitDate(domain, owner, repo, commit string) (string, error) {
 		} `json:"commit"`
 	}
 	if err := json.Unmarshal(body, &parsed); err != nil {
-		return "", fmt.Errorf("parse Gitea commit JSON: %w", err)
+		return "", "", fmt.Errorf("parse Gitea commit JSON: %w", err)
+	}
+	if !githttp.IsHexOID(parsed.SHA) {
+		return "", "", errors.New("invalid Gitea commit SHA")
 	}
 	ts, err := time.Parse(time.RFC3339, parsed.Commit.Committer.Date)
 	if err != nil {
-		return "", fmt.Errorf("parse commit date %q: %w", parsed.Commit.Committer.Date, err)
+		return "", "", fmt.Errorf("parse commit date %q: %w", parsed.Commit.Committer.Date, err)
 	}
-	return ts.UTC().Format("2006-01-02"), nil
+	return parsed.SHA, ts.UTC().Format("2006-01-02"), nil
 }
 
 func formatVersionChange(name, oldVer, newVer string) string {
@@ -781,15 +813,19 @@ func pinVersionLabel(p *pin.Pin) string {
 	if p == nil {
 		return ""
 	}
-	if commit := p.Commit(); commit != "" {
-		return fmt.Sprintf("%s (%s)", p.Version, shortCommit(commit))
+	if p.Commit() != "" {
+		return fmt.Sprintf("%s (%s)", p.Version, commitLabel(*p.Src))
 	}
 	return p.Version
 }
 
-func shortCommit(commit string) string {
+func commitLabel(src pin.Source) string {
+	commit := src.Rev
 	if len(commit) > shortCommitLength {
-		return commit[:shortCommitLength]
+		commit = commit[:shortCommitLength]
+	}
+	if src.Fetcher == "gitea-private" {
+		return commit + " private"
 	}
 	return commit
 }

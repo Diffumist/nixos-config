@@ -38,6 +38,13 @@ in
         group = "wheel";
         mode = "0440";
       };
+      nix_netrc = {
+        description = "HTTP credentials for private Nix sources";
+        providers = [ "sops-host" ];
+        owner = "root";
+        group = "wheel";
+        mode = "0440";
+      };
       sshosts = {
         description = "Personal SSH hosts config";
         key = "data";
@@ -58,6 +65,7 @@ in
       "https://mirrors.ustc.edu.cn/nix-channels/store"
     ];
     settings.builders-use-substitutes = true;
+    settings.netrc-file = config.secretspec.secrets.nix_netrc.path;
     settings.extra-substituters = [
       "https://noctalia.cachix.org"
       "https://nix-community.cachix.org"

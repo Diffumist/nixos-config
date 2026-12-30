@@ -21,6 +21,16 @@ let
           hash
           ;
       }
+    else if spec.fetcher == "gitea-private" then
+      builtins.fetchTree {
+        type = "tarball";
+        url = "https://${spec.domain}/api/v1/repos/${spec.owner}/${spec.repo}/archive/${spec.rev}.tar.gz";
+        narHash = spec.hash;
+      }
+      // {
+        name = "source";
+        inherit (spec) rev;
+      }
     else if spec.fetcher == "url" then
       pkgs.fetchurl {
         inherit (spec) url hash;

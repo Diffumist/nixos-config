@@ -37,6 +37,7 @@ fods = ["gomod"]
 source = "gitea-branch"
 domain = "git.418.cat"
 repo = "DiftLab/dn42-page"
+private = true
 branch = "main"
 
 [grok2api]
@@ -49,6 +50,7 @@ source = "gitea-branch"
 domain = "git.418.cat"
 repo = "DiftLab/homepage"
 branch = "main"
+private = true
 fods = ["npm"]
 
 [kikoto]

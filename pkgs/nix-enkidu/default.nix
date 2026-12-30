@@ -1,6 +1,8 @@
 {
   buildGoModule,
+  curl,
   lib,
+  makeBinaryWrapper,
   ...
 }:
 
@@ -24,9 +26,14 @@ buildGoModule {
   vendorHash = "sha256-pbA/AlBz3cQYRTMnQ/qBPcinYOKokrBLNhkbRTq54gE=";
 
   env.CGO_ENABLED = 0;
+  nativeBuildInputs = [ makeBinaryWrapper ];
 
   postInstall = ''
     install -Dm644 lib.nix "$out/share/nix-enkidu/lib.nix"
+  '';
+
+  postFixup = ''
+    wrapProgram "$out/bin/nix-enkidu" --prefix PATH : ${lib.makeBinPath [ curl ]}
   '';
 
   meta = {

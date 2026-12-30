@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"strings"
 	"time"
 )
@@ -48,6 +49,19 @@ var (
 
 func Get(rawURL string) ([]byte, error) {
 	return getWithHeaders(rawURL, nil)
+}
+
+func GetWithNetrc(rawURL string) ([]byte, error) {
+	path, err := exec.Command("nix", "config", "show", "netrc-file").Output()
+	if err != nil {
+		return nil, fmt.Errorf("read Nix netrc-file setting: %w", err)
+	}
+	body, err := exec.Command("curl", "--disable", "--silent", "--show-error", "--fail",
+		"--globoff", "--max-time", "120", "--netrc-file", strings.TrimSpace(string(path)), rawURL).Output()
+	if exit, ok := err.(*exec.ExitError); ok {
+		return nil, fmt.Errorf("GET %s with Nix netrc-file: %s", rawURL, strings.TrimSpace(string(exit.Stderr)))
+	}
+	return body, err
 }
 
 // HashURL streams rawURL over the shared HTTP/2 transport and returns its Nix SRI sha256 hash.

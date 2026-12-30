@@ -24,7 +24,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	manifest := fs.String("manifest", "", "path to enkidu.toml (auto-discovered by default)")
 	pins := fs.String("pins", "", "path to _src.json (defaults to _src.json next to manifest)")
 	var opts catalog.Context
-	fs.BoolVar(&opts.Update, "update", false, "write updated package pins")
+	fs.BoolVar(&opts.Update, "update", false, "write updated pins and, when no packages are specified, remove pins absent from the manifest")
 	fs.BoolVar(&opts.Force, "force", false, "recompute unchanged pins (requires --update)")
 	fs.StringVar(&opts.EvalExpr, "eval-expr", "", "Nix expression returning the package set for non-flake repos (requires --update)")
 	fs.Usage = func() {

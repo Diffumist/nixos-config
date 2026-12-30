@@ -37,6 +37,19 @@ jobs:
       - name: Update flake inputs
         run: nix flake update
 
+      - &netrc
+        name: Configure private sources
+        shell: bash
+        env:
+          ENKIDU_NETRC: ${{ secrets.ENKIDU_NETRC }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$ENKIDU_NETRC" ]]; then exit 0; fi
+          netrc=$(mktemp "$RUNNER_TEMP/enkidu-netrc.XXXXXX")
+          echo "ENKIDU_NETRC_FILE=$netrc" >> "$FORGEJO_ENV"
+          printf '%s\n' "$ENKIDU_NETRC" > "$netrc"
+          printf 'NIX_CONFIG<<EOF\n%s\nnetrc-file = %s\nEOF\n' "$NIX_CONFIG" "$netrc" >> "$FORGEJO_ENV"
+
       - name: Update package pins
         run: |
           if ! nix run .#nix-enkidu -- --update; then
@@ -49,6 +62,13 @@ jobs:
           set -euo pipefail
           git diff --binary HEAD > flake-update.patch
           echo "hosts=$(nix eval --json .#lib.ciHostNames)" >> "$FORGEJO_OUTPUT"
+
+      - &cleanup
+        name: Remove private source credentials
+        if: always()
+        shell: bash
+        run: |
+          if [[ -n "${ENKIDU_NETRC_FILE:-}" ]]; then rm -f "$ENKIDU_NETRC_FILE"; fi
 
       - name: Upload the update
         uses: https://data.forgejo.org/forgejo/upload-artifact@v4
@@ -100,6 +120,7 @@ jobs:
           # Fail instead of auto-creating a missing cache.
           attic cache info "$ATTIC_SERVER:$ATTIC_CACHE"
 
+      - *netrc
       - name: Build and push
         env:
           HOST: ${{ matrix.host }}
@@ -141,6 +162,7 @@ jobs:
             exit 1
           fi
           echo "Cached $HOST"
+      - *cleanup
 
   packages:
     needs: update
@@ -153,6 +175,7 @@ jobs:
       - *download
       - *apply
       - *attic
+      - *netrc
       - name: Build and push local packages
         id: build
         shell: bash
@@ -191,6 +214,7 @@ jobs:
             echo "::error::Failed packages: ${failed[*]}"
             echo "failed=${failed[*]}" >> "$FORGEJO_OUTPUT"
           fi
+      - *cleanup
 
   packages-check:
     needs: packages

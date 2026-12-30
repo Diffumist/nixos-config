@@ -39,6 +39,22 @@ func TestManifestMatchesSrcJSON(t *testing.T) {
 	}
 }
 
+func TestPrivateBranch(t *testing.T) {
+	const manifest = `
+[demo]
+private = true
+domain = "git.example.org"
+repo = "owner/demo"
+branch = "feature/demo"
+`
+	if _, err := catalog.ParseRegistry([]byte(manifest + `source = "gitea-branch"`)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := catalog.ParseRegistry([]byte(manifest + `source = "github-branch"`)); err == nil {
+		t.Fatal("private on github-branch was silently ignored")
+	}
+}
+
 func TestParseRegistryRejectsUnknownKeys(t *testing.T) {
 	_, err := catalog.ParseRegistry([]byte(`
 [demo]

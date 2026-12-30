@@ -66,50 +66,12 @@
     "dn42-page": {
       "version": "0-unstable-2026-12-30",
       "src": {
-        "fetcher": "gitea",
+        "fetcher": "gitea-private",
         "domain": "git.418.cat",
         "owner": "DiftLab",
         "repo": "dn42-page",
         "rev": "91b22fc56335e8cb52771e385b17c8838067173c",
         "hash": "sha256-if+FuT2q64MVq8tvqDJ9ePuZzaW9XvtYx16hWyJpfzs="
-      }
-    },
-    "eta": {
-      "version": "0.6.2",
-      "src": {
-        "fetcher": "url",
-        "url": "https://github.com/0xfe-project/eta/releases/download/v0.6.2/eta-host-linux-x64",
-        "hash": "sha256-xtvQQEGAs0o+oU40cqBpQg5aX8E8Wm/kRHTJ4BBFyEk="
-      },
-      "extra": {
-        "tui": {
-          "fetcher": "url",
-          "url": "https://github.com/0xfe-project/eta/releases/download/v0.6.2/eta-linux-x64.gz",
-          "hash": "sha256-F4QOqCZvXSlYLnrDZBMLgjbf/VVrh5rb8JGBDvlq4vE="
-        }
-      }
-    },
-    "eta-daemon": {
-      "version": "0.6.2",
-      "sources": {
-        "aarch64-linux": {
-          "fetcher": "url",
-          "url": "https://github.com/0xfe-project/eta/releases/download/v0.6.2/eta-daemon-linux-arm64.gz",
-          "hash": "sha256-L8ouWP2XY2hRkM9BDOrhBUNUu00Pxvfu/RswMlR0Tx4="
-        },
-        "x86_64-linux": {
-          "fetcher": "url",
-          "url": "https://github.com/0xfe-project/eta/releases/download/v0.6.2/eta-daemon-linux-x64.gz",
-          "hash": "sha256-OkxQqmQ+iN8c5aQFckkcp8LbSiVntnoqicTGTizFu4k="
-        }
-      }
-    },
-    "eta-desktop": {
-      "version": "0.6.1",
-      "src": {
-        "fetcher": "url",
-        "url": "https://github.com/0xfe-project/eta/releases/download/desktop-v0.6.1/eta-desktop-linux-x64.tar.gz",
-        "hash": "sha256-NlDNjiTkjgDvxuXiMKElUeknzuZbwyBqPqwpqln7hG8="
       }
     },
     "grok2api": {
@@ -129,7 +91,7 @@
     "homepage": {
       "version": "0-unstable-2026-12-30",
       "src": {
-        "fetcher": "gitea",
+        "fetcher": "gitea-private",
         "domain": "git.418.cat",
         "owner": "DiftLab",
         "repo": "homepage",
@@ -170,17 +132,17 @@
       }
     },
     "magpie": {
-      "version": "0.1.8060",
+      "version": "0.1.8070",
       "sources": {
         "aarch64-linux": {
           "fetcher": "url",
-          "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.8060/magpie-linux-arm64",
-          "hash": "sha256-+SIoxLSAZVEUkzHpENONuKpKEguY8pTF1LdJRg4RD58="
+          "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.8070/magpie-linux-arm64",
+          "hash": "sha256-rLaFAHCzze8s+cgpfN3h061BVWmBycJLAXwW2xpJgKs="
         },
         "x86_64-linux": {
           "fetcher": "url",
-          "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.8060/magpie-linux-amd64",
-          "hash": "sha256-QHC+34PNGhJQ8kA2Et7dTNU1KGu5fFBAb/VgL8UW4RY="
+          "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.8070/magpie-linux-amd64",
+          "hash": "sha256-n8ZdTT4WtbIxuhQNRfgc0NmK2LzgVPPsQi+hi15HlY0="
         }
       }
     },
