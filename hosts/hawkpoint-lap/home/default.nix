@@ -148,7 +148,7 @@
     cargo-ftp
     rclone-ui
     localsend
-    fragments
+    tremotesf
     repicturer
     mygo-music
     typesetter

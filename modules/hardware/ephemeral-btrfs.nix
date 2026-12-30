@@ -117,24 +117,6 @@ in
           efi.canTouchEfiVariables = true;
         };
 
-        disko.imageBuilder.pkgs = lib.mkDefault (
-          pkgs.extend (
-            _final: prev: {
-              vmTools = prev.vmTools // {
-                override =
-                  args:
-                  prev.vmTools.override (
-                    args
-                    // {
-                      kernel = config.boot.kernelPackages.kernel;
-                      kernelModules = args.kernelModules or args.kernel or config.boot.kernelPackages.kernel;
-                    }
-                  );
-              };
-            }
-          )
-        );
-
         disko.devices.disk.main = lib.mkIf (cfg.device != null) {
           type = "disk";
           device = cfg.device;

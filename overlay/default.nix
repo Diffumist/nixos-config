@@ -18,20 +18,6 @@ importedPkgs
           --replace-fail 'self.0.call("SetSelection"' 'self.0.call::<()>("SetSelection"'
       '';
   });
-  # PyOTP rejects the short OTP secret in both PyKeePass test databases.
-  pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
-    (_: pyPrev: {
-      pykeepass = pyPrev.pykeepass.overridePythonAttrs (old: {
-        postPatch =
-          (old.postPatch or "")
-          + lib.optionalString (old.version == "4.2.0") ''
-            substituteInPlace tests/tests.py --replace-fail \
-              'pyotp.parse_uri(results[0].otp)' \
-              'pyotp.parse_uri(results[0].otp.replace("OTPSECRETT", "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"))'
-          '';
-      });
-    })
-  ];
   # nixpkgs gives the bundled steamfiles module RimSort's version.
   rimsort = prev.rimsort.overrideAttrs (oldAttrs: {
     buildInputs = map (
