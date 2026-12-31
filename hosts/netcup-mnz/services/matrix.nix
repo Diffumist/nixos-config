@@ -63,6 +63,7 @@ in
       rocksdb.allow_fallocate = false;
       typing.allow_outgoing = false;
       registration_token_file = config.secretspec.secrets.tuwunel_registration_token.path;
+      well_known.client = "https://${domain}";
       media.url_preview = {
         domain_explicit_allowlist = [ "*" ];
       };
@@ -175,7 +176,25 @@ in
         respond `{"m.homeserver":{"base_url":"https://${domain}"}}`
       }
 
+      handle /.well-known/matrix/support {
+        header Content-Type application/json
+        header Access-Control-Allow-Origin "*"
+        respond `{"contacts":[{"email_address":"i@${domain}","matrix_id":"@diffumist:${domain}","role":"m.role.admin"}]}`
+      }
+
+      handle /.well-known/openid-configuration {
+        reverse_proxy 127.0.0.1:${toString port}
+      }
+
       handle /_matrix/* {
+        reverse_proxy 127.0.0.1:${toString port}
+      }
+
+      handle /_tuwunel/oidc/* {
+        reverse_proxy 127.0.0.1:${toString port}
+      }
+
+      handle /_tuwunel/sso/* {
         reverse_proxy 127.0.0.1:${toString port}
       }
 

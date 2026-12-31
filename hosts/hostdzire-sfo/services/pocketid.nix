@@ -38,7 +38,7 @@ in
     };
     settings = {
       APP_URL = "https://${domain}";
-      APP_NAME = "DiftNet";
+      APP_NAME = "Diffumist's Auth Net";
       DB_CONNECTION_STRING = "postgresql:///${database}?host=/run/postgresql";
       HOST = "127.0.0.1";
       PORT = port;

@@ -21,7 +21,7 @@ in
     endpoint = "hkg-1.${baseurl}";
     ipv4 = "10.203.0.4";
     ipv6 = "fd42:203::4";
-    publicKey = "MCowBQYDK2VwAyEAb36LDpzA0a54vXQwpmP4RdDG0GJMV5Xw2KZbuPZC+Rg=";
+    publicKey = "MCowBQYDK2VwAyEA0y5wn3duEewLQDNoYlDaPmWDl8dxxj+iMmpbuKIt/d4=";
   };
   liteserver-ams = {
     dualStack = true;
