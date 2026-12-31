@@ -88,7 +88,7 @@ let
       telegramSecret = "bub/telegram_token_2";
       model = "openai:agy-relay/gemini-4-neon";
       keywords = "gemini,哈基米,基米";
-      displayName = "Gemini娘";
+      displayName = "Gemini-chan";
       peers = "";
       ntfy = true;
     };

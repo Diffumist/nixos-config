@@ -32,15 +32,13 @@
       "locked": {
         "lastModified": 1798572498,
         "narHash": "sha256-iwhK/AsMhuIp1ZwNscGFWxqy1CrIjLYArxoiTntZ2Oc=",
-        "ref": "refs/heads/main",
         "rev": "9478f1d8cacd2559ee7ce996f9a8a66780d06d50",
-        "revCount": 320,
-        "type": "git",
-        "url": "https://codeberg.org/wvhulle/bootvine"
+        "type": "tarball",
+        "url": "https://codeberg.org/api/v1/repos/wvhulle/bootvine/archive/9478f1d8cacd2559ee7ce996f9a8a66780d06d50.tar.gz"
       },
       "original": {
-        "type": "git",
-        "url": "https://codeberg.org/wvhulle/bootvine"
+        "type": "tarball",
+        "url": "https://codeberg.org/wvhulle/bootvine/archive/main.tar.gz"
       }
     },
     "bun2nix": {
@@ -532,17 +530,15 @@
         "nixpkgs": "nixpkgs_6"
       },
       "locked": {
-        "lastModified": 1798589013,
-        "narHash": "sha256-IINRlXVZZiF7dwVC11ADMWC5R2ElxqHizDwxgUG7OYU=",
-        "ref": "refs/heads/main",
-        "rev": "f5dfbe2bbb77e7bb194579758adc15d2331c43fc",
-        "revCount": 247,
-        "type": "git",
-        "url": "https://codeberg.org/BANanaD3V/niri-nix"
+        "lastModified": 1798675750,
+        "narHash": "sha256-4JNTeWNYSxg7GHWCiPCZmdV4fw76Z2l+wdiuK0douDs=",
+        "rev": "d118ea304fe4beb8e05765103d2f9ba33d2116b1",
+        "type": "tarball",
+        "url": "https://codeberg.org/api/v1/repos/bananad3v/niri-nix/archive/d118ea304fe4beb8e05765103d2f9ba33d2116b1.tar.gz"
       },
       "original": {
-        "type": "git",
-        "url": "https://codeberg.org/BANanaD3V/niri-nix"
+        "type": "tarball",
+        "url": "https://codeberg.org/BANanaD3V/niri-nix/archive/main.tar.gz"
       }
     },
     "nix-cachyos-kernel": {
@@ -837,11 +833,11 @@
     },
     "nixpkgs_6": {
       "locked": {
-        "lastModified": 1798465808,
-        "narHash": "sha256-R8a1KR9nCLLKNBob20JM3KihzL5r6rT0UgBOqxfIKhw=",
-        "rev": "c4761e97a7a1219b83355ea42658cecc5f6d9b40",
+        "lastModified": 1798585937,
+        "narHash": "sha256-LNNNUudYrY2Rjkjh9I+2lI4ZL5zYsYkN26Wcy152fX0=",
+        "rev": "0a961f2ba865a8881a7689536f72d7a37a9b0c9b",
         "type": "tarball",
-        "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1153835.c4761e97a7a1/nixexprs.tar.zst"
+        "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1155246.0a961f2ba865/nixexprs.tar.zst"
       },
       "original": {
         "type": "tarball",

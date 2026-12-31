@@ -61,6 +61,7 @@ in
       port = [ port ];
       allow_registration = false;
       rocksdb.allow_fallocate = false;
+      typing.allow_outgoing = false;
       registration_token_file = config.secretspec.secrets.tuwunel_registration_token.path;
       media.url_preview = {
         domain_explicit_allowlist = [ "*" ];

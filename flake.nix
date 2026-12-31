@@ -37,14 +37,14 @@
       url = "github:nix-community/colmena";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    niri-nix.url = "git+https://codeberg.org/BANanaD3V/niri-nix";
+    niri-nix.url = "https://codeberg.org/BANanaD3V/niri-nix/archive/main.tar.gz";
     noctalia.url = "github:noctalia-dev/noctalia";
     luciole.url = "github:noctalia-dev/luciole";
     llm-agents.url = "github:numtide/llm-agents.nix";
     iets.url = "github:numtide/iets";
     jail-nix.url = "sourcehut:~alexdavid/jail.nix";
     nur-xddxdd.url = "github:xddxdd/nur-packages";
-    bootvine.url = "git+https://codeberg.org/wvhulle/bootvine";
+    bootvine.url = "https://codeberg.org/wvhulle/bootvine/archive/main.tar.gz";
     gaze.url = "github:GunduLabs/gaze";
     nix-index-database = {
       url = "github:nix-community/nix-index-database";
