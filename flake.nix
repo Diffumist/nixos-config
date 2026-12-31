@@ -73,6 +73,7 @@
       url = "git+https://git.418.cat/DiftFork/registry.git";
       flake = false;
     };
+    agent-skills.url = "git+https://git.418.cat/DiftLab/skills.git";
   };
 
   outputs =

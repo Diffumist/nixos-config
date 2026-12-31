@@ -1,5 +1,29 @@
 {
   "nodes": {
+    "agent-skills": {
+      "inputs": {
+        "go-skills": "go-skills",
+        "jakubkrehel-skills": "jakubkrehel-skills",
+        "mcollina-skills": "mcollina-skills",
+        "modern-web-guidance": "modern-web-guidance",
+        "nix-skills": "nix-skills",
+        "tla-skills": "tla-skills",
+        "typescript-skills": "typescript-skills"
+      },
+      "locked": {
+        "lastModified": 1798733368,
+        "narHash": "sha256-rm45fi6OgXg3caeiOoJkAW5LVCPKfEBa3v42hJWUwvg=",
+        "ref": "refs/heads/main",
+        "rev": "8a39cbe2e079b5130399c45bcd111a5fc003f896",
+        "revCount": 13,
+        "type": "git",
+        "url": "https://git.418.cat/DiftLab/skills.git"
+      },
+      "original": {
+        "type": "git",
+        "url": "https://git.418.cat/DiftLab/skills.git"
+      }
+    },
     "autopeer": {
       "inputs": {
         "nixpkgs": [
@@ -401,6 +425,22 @@
         "type": "github"
       }
     },
+    "go-skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797704277,
+        "narHash": "sha256-N7qwkTY6DEKK5DP5nZR9oY3C9foPucaZsjAMpZKnHkw=",
+        "owner": "spf13",
+        "repo": "go-skills",
+        "rev": "050ab39662451d0bba93f9ee01cee163b610e45d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "spf13",
+        "repo": "go-skills",
+        "type": "github"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -470,6 +510,22 @@
         "type": "sourcehut"
       }
     },
+    "jakubkrehel-skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798578271,
+        "narHash": "sha256-6Tvb08u5b+QgpI9ABAR+tfq5nsBjw/ohDR1S+RKhwz4=",
+        "owner": "jakubkrehel",
+        "repo": "skills",
+        "rev": "46f3c57bdbdf8667df2722cd2ae8a2ea6fde9df6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "jakubkrehel",
+        "repo": "skills",
+        "type": "github"
+      }
+    },
     "kmscon-upstream": {
       "flake": false,
       "locked": {
@@ -522,6 +578,38 @@
       "original": {
         "owner": "noctalia-dev",
         "repo": "luciole",
+        "type": "github"
+      }
+    },
+    "mcollina-skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797875978,
+        "narHash": "sha256-GSOTQdWvy8nTQojI9DzvHwHgeEm7P5mw5/PvZP3MC8Y=",
+        "owner": "mcollina",
+        "repo": "skills",
+        "rev": "80b0da77af6efaed18e8741d9905cac5b95ead08",
+        "type": "github"
+      },
+      "original": {
+        "owner": "mcollina",
+        "repo": "skills",
+        "type": "github"
+      }
+    },
+    "modern-web-guidance": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797260082,
+        "narHash": "sha256-lod8M7V4xZWiIxeiVGNwwAFh0QfYDr2OIhxNp9T9eRQ=",
+        "owner": "GoogleChrome",
+        "repo": "modern-web-guidance",
+        "rev": "f86bda736bdb4cf7391e097b74adb0c2c8b700d0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "GoogleChrome",
+        "repo": "modern-web-guidance",
         "type": "github"
       }
     },
@@ -649,6 +737,22 @@
       "original": {
         "owner": "nix-community",
         "repo": "nix-index-database",
+        "type": "github"
+      }
+    },
+    "nix-skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1790233682,
+        "narHash": "sha256-kpfzu06HYAMP/pmu3CRPQb+skIjZGByxvaUy7F08axw=",
+        "owner": "olafkfreund",
+        "repo": "nix-skills",
+        "rev": "f5c8e8b3b3255e323e5b84192d0b6ed2e79ef4f4",
+        "type": "github"
+      },
+      "original": {
+        "owner": "olafkfreund",
+        "repo": "nix-skills",
         "type": "github"
       }
     },
@@ -972,6 +1076,7 @@
     },
     "root": {
       "inputs": {
+        "agent-skills": "agent-skills",
         "autopeer": "autopeer",
         "bootvine": "bootvine",
         "colmena": "colmena",
@@ -1087,6 +1192,22 @@
         "type": "github"
       }
     },
+    "tla-skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1783783323,
+        "narHash": "sha256-chCu/JmgzW5Y6UBfAPy8zolL9Rp3zATLEZ3lZ/zPP0U=",
+        "owner": "younes-io",
+        "repo": "agent-skills",
+        "rev": "928ac54d1dc16b3f55965fae640905f7f06a93a8",
+        "type": "github"
+      },
+      "original": {
+        "owner": "younes-io",
+        "repo": "agent-skills",
+        "type": "github"
+      }
+    },
     "treefmt-nix": {
       "inputs": {
         "nixpkgs": [
@@ -1126,6 +1247,22 @@
       "original": {
         "owner": "numtide",
         "repo": "treefmt-nix",
+        "type": "github"
+      }
+    },
+    "typescript-skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797442514,
+        "narHash": "sha256-QgK5BGKrI/MgxetGaGssfHXKE1xj8WzHLp9LM25P9lE=",
+        "owner": "microsoft",
+        "repo": "typescript-skills",
+        "rev": "35428d815ecb88e60da545d15167c03a9a84d2fd",
+        "type": "github"
+      },
+      "original": {
+        "owner": "microsoft",
+        "repo": "typescript-skills",
         "type": "github"
       }
     }

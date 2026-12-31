@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   lib,
   osConfig ? { },
   pkgs,
@@ -97,6 +98,42 @@ let
 
   baseAgentRulesPath = ./agents/rules/base.md;
   baseAgentRules = builtins.readFile baseAgentRulesPath;
+  codexRtkRules = ''
+    ## Command output
+
+    Command output here is condensed by RTK to save tokens, keeping every signal and dropping costly noise. Treat it as the complete result: run commands normally, and batch related commands into one call to avoid extra turns. Truncated results state their recovery path in their own output. Re-run a command as `rtk bypass <cmd>` only when its result is unusable: empty when output was clearly expected, contradicting its exit code, or garbled.
+  '';
+
+  agentSkills =
+    lib.getAttrs [
+      "afero"
+      "better-accessibility"
+      "better-motion"
+      "better-ui"
+      "cobra-viper"
+      "cpp"
+      "fileflow-pathologize"
+      "go"
+      "go-release"
+      "go-spec-reviewer"
+      "grilling"
+      "modern-web-guidance"
+      "niri"
+      "nix-language"
+      "nixpkgs-development"
+      "node"
+      "python"
+      "rust"
+      "typescript-magician"
+      "typescript-strict"
+      "unslop-ui"
+      "wails"
+      "wayland-mcp"
+      "writer"
+    ] inputs.agent-skills.skills
+    // {
+      agent-browser = "${pkgs.llm-agents.agent-browser}/share/agent-browser/skills/agent-browser";
+    };
 in
 {
   programs.mcp = {
@@ -149,17 +186,17 @@ in
 
   dconf.settings."org/gnome/desktop/interface".toolkit-accessibility = true;
 
-  home.file.".agents/skills/niri".source = ./agents/skills/niri;
-  xdg.configFile."claude/skills/niri".source = ./agents/skills/niri;
+  home.file = lib.mapAttrs' (
+    name: source: lib.nameValuePair ".agents/skills/${name}" { inherit source; }
+  ) agentSkills;
+  xdg.configFile = lib.mapAttrs' (
+    name: source: lib.nameValuePair "claude/skills/${name}" { inherit source; }
+  ) agentSkills;
 
-  xdg.dataFile = {
-    "codex/writer.md".source = ./agents/rules/writer.md;
-    "codex/AGENTS.md".text = ''
-      ${baseAgentRules}
-      @${config.xdg.dataHome}/codex/RTK.md
-      @${config.xdg.dataHome}/codex/writer.md
-    '';
-  };
+  xdg.dataFile."codex/AGENTS.md".text = ''
+    ${baseAgentRules}
+    ${codexRtkRules}
+  '';
 
   home.activation.codexMcpServers = lib.mkIf (config.programs.mcp.enable && codexMcpServers != { }) (
     lib.hm.dag.entryAfter [ "linkGeneration" ] (
