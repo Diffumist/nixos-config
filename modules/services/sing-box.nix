@@ -6,6 +6,18 @@
 }:
 let
   cfg = config.my.services.sing-box;
+  blockedCidrs = [
+    "0.0.0.0/8"
+    "127.0.0.0/8"
+    "169.254.0.0/16"
+    "::/128"
+    "::1/128"
+    "fe80::/10"
+  ]
+  ++ lib.optionals (!cfg.allowRanet) [
+    "10.203.0.0/24"
+    "fd42:203::/64"
+  ];
   users = [
     {
       name = "default";
@@ -27,6 +39,10 @@ in
       default = 443;
       description = "Shared TCP and UDP listen port.";
     };
+
+    allowSSH = lib.mkEnableOption "outbound SSH (port 22 and sniffed SSH protocol)";
+
+    allowRanet = lib.mkEnableOption "outbound access to the ranet management mesh";
   };
 
   config = lib.mkIf cfg.enable {
@@ -43,7 +59,7 @@ in
         };
         singbox_passwd = {
           description = "sing-box password";
-          providers = [ "sops-common" ];
+          providers = [ "sops-host" ];
           owner = "sing-box";
           group = "sing-box";
           restartUnits = [ "sing-box.service" ];
@@ -159,14 +175,26 @@ in
                 "tls"
                 "quic"
                 "bittorrent"
-              ];
+              ]
+              ++ lib.optional (!cfg.allowSSH) "ssh";
               timeout = "500ms";
             }
             {
               action = "reject";
-              protocol = [ "bittorrent" ];
+              ip_cidr = blockedCidrs;
             }
-          ];
+            {
+              action = "reject";
+              protocol = [
+                "bittorrent"
+              ]
+              ++ lib.optional (!cfg.allowSSH) "ssh";
+            }
+          ]
+          ++ lib.optional (!cfg.allowSSH) {
+            action = "reject";
+            port = [ 22 ];
+          };
         };
       };
     };

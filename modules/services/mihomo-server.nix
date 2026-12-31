@@ -9,10 +9,23 @@ let
   acmeService = "acme-${cfg.domain}.service";
   certificateDirectory = "/var/lib/acme/${cfg.domain}";
   certificateGroup = "mihomo-server";
+  blockedRules = [
+    "IP-CIDR,0.0.0.0/8,REJECT"
+    "IP-CIDR,127.0.0.0/8,REJECT"
+    "IP-CIDR,169.254.0.0/16,REJECT"
+    "IP-CIDR6,::/128,REJECT"
+    "IP-CIDR6,::1/128,REJECT"
+    "IP-CIDR6,fe80::/10,REJECT"
+  ]
+  ++ lib.optionals (!cfg.allowRanet) [
+    "IP-CIDR,10.203.0.0/24,REJECT"
+    "IP-CIDR6,fd42:203::/64,REJECT"
+  ]
+  ++ lib.optional (!cfg.allowSSH) "DST-PORT,22,REJECT";
   serverConfig = {
     ipv6 = true;
     "log-level" = "info";
-    mode = "direct";
+    mode = "rule";
     # Clients send .dn42 names, which the system resolver does not serve.
     dns = {
       enable = true;
@@ -50,6 +63,7 @@ let
         alpn = [ "h3" ];
       }
     ];
+    rules = blockedRules ++ [ "MATCH,DIRECT" ];
   };
 in
 {
@@ -66,6 +80,10 @@ in
       default = 443;
       description = "Shared TCP and UDP listen port.";
     };
+
+    allowSSH = lib.mkEnableOption "outbound port 22";
+
+    allowRanet = lib.mkEnableOption "outbound access to the ranet management mesh";
   };
 
   config = lib.mkIf cfg.enable {
@@ -81,7 +99,7 @@ in
       secrets = {
         singbox_passwd = {
           description = "sing-box / mihomo server password";
-          providers = [ "sops-common" ];
+          providers = [ "sops-host" ];
         };
         cloudflare_api_token = {
           description = "Cloudflare API token";

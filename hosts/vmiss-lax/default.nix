@@ -22,6 +22,8 @@
     enable = true;
     domain = "shun-pranker-pasture-molecular.503418.xyz";
     port = 8443;
+    allowSSH = true;
+    allowRanet = true;
   };
   systemd.services.komari-agent.environment.AGENT_MONTH_ROTATE = "22";
 }

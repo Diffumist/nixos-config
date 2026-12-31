@@ -24,6 +24,8 @@
     enable = true;
     domain = "overload-reshoot-aids-silencer.503418.xyz";
     port = 8443;
+    allowSSH = true;
+    allowRanet = true;
   };
 
   my.services.dufs = {

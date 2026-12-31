@@ -12,6 +12,8 @@
   my.services.sing-box = {
     enable = true;
     domain = "nuttiness-bronzing-april-retorted-reclusive.503418.xyz";
+    allowSSH = true;
+    allowRanet = true;
   };
   systemd.services.komari-agent.environment.AGENT_MONTH_ROTATE = "14";
 }
