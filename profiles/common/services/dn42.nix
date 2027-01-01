@@ -7,6 +7,12 @@
 
   my.services.dn42.metrics.enable = true;
 
+  my.services.dn42.recursor = {
+    enable = true;
+    ipv4 = "172.22.64.94";
+    ipv6 = "fd22:1056:95a4::53";
+  };
+
   my.services.dn42.mesh = {
     enable = true;
     asn = 4242420642;

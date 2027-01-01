@@ -75,6 +75,8 @@ let
     tyo-0 IN AAAA ${secondaryIpv6}
     hkg-0 IN A    172.22.64.69
     hkg-0 IN AAAA fd22:1056:95a4:5::1
+    dns   IN A    172.22.64.94
+    dns   IN AAAA fd22:1056:95a4::53
   '';
   telephonyZoneFile = pkgs.writeText "${telephonyDomain}.zone" ''
     $TTL 300
@@ -106,6 +108,7 @@ let
     67 IN PTR lax-0.${domain}.
     68 IN PTR tyo-0.${domain}.
     69 IN PTR hkg-0.${domain}.
+    94 IN PTR dns.${domain}.
   '';
   ipv6ReverseZoneFile = pkgs.writeText "ipv6-reverse.zone" ''
     $TTL 300
@@ -124,6 +127,7 @@ let
     1.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.3.0.0.0 IN PTR lax-0.${domain}.
     1.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.4.0.0.0 IN PTR tyo-0.${domain}.
     1.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.5.0.0.0 IN PTR hkg-0.${domain}.
+    3.5.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0 IN PTR dns.${domain}.
   '';
   mkZoneBootstrap = zone: file: ''
     if ! ${psql} -d ${dbName} -Atqc "select 1 from domains where name = '${zone}' limit 1" | grep -qx 1; then

@@ -554,12 +554,17 @@ in
       systemd.network.networks = (lib.listToAttrs (map mkNetwork localLinks)) // {
         "10-dn42-dummy" = {
           routingPolicyRules = dn42RoutingPolicyRules;
-          dns = [
-            "172.20.0.53"
-            "fd42:d42:d42:54::1"
-            "172.23.0.53"
-            "fd42:d42:d42:53::1"
-          ];
+          dns =
+            lib.optionals (config.my.services.dn42.recursor.enable or false) [
+              config.my.services.dn42.recursor.ipv4
+              config.my.services.dn42.recursor.ipv6
+            ]
+            ++ [
+              "172.20.0.53"
+              "fd42:d42:d42:54::1"
+              "172.23.0.53"
+              "fd42:d42:d42:53::1"
+            ];
           domains = [ "~dn42" ];
           networkConfig = {
             DNSDefaultRoute = false;
