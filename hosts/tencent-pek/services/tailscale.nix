@@ -5,6 +5,7 @@
     openFirewall = true;
   };
 
+  my.networking.ssh.allowedInterfaces = [ config.services.tailscale.interfaceName ];
   my.networking.usedUDPPorts.tailscale = config.services.tailscale.port;
   my.systemd.harden = [ "tailscaled" ];
   systemd.services.tailscaled.serviceConfig = {

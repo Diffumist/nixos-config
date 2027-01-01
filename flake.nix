@@ -99,6 +99,15 @@
             overlays = [ self.overlays.default ];
           };
           localPackages = import ./pkgs { lib = nixpkgs.lib; };
+          colmena = pkgs.symlinkJoin {
+            name = "colmena";
+            paths = [ inputs.colmena.packages.${system}.colmena ];
+            nativeBuildInputs = [ pkgs.makeBinaryWrapper ];
+            postBuild = ''
+              # iets's classic `nix eval --apply` does not register .drv files in the store.
+              wrapProgram $out/bin/colmena --set IETS_NIX_FALLBACK always
+            '';
+          };
         in
         {
           pre-commit.settings = {
@@ -125,7 +134,7 @@
                   ]
                 ))
                 (pkgs.callPackage "${inputs.secretspec-nix}/nix/secretspec-push.nix" { })
-                inputs.colmena.packages.${system}.colmena
+                colmena
               ]
               ++ config.pre-commit.settings.enabledPackages;
             };
