@@ -9,7 +9,12 @@ buildGoModule (finalAttrs: {
   inherit (pin) version src;
   vendorHash = pin.hashes.vendorHash;
   subPackages = [ "cmd/monbooru" ];
-  env.CGO_ENABLED = 0;
+  env.CGO_ENABLED = 1;
+  tags = [
+    "sqlite_fts5"
+    "sqlite_stat4"
+    "sqlite_omit_load_extension"
+  ];
   ldflags = [
     "-s"
     "-w"
