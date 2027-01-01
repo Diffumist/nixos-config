@@ -51,16 +51,16 @@
       }
     },
     "crychic": {
-      "version": "0.1.0-unstable-2026-12-30",
+      "version": "0.1.0-unstable-2027-01-01",
       "src": {
         "fetcher": "github",
         "owner": "crychic-dev",
         "repo": "crychic",
-        "rev": "ec690ed605e371ab2f796ef83f949e3b21d3b954",
-        "hash": "sha256-pcrBk332Ib6BFyBlmeKR+9qPViYLXjmLZ7CwSbfKSlU="
+        "rev": "4d3caab4828f4b3c1df0c40e2920d1b39e932339",
+        "hash": "sha256-efR4ZPQ7ejyyUw5vewkuuUrrP7gRT2h/xiK1Zjm9ujg="
       },
       "hashes": {
-        "vendorHash": "sha256-76ysh6CNH13UZOkOoQhw05putk0F5Vn8+IUvSCNM7Y4="
+        "vendorHash": "sha256-fxH7xH2HHmfJtWjpU8F8BS0YCRE6t/lCVMxuiBsFvXA="
       }
     },
     "dn42-page": {
@@ -103,17 +103,17 @@
       }
     },
     "kikoto": {
-      "version": "0.13.2",
+      "version": "0.13.3",
       "src": {
         "fetcher": "github",
         "owner": "yexca",
         "repo": "kikoto",
-        "tag": "v0.13.2",
-        "hash": "sha256-or69Ins4CM9k9GDxzm8zJbGv7i+tdDkgxkDqmIo7014="
+        "tag": "v0.13.3",
+        "hash": "sha256-ekzI18dwqwmwKqXnmYAvEMeuxdayqcXy3tH4WJuE7+s="
       },
       "hashes": {
-        "npmDeps": "sha256-RpKzA/5lQAg9R2m4GRRpnc/1TIy20rACuwdNpMdJ5eU=",
-        "vendorHash": "sha256-KN1T4n4YSFIrOWByuAUBJ4hlRtgI+wHD+70Ua2LopEs="
+        "npmDeps": "sha256-+J1M1fNPCtTjkQLMZHc+cJxl39/77WclTIwY4NKNXOg=",
+        "vendorHash": "sha256-XlyrAHSItTDtieyhFlopO5KKWc4/X+tt7DwujOzbd4Q="
       }
     },
     "komari-monitor": {
@@ -132,17 +132,17 @@
       }
     },
     "magpie": {
-      "version": "0.1.8070",
+      "version": "0.1.8186",
       "sources": {
         "aarch64-linux": {
           "fetcher": "url",
-          "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.8070/magpie-linux-arm64",
-          "hash": "sha256-rLaFAHCzze8s+cgpfN3h061BVWmBycJLAXwW2xpJgKs="
+          "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.8186/magpie-linux-arm64",
+          "hash": "sha256-aj+AoVpAH0iIXSD0Olr5Gm8i116n2lgsY1frOe9lmcE="
         },
         "x86_64-linux": {
           "fetcher": "url",
-          "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.8070/magpie-linux-amd64",
-          "hash": "sha256-n8ZdTT4WtbIxuhQNRfgc0NmK2LzgVPPsQi+hi15HlY0="
+          "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.8186/magpie-linux-amd64",
+          "hash": "sha256-93OAXWw+OZ33Y17JLX+fdg66JhUc+5gmvQgovpS9ejw="
         }
       }
     },
@@ -161,17 +161,30 @@
         }
       }
     },
+    "mili-tts": {
+      "version": "0.3.4",
+      "src": {
+        "fetcher": "github",
+        "owner": "kevinzhow",
+        "repo": "mili-tts",
+        "tag": "v0.3.4",
+        "hash": "sha256-e3G2AjLSCrGXVK1DeTnfn+WVaLHY+tPoiolujFRzwW0="
+      },
+      "hashes": {
+        "cargoHash": "sha256-dylU3vqWyogZJlSnkyLpD5WgTEiPI/6LF33ivNI74JI="
+      }
+    },
     "monbooru": {
-      "version": "1.25.1",
+      "version": "2.0.0",
       "src": {
         "fetcher": "github",
         "owner": "monbooru",
         "repo": "monbooru",
-        "tag": "v1.25.1",
-        "hash": "sha256-AIiIVaKw1VRRTWLYvaBQSdM31P69QCX0f5omlylI65M="
+        "tag": "v2.0.0",
+        "hash": "sha256-xfYHXs1bsPN/Wq2gYmmG6P1NvarI9yZ1y3YJ9da9IGk="
       },
       "hashes": {
-        "vendorHash": "sha256-7529npSBAB8bgDDCYzfnwHbQthx8ZxF0LN3v83cOaFQ="
+        "vendorHash": "sha256-nTBPY+MdrfMq184TTFWde3tuwIll9ZJ1USqe6NJDFVc="
       }
     },
     "monitor-agent": {
@@ -311,13 +324,13 @@
       }
     },
     "tailremote": {
-      "version": "2.5.1",
+      "version": "2.6.1",
       "src": {
         "fetcher": "github",
         "owner": "LewisOrton",
         "repo": "tailremote",
-        "tag": "v2.5.1",
-        "hash": "sha256-r12cGO6ju5S2a7cC3HIcKVmNIO1zWyftm019LPb5v6U="
+        "tag": "v2.6.1",
+        "hash": "sha256-DREdvDuQRU1vJSEDSYRlOTw9oiV6elrGhKwtdSKVI7A="
       }
     },
     "tel42verifier": {
@@ -388,11 +401,11 @@
       }
     },
     "winc": {
-      "version": "0.4.0",
+      "version": "0.4.408",
       "src": {
         "fetcher": "url",
-        "url": "https://github.com/DEEIX-AI/Winc/releases/download/v0.4.0/winc-0.4.0-1-x86_64.pkg.tar.zst",
-        "hash": "sha256-qSyN3nxHleb1a7Ll4L/3BnkE1fkiylyNNjt+3aGJhPk="
+        "url": "https://github.com/DEEIX-AI/Winc/releases/download/v0.4.408/winc-0.4.408-1-x86_64.pkg.tar.zst",
+        "hash": "sha256-aBqBOc2sfKEy3fEmDlBGdnLuxd5pTcNHWPgG8D7HMX4="
       }
     },
     "xsz": {

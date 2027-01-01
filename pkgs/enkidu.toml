@@ -81,6 +81,11 @@ repo = "sorrycc/Mayoi"
 x86_64-linux = "mayoi-{version}-linux-amd64.tar.gz"
 aarch64-linux = "mayoi-{version}-linux-arm64.tar.gz"
 
+[mili-tts]
+source = "github-release"
+repo = "kevinzhow/mili-tts"
+fods = ["cargo"]
+
 [monbooru]
 source = "github-release"
 repo = "monbooru/monbooru"
