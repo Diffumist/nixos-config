@@ -373,6 +373,16 @@
         "vendorHash": "sha256-evFGwCPbx9ZlQVDydkT7MMOrhyxOSKihvk3O7A5E7vk="
       }
     },
+    "tinyasr": {
+      "version": "0.1.0-unstable-2027-01-01",
+      "src": {
+        "fetcher": "github",
+        "owner": "dkaraush",
+        "repo": "tinyasr",
+        "rev": "82df8aaa266baacd80f54f80459028dd24e55b31",
+        "hash": "sha256-AvUcVw184lruwFlKfQ2hLlDkqBSUENYg6C9u1OrnvRo="
+      }
+    },
     "wayland-mcp": {
       "version": "0.6.0-unstable-2026-12-19",
       "src": {

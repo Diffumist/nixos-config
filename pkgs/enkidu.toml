@@ -175,6 +175,12 @@ branch = "main"
 base_version = "0.1.0"
 fods = ["gomod"]
 
+[tinyasr]
+source = "github-branch"
+repo = "dkaraush/tinyasr"
+branch = "main"
+base_version = "0.1.0"
+
 [wayland-mcp]
 source = "gitea-branch"
 domain = "git.418.cat"

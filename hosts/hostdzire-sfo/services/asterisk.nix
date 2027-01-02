@@ -226,27 +226,55 @@ let
     import glob
     import json
     import os
+    import subprocess
     import sys
     import urllib.request
 
     TOKEN_PATH = "${config.secretspec.templates."asterisk-ntfy-token".path}"
+    TINYASR = "${pkgs.tinyasr}/bin/tinyasr"  # noqa: E501
     NTFY_URL = "https://ntfy.diffumist.me"
     NTFY_TOPIC = "in-svc"
     SPOOL_ROOT = "/var/spool/asterisk/voicemail"
 
 
-    def latest_meta(context: str, mailbox: str) -> dict[str, str]:
+    def latest_msg(context: str, mailbox: str) -> tuple[dict[str, str], str]:
         inbox = os.path.join(SPOOL_ROOT, context, mailbox, "INBOX")
         files = sorted(glob.glob(os.path.join(inbox, "msg*.txt")))
         if not files:
-            return {}
+            return {}, ""
+        txt_path = files[-1]
         meta: dict[str, str] = {}
-        with open(files[-1], encoding="utf-8", errors="replace") as fh:
+        with open(txt_path, encoding="utf-8", errors="replace") as fh:
             for line in fh:
                 if "=" in line:
                     key, val = line.split("=", 1)
                     meta[key.strip()] = val.strip()
-        return meta
+        base = txt_path[:-4]
+        audio_path = ""
+        for ext in (".wav16", ".wav", ".WAV"):
+            candidate = base + ext
+            if os.path.isfile(candidate):
+                audio_path = candidate
+                break
+        return meta, audio_path
+
+
+    def transcribe(audio_path: str) -> str:
+        if not audio_path:
+            return ""
+        try:
+            res = subprocess.run(
+                [TINYASR, audio_path],
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            if res.returncode == 0:
+                return res.stdout.strip()
+            sys.stderr.write(f"tinyasr failed: {res.stderr.strip()}\n")
+        except Exception as exc:
+            sys.stderr.write(f"tinyasr error: {exc}\n")
+        return ""
 
 
     def main() -> None:
@@ -263,18 +291,21 @@ let
         with open(TOKEN_PATH, encoding="utf-8") as fh:
             token = fh.read().strip()
 
-        meta = latest_meta(context, mailbox)
+        meta, audio_path = latest_msg(context, mailbox)
         caller = meta.get("callerid") or "未知来电"
         duration = meta.get("duration")
         dur_part = f" · 时长 {duration}s" if duration else ""
+        header = (
+            f"来电：{caller}{dur_part}"
+            f"（信箱 {mailbox} 未读 {new_count} 条）"
+        )
+        transcript = transcribe(audio_path)
+        message = f"{header}\n留言：{transcript}" if transcript else header
         body = json.dumps(
             {
                 "topic": NTFY_TOPIC,
                 "title": "Asterisk 新语音留言",
-                "message": (
-                    f"来电：{caller}{dur_part}"
-                    f"（信箱 {mailbox} 未读 {new_count} 条）"
-                ),
+                "message": message,
                 "tags": ["telephone_receiver", "voicemail"],
             }
         ).encode("utf-8")
